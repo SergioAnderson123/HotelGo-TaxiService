@@ -1,0 +1,66 @@
+package com.hotelgo.taxiservice.taxista;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "taxistas")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Taxista {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    private String nombres;
+
+    @NotBlank
+    private String apellidos;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private TipoDocumento tipoDocumento;
+
+    @NotBlank
+    @Column(unique = true)
+    private String numeroDocumento;
+
+    @NotNull
+    private LocalDate fechaNacimiento;
+
+    @NotBlank
+    @Email
+    @Column(unique = true)
+    private String correoElectronico;
+
+    @NotBlank
+    private String telefono;
+
+    @NotBlank
+    private String domicilio;
+
+    private String fotoUrl;
+
+    @NotBlank
+    @Column(unique = true)
+    private String placaAuto;
+
+    private String fotoAutoUrl;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private EstadoTaxista estado = EstadoTaxista.PENDIENTE;
+
+    private LocalDateTime fechaRegistro = LocalDateTime.now();
+}
