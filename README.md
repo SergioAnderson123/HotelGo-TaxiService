@@ -21,6 +21,23 @@ Sistema web independiente que gestiona el registro, aprobación y calificación 
    Por defecto conecta a `localhost:3306/hotelgo_taxi` con usuario `root` / contraseña `root` (ver `application.properties` — todo configurable por variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`).
 3. La API queda disponible en `http://localhost:8080/api/...`
 
+## Base de datos
+
+No es un archivo que "abres" — es una instancia de **MySQL** que corre en un contenedor Docker definido en [`docker-compose.yml`](docker-compose.yml) (usuario `root`, contraseña `root`, base `hotelgo_taxi`, puerto `3306`). Al correr la app por primera vez, Spring Boot crea las tablas automáticamente leyendo las entidades Java (`spring.jpa.hibernate.ddl-auto=update` en `application.properties`).
+
+Para revisar el esquema sin correr nada:
+
+- [`db/schema.sql`](db/schema.sql) — DDL de referencia (`CREATE TABLE` de `taxistas` y `calificaciones`, con sus claves foráneas e índices)
+- [`db/seed.sql`](db/seed.sql) — DML con datos de prueba (3 taxistas + calificaciones de ejemplo)
+
+Para levantar la base con estos datos de prueba manualmente (sin correr la app):
+
+```bash
+docker compose up -d
+docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot < db/schema.sql
+docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot < db/seed.sql
+```
+
 ## Estructura del proyecto
 
 ```
