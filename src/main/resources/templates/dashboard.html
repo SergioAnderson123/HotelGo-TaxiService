@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Dashboard', view_title='Gestión de Taxis — Panel General', active_menu='dashboard', content=~{::#dashboard-content})}">
+<head>
+</head>
+<body>
+<div id="dashboard-content">
+    <div class="dashboard-grid">
+        <div class="card stat-card">
+            <h3>Conductores Activos</h3>
+            <div class="stat-value">23 / 31</div>
+            <div class="stat-desc">En servicio actualmente</div>
+        </div>
+        <div class="card stat-card">
+            <h3>Viajes Hoy</h3>
+            <div class="stat-value">47</div>
+            <div class="stat-desc neutral">+12% que ayer a esta hora</div>
+        </div>
+        <div class="card stat-card">
+            <h3>Ingresos Hoy</h3>
+            <div class="stat-value">S/ 2,840</div>
+            <div class="stat-desc">S/ 60.42 de tarifa promedio</div>
+        </div>
+        <div class="card stat-card">
+            <h3>Tiempo Promedio</h3>
+            <div class="stat-value">22 min</div>
+            <div class="stat-desc neutral">Llegada y traslado promedio</div>
+        </div>
+    </div>
+
+    <div class="dashboard-bottom-grid">
+        <div class="card">
+            <h3 style="margin-bottom: 16px; font-size: 16px;">Monitoreo en Vivo — Cusco</h3>
+            <div class="map-container">
+                <!-- Mock Map Markers -->
+                <div class="map-marker" style="top: 40%; left: 30%;">Carlos Q.</div>
+                <div class="map-marker" style="top: 60%; left: 60%;">Miguel T.</div>
+                <div class="map-marker" style="top: 70%; left: 40%;">José M.</div>
+            </div>
+        </div>
+        <div class="card" style="overflow-y: auto; max-height: 470px;">
+            <div class="table-header">
+                <h3 style="font-size: 16px;">Viajes Recientes</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Conductor / Pasajero</th>
+                        <th>Ruta</th>
+                        <th>Estado</th>
+                        <th>Tarifa</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-viajes-tbody">
+                    <!-- Mock static content matching design -->
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600;">Carlos Quispe</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Rodrigo Huamán</div>
+                        </td>
+                        <td>Aeropuerto → Kuntur Wasi</td>
+                        <td><span class="badge completado">Completado</span></td>
+                        <td><b>S/ 30</b></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600;">Miguel Torres</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Ana Castillo</div>
+                        </td>
+                        <td>Plaza Armas → Casa Andina</td>
+                        <td><span class="badge en-curso">En curso</span></td>
+                        <td><b>S/ 18</b></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600;">José Mamani</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Luis Paredes</div>
+                        </td>
+                        <td>Terminal → Palacio del Inka</td>
+                        <td><span class="badge completado">Completado</span></td>
+                        <td><b>S/ 25</b></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600;">Pedro Vargas</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">María Gutiérrez</div>
+                        </td>
+                        <td>San Blas → Hotel Los Apus</td>
+                        <td><span class="badge pendiente">Pendiente</span></td>
+                        <td><b>S/ 15</b></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -37,6 +37,12 @@ public class TaxistaController {
         return taxistaService.obtener(id);
     }
 
+    /** Listado de TODOS los taxistas para el panel de administración. */
+    @GetMapping
+    public List<TaxistaResponse> listarTodos() {
+        return taxistaService.listarTodos();
+    }
+
     /** Usado por la app móvil para listar taxistas habilitados y disponibles. */
     @GetMapping("/disponibles")
     public List<TaxistaResponse> listarDisponibles() {

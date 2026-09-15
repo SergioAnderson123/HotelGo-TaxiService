@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Hoteles', view_title='Hoteles Aliados', active_menu='hoteles', content=~{::#hoteles-content})}">
+<head>
+</head>
+<body>
+<div id="hoteles-content">
+    <div class="card">
+        <div class="filters-bar">
+            <input type="text" class="search-input" placeholder="Buscar por nombre o dirección...">
+            <div class="filter-pills">
+                <div class="pill active">Todos</div>
+                <div class="pill">Activos</div>
+                <div class="pill">En Revisión</div>
+            </div>
+            <button class="btn" id="btn-agregar-hotel" onclick="document.getElementById('modal-hotel').classList.add('show')">+ Agregar Hotel</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre del Hotel</th>
+                    <th>Dirección</th>
+                    <th>Contacto</th>
+                    <th>Estrellas</th>
+                    <th>Estado</th>
+                    <th>Viajes Solicitados</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="hoteles-tbody">
+                <!-- Cargado por JS -->
+            </tbody>
+        </table>
+        
+        <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary);">
+            <span id="hoteles-count">Cargando hoteles...</span>
+            <div style="display: flex; gap: 4px;">
+                <div style="width: 24px; height: 24px; background: var(--accent-dark); color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center;">1</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Agregar Hotel ═══════════════ -->
+    <div class="modal-overlay" id="modal-hotel">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Registrar Nuevo Hotel Aliado</h3>
+                <button class="modal-close" onclick="document.getElementById('modal-hotel').classList.remove('show')">&times;</button>
+            </div>
+
+            <form id="form-hotel" onsubmit="app.submitHotel(event)">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="inp-hotel-nombre">Nombre del Hotel <span class="required">*</span></label>
+                            <input type="text" id="inp-hotel-nombre" required placeholder="Ej: Casa Andina Premium">
+                        </div>
+                        <div class="form-group">
+                            <label for="inp-hotel-estrellas">Categoría (Estrellas) <span class="required">*</span></label>
+                            <select id="inp-hotel-estrellas" required>
+                                <option value="5">5 Estrellas</option>
+                                <option value="4">4 Estrellas</option>
+                                <option value="3">3 Estrellas</option>
+                                <option value="2">2 Estrellas</option>
+                                <option value="1">1 Estrella</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="inp-hotel-direccion">Dirección <span class="required">*</span></label>
+                            <input type="text" id="inp-hotel-direccion" required placeholder="Ej: Plazoleta Limacpampa Chico">
+                        </div>
+                        <div class="form-group">
+                            <label for="inp-hotel-telefono">Teléfono Recepción <span class="required">*</span></label>
+                            <input type="tel" id="inp-hotel-telefono" required placeholder="Ej: 084 223344">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="inp-hotel-encargado">Nombre del Encargado</label>
+                            <input type="text" id="inp-hotel-encargado" placeholder="Ej: Roberto Salas">
+                        </div>
+                        <div class="form-group">
+                            <label for="inp-hotel-correo">Correo Electrónico</label>
+                            <input type="email" id="inp-hotel-correo" placeholder="Ej: reservas@hotel.com">
+                        </div>
+                    </div>
+
+                    <div id="form-hotel-error" class="form-error" style="display: none;"></div>
+                    <div id="form-hotel-success" class="form-success" style="display: none;"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('modal-hotel').classList.remove('show')">Cancelar</button>
+                    <button type="submit" class="btn" id="btn-submit-hotel">Registrar Hotel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

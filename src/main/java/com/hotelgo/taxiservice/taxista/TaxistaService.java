@@ -53,6 +53,12 @@ public class TaxistaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TaxistaResponse> listarTodos() {
+        return taxistaRepository.findAll()
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<TaxistaResponse> listarDisponibles() {
         return taxistaRepository.findByEstado(EstadoTaxista.HABILITADO)
                 .stream().map(this::toResponse).toList();
