@@ -64,3 +64,10 @@ Ver [API.md](API.md) para el contrato completo de endpoints (lo que necesita sab
 ## Por qué es un repo separado del de la app móvil
 
 Ver la decisión documentada en `HotelGo/docs/arquitectura_rol_cliente.md` del otro repo — en resumen: son dos sistemas con stacks, ciclos de despliegue y bases de datos completamente independientes, que solo se comunican por este contrato REST.
+
+Pasos en IntelliJ
+En esa misma ventana de Run/Debug Configurations, haz clic en el botón "Modify options"
+En el menú desplegable, marca la casilla "Environment variables"
+```
+DB_HOST=localhost;DB_PORT=3306;DB_NAME=hotelgo_taxi;DB_USER=root;DB_PASSWORD=root
+```
