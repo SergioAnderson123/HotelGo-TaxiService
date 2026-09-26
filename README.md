@@ -34,8 +34,8 @@ Para levantar la base con estos datos de prueba manualmente (sin correr la app):
 
 ```bash
 docker compose up -d
-docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot < db/schema.sql
-docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot < db/seed.sql
+docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/schema.sql
+docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/seed.sql
 ```
 
 ## Estructura del proyecto
