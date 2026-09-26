@@ -4,20 +4,27 @@ import com.hotelgo.taxiservice.common.ResourceNotFoundException;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
+import com.hotelgo.taxiservice.viaje.EstadoViaje;
+import com.hotelgo.taxiservice.viaje.ViajeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class TaxistaService {
 
     private final TaxistaRepository taxistaRepository;
     private final CalificacionRepository calificacionRepository;
+    private final ViajeRepository viajeRepository;
 
-    public TaxistaService(TaxistaRepository taxistaRepository, CalificacionRepository calificacionRepository) {
+    public TaxistaService(TaxistaRepository taxistaRepository, CalificacionRepository calificacionRepository,
+                          ViajeRepository viajeRepository) {
         this.taxistaRepository = taxistaRepository;
         this.calificacionRepository = calificacionRepository;
+        this.viajeRepository = viajeRepository;
     }
 
     @Transactional
@@ -58,10 +65,13 @@ public class TaxistaService {
                 .stream().map(this::toResponse).toList();
     }
 
+    /** Habilitados y sin un servicio de taxi en curso. */
     @Transactional(readOnly = true)
     public List<TaxistaResponse> listarDisponibles() {
+        Set<Long> ocupados = new HashSet<>(viajeRepository.findConductoresConEstado(EstadoViaje.ACTIVOS));
         return taxistaRepository.findByEstado(EstadoTaxista.HABILITADO)
-                .stream().map(this::toResponse).toList();
+                .stream().filter(t -> !ocupados.contains(t.getId()))
+                .map(this::toResponse).toList();
     }
 
     @Transactional
@@ -92,7 +102,7 @@ public class TaxistaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Taxista no encontrado: " + id));
     }
 
-    private TaxistaResponse toResponse(Taxista taxista) {
+    public TaxistaResponse toResponse(Taxista taxista) {
         Double promedio = calificacionRepository.promedioPorTaxista(taxista.getId());
         return new TaxistaResponse(taxista, promedio);
     }

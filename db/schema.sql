@@ -59,3 +59,42 @@ CREATE TABLE IF NOT EXISTS calificaciones (
 
 CREATE INDEX idx_calificaciones_taxista ON calificaciones(taxista_id);
 CREATE INDEX idx_taxistas_estado ON taxistas(estado);
+
+-- ---------------------------------------------------------------------
+-- Tabla: servicios_taxi
+-- Servicio gratuito hotel -> aeropuerto que pide la app móvil al hacer
+-- checkout. Estados: SOLICITADO -> ASIGNADO -> EN_CAMINO -> EN_TRASLADO
+-- -> FINALIZADO (o CANCELADO antes de que el taxista salga).
+-- taxista_id es NULL mientras está SOLICITADO. codigo_qr lo recibe el
+-- hotel y el taxista lo escanea para registrar FINALIZADO.
+-- (Reemplaza a la tabla "viajes", que tenía el taxista obligatorio y un
+-- ENUM de MySQL con otros estados; esa tabla ya no se usa.)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS servicios_taxi (
+    id                     BIGINT AUTO_INCREMENT PRIMARY KEY,
+    codigo_reserva         VARCHAR(30)  NOT NULL,
+    pasajero               VARCHAR(150) NOT NULL,
+    hotel_nombre           VARCHAR(150) NOT NULL,
+    hotel_direccion        VARCHAR(255) NOT NULL,
+    origen_latitud         DOUBLE       NOT NULL,
+    origen_longitud        DOUBLE       NOT NULL,
+    aeropuerto             VARCHAR(150) NOT NULL,
+    destino_latitud        DOUBLE,
+    destino_longitud       DOUBLE,
+    notas                  VARCHAR(500),
+    taxista_id             BIGINT,
+    estado                 VARCHAR(20)  NOT NULL DEFAULT 'SOLICITADO',
+    codigo_qr              VARCHAR(20)  NOT NULL UNIQUE,
+    ubicacion_latitud      DOUBLE,
+    ubicacion_longitud     DOUBLE,
+    ubicacion_actualizada  DATETIME(6),
+    fecha_solicitud        DATETIME(6)  NOT NULL,
+    fecha_asignacion       DATETIME(6),
+    fecha_finalizacion     DATETIME(6),
+
+    CONSTRAINT fk_servicio_taxista
+        FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE INDEX idx_servicios_estado ON servicios_taxi(estado);
+CREATE INDEX idx_servicios_taxista ON servicios_taxi(taxista_id);

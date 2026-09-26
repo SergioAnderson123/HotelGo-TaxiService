@@ -748,3 +748,62 @@ input:checked + .slider:before {
     opacity: 1;
     transform: translateY(0);
 }
+
+/* ═══════════════ Servicios de taxi ═══════════════ */
+.viajes-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.viaje-stat {
+    background: var(--bg-card);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.viaje-stat span {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.viaje-stat small {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.badge.solicitado {
+    background-color: var(--status-inactive);
+    color: var(--status-inactive-text);
+}
+.badge.asignado, .badge.en-camino, .badge.en-traslado {
+    background-color: #E8F0FE;
+    color: #1A73E8;
+}
+.badge.finalizado {
+    background-color: var(--status-active);
+    color: var(--status-active-text);
+}
+
+td small, .muted {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.viajes-footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.auto-refresh {
+    color: var(--status-active-text);
+    font-weight: 500;
+}

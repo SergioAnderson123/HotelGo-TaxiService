@@ -1,8 +1,48 @@
 package com.hotelgo.taxiservice.viaje;
 
+import com.hotelgo.taxiservice.taxista.Taxista;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
 @Repository
 public interface ViajeRepository extends JpaRepository<Viaje, Long> {
+
+    List<Viaje> findAllByOrderByFechaSolicitudDesc();
+
+    List<Viaje> findByEstadoOrderByFechaSolicitudAsc(EstadoViaje estado);
+
+    List<Viaje> findByConductorIdOrderByFechaSolicitudDesc(Long taxistaId);
+
+    boolean existsByConductorIdAndEstadoIn(Long taxistaId, Collection<EstadoViaje> estados);
+
+    boolean existsByCodigoReservaAndEstadoIn(String codigoReserva, Collection<EstadoViaje> estados);
+
+    boolean existsByCodigoQr(String codigoQr);
+
+    /** Ids de taxistas ocupados en un servicio (para excluirlos de "disponibles"). */
+    @Query("select distinct v.conductor.id from Viaje v where v.estado in :estados")
+    List<Long> findConductoresConEstado(@Param("estados") Collection<EstadoViaje> estados);
+
+    /**
+     * Asigna el servicio solo si sigue SOLICITADO. Es una única sentencia UPDATE, así que
+     * si dos taxistas aceptan a la vez solo uno la afecta (devuelve 1) y el otro recibe 0.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Viaje v
+               set v.conductor = :taxista, v.estado = :asignado, v.fechaAsignacion = :fecha
+             where v.id = :id and v.estado = :solicitado
+            """)
+    int asignarSiSigueSolicitado(@Param("id") Long id,
+                                 @Param("taxista") Taxista taxista,
+                                 @Param("fecha") LocalDateTime fecha,
+                                 @Param("asignado") EstadoViaje asignado,
+                                 @Param("solicitado") EstadoViaje solicitado);
 }

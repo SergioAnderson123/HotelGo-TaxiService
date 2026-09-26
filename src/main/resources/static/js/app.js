@@ -201,54 +201,117 @@ const app = {
         this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     },
 
+    // ═══════════════ Servicios de taxi ═══════════════
+    viajes: [],
+    filtroViaje: 'TODOS',
+    _viajesTimer: null,
+
+    ESTADOS_VIAJE: {
+        SOLICITADO: { texto: 'Solicitado', clase: 'solicitado' },
+        ASIGNADO: { texto: 'Asignado', clase: 'asignado' },
+        EN_CAMINO: { texto: 'En camino', clase: 'en-camino' },
+        EN_TRASLADO: { texto: 'En traslado', clase: 'en-traslado' },
+        FINALIZADO: { texto: 'Finalizado', clase: 'finalizado' },
+        CANCELADO: { texto: 'Cancelado', clase: 'cancelado' }
+    },
+
+    EN_CURSO: ['ASIGNADO', 'EN_CAMINO', 'EN_TRASLADO'],
+
     async loadViajesData() {
+        const tbody = document.getElementById('viajes-tbody');
+        if (!tbody) return;
         try {
             const response = await fetch('/api/viajes');
-            const data = await response.json();
-            const tbody = document.getElementById('viajes-tbody');
-            if (!tbody) return;
-            
-            if (data.length === 0) {
-                // Mock to match design
-                const mockViajes = [
-                    { id: '#V-1024', fecha: '15 Oct, 08:30', conductor: 'Carlos Quispe', pasajero: 'Rodrigo Huamán', origen: 'Aeropuerto Cusco', destino: 'Kuntur Wasi', distanciaKm: 6.5, duracionMinutos: 22, tarifa: 30, estado: 'COMPLETADO' },
-                    { id: '#V-1023', fecha: '15 Oct, 09:15', conductor: 'Miguel Torres', pasajero: 'Ana Castillo', origen: 'Plaza de Armas', destino: 'Casa Andina', distanciaKm: 3.2, duracionMinutos: 12, tarifa: 18, estado: 'EN_CURSO' },
-                    { id: '#V-1022', fecha: '15 Oct, 10:02', conductor: 'José Mamani', pasajero: 'Luis Paredes', origen: 'Terminal Terrestre', destino: 'Palacio del Inka', distanciaKm: 4.8, duracionMinutos: 18, tarifa: 25, estado: 'COMPLETADO' },
-                    { id: '#V-1021', fecha: '15 Oct, 11:20', conductor: 'Pedro Vargas', pasajero: 'María Gutiérrez', origen: 'San Blas', destino: 'Hotel Los Apus', distanciaKm: 2.1, duracionMinutos: 10, tarifa: 15, estado: 'CANCELADO' },
-                ];
-                this.renderViajesTable(mockViajes);
-            } else {
-                this.renderViajesTable(data);
-            }
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.viajes = await response.json();
         } catch (e) {
             console.error(e);
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No se pudo cargar los servicios. ¿Está corriendo la API?</td></tr>';
+            return;
+        }
+        this.renderViajesTable();
+
+        // La ubicación del taxista cambia durante el servicio: se refresca sola
+        if (!this._viajesTimer) {
+            this._viajesTimer = setInterval(() => this.loadViajesData(), 10000);
         }
     },
 
-    renderViajesTable(viajes) {
+    setFiltroViaje(pill) {
+        document.querySelectorAll('#filtro-viaje .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroViaje = pill.dataset.grupo;
+        this.renderViajesTable();
+    },
+
+    formatearFecha(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${d.getDate()} ${meses[d.getMonth()]} · ${hh}:${mm}`;
+    },
+
+    haceCuanto(iso) {
+        const seg = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+        if (seg < 60) return `hace ${seg} s`;
+        if (seg < 3600) return `hace ${Math.round(seg / 60)} min`;
+        return `hace ${Math.round(seg / 3600)} h`;
+    },
+
+    renderViajesTable() {
         const tbody = document.getElementById('viajes-tbody');
-        if(!tbody) return;
-        
-        let html = '';
-        viajes.forEach(v => {
-            let estadoClass = v.estado.toLowerCase().replace('_', '-');
-            let estadoText = v.estado.charAt(0) + v.estado.slice(1).toLowerCase().replace('_', ' ');
-            
-            html += `
-                <tr>
-                    <td><b>${v.id}</b></td>
-                    <td>${v.fecha}</td>
-                    <td><b>${v.conductorNombres || v.conductor}</b></td>
-                    <td>${v.pasajero}</td>
-                    <td>${v.origen} → ${v.destino}</td>
-                    <td>${v.distanciaKm} km</td>
-                    <td>${v.duracionMinutos} min</td>
-                    <td><b>S/ ${v.tarifa}</b></td>
-                    <td><span class="badge ${estadoClass}">${estadoText}</span></td>
-                </tr>
-            `;
+        if (!tbody) return;
+
+        const cuenta = estados => this.viajes.filter(v => estados.includes(v.estado)).length;
+        const setStat = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+        setStat('stat-solicitados', cuenta(['SOLICITADO']));
+        setStat('stat-en-curso', cuenta(this.EN_CURSO));
+        setStat('stat-finalizados', cuenta(['FINALIZADO']));
+        setStat('stat-cancelados', cuenta(['CANCELADO']));
+
+        const busqueda = (document.getElementById('buscar-viaje')?.value || '').trim().toLowerCase();
+        const visibles = this.viajes.filter(v => {
+            const grupo = this.filtroViaje;
+            const pasaEstado = grupo === 'TODOS'
+                || (grupo === 'EN_CURSO' ? this.EN_CURSO.includes(v.estado) : v.estado === grupo);
+            const conductor = v.conductor ? `${v.conductor.nombres} ${v.conductor.apellidos} ${v.conductor.placaAuto}` : '';
+            const texto = `${v.pasajero} ${v.codigoReserva} ${conductor}`.toLowerCase();
+            return pasaEstado && (!busqueda || texto.includes(busqueda));
         });
-        tbody.innerHTML = html;
+
+        if (visibles.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${this.viajes.length === 0
+                ? 'Aún no hay servicios de taxi solicitados.'
+                : 'Ningún servicio coincide con el filtro.'}</td></tr>`;
+        } else {
+            const e = t => this.escapeHtml(t);
+            tbody.innerHTML = visibles.map(v => {
+                const estado = this.ESTADOS_VIAJE[v.estado] || { texto: v.estado, clase: '' };
+                const conductor = v.conductor
+                    ? `<b>${e(v.conductor.nombres)} ${e(v.conductor.apellidos)}</b><br><small>${e(v.conductor.placaAuto)}</small>`
+                    : '<span class="muted">Sin asignar</span>';
+                const ubicacion = v.ubicacion && this.EN_CURSO.includes(v.estado)
+                    ? `<a class="action-link" target="_blank" rel="noopener"
+                          href="https://www.google.com/maps/search/?api=1&query=${v.ubicacion.latitud},${v.ubicacion.longitud}">Ver en mapa</a>
+                       <br><small>${this.haceCuanto(v.ubicacion.actualizada)}</small>`
+                    : '<span class="muted">—</span>';
+                return `
+                    <tr>
+                        <td><b>${v.id}</b></td>
+                        <td>${this.formatearFecha(v.fechaSolicitud)}</td>
+                        <td>${e(v.pasajero)}<br><small>${e(v.codigoReserva)}</small></td>
+                        <td>${e(v.hotelNombre)} → ${e(v.aeropuerto)}</td>
+                        <td>${conductor}</td>
+                        <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
+                        <td>${ubicacion}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        const countEl = document.getElementById('viajes-count');
+        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.viajes.length} servicios`;
     },
 
     async loadConfiguracionData() {

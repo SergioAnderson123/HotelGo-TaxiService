@@ -1,15 +1,30 @@
 package com.hotelgo.taxiservice.viaje;
 
 import com.hotelgo.taxiservice.taxista.Taxista;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Servicio de taxi gratuito hotel → aeropuerto, solicitado desde la app móvil al
+ * hacer checkout. Se guarda en la tabla {@code servicios_taxi}: la tabla anterior
+ * {@code viajes} tenía el taxista obligatorio y un ENUM de MySQL con otros estados,
+ * y ddl-auto=update no altera columnas existentes.
+ */
 @Entity
-@Table(name = "viajes")
+@Table(name = "servicios_taxi")
 @Getter
 @Setter
 public class Viaje {
@@ -18,32 +33,58 @@ public class Viaje {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private LocalDateTime fecha;
+    /** Código de la reserva en la app móvil (ej. HG-12345). */
+    @Column(nullable = false, length = 30)
+    private String codigoReserva;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "taxista_id", nullable = false)
-    private Taxista conductor;
-
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String pasajero;
 
-    @Column(nullable = false)
-    private String origen;
+    // Origen: el hotel
+    @Column(nullable = false, length = 150)
+    private String hotelNombre;
 
     @Column(nullable = false)
-    private String destino;
+    private String hotelDireccion;
 
     @Column(nullable = false)
-    private Double distanciaKm;
+    private Double origenLatitud;
 
     @Column(nullable = false)
-    private Integer duracionMinutos;
+    private Double origenLongitud;
 
-    @Column(nullable = false)
-    private BigDecimal tarifa;
+    // Destino: el aeropuerto que eligió el cliente
+    @Column(nullable = false, length = 150)
+    private String aeropuerto;
 
+    private Double destinoLatitud;
+    private Double destinoLongitud;
+
+    @Column(length = 500)
+    private String notas;
+
+    /** Null mientras el servicio está SOLICITADO. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "taxista_id")
+    private Taxista conductor;
+
+    // VARCHAR explícito: Hibernate crearía un ENUM de MySQL que luego no se puede ampliar con ddl-auto
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(20)")
+    private EstadoViaje estado = EstadoViaje.SOLICITADO;
+
+    /** Código que el hotel envía al cliente; el taxista lo escanea para registrar FINALIZADO. */
+    @Column(nullable = false, unique = true, length = 20)
+    private String codigoQr;
+
+    // Última ubicación reportada por el taxista durante el servicio
+    private Double ubicacionLatitud;
+    private Double ubicacionLongitud;
+    private LocalDateTime ubicacionActualizada;
+
     @Column(nullable = false)
-    private EstadoViaje estado;
+    private LocalDateTime fechaSolicitud = LocalDateTime.now();
+
+    private LocalDateTime fechaAsignacion;
+    private LocalDateTime fechaFinalizacion;
 }

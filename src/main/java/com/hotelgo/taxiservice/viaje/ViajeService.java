@@ -1,0 +1,209 @@
+package com.hotelgo.taxiservice.viaje;
+
+import com.hotelgo.taxiservice.common.ConflictException;
+import com.hotelgo.taxiservice.common.ForbiddenException;
+import com.hotelgo.taxiservice.common.ResourceNotFoundException;
+import com.hotelgo.taxiservice.taxista.EstadoTaxista;
+import com.hotelgo.taxiservice.taxista.Taxista;
+import com.hotelgo.taxiservice.taxista.TaxistaRepository;
+import com.hotelgo.taxiservice.taxista.TaxistaService;
+import com.hotelgo.taxiservice.viaje.dto.AccionTaxistaRequest;
+import com.hotelgo.taxiservice.viaje.dto.SolicitarViajeRequest;
+import com.hotelgo.taxiservice.viaje.dto.ViajeResponse;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Flujo del servicio de taxi: SOLICITADO → ASIGNADO → EN_CAMINO → EN_TRASLADO → FINALIZADO.
+ */
+@Service
+public class ViajeService {
+
+    private static final String QR_CARACTERES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final ViajeRepository viajeRepository;
+    private final TaxistaRepository taxistaRepository;
+    private final TaxistaService taxistaService;
+
+    public ViajeService(ViajeRepository viajeRepository, TaxistaRepository taxistaRepository,
+                        TaxistaService taxistaService) {
+        this.viajeRepository = viajeRepository;
+        this.taxistaRepository = taxistaRepository;
+        this.taxistaService = taxistaService;
+    }
+
+    /** La app móvil pide el taxi; la respuesta incluye el código QR para el hotel. */
+    @Transactional
+    public ViajeResponse solicitar(SolicitarViajeRequest request) {
+        if (viajeRepository.existsByCodigoReservaAndEstadoIn(request.getCodigoReserva(), EstadoViaje.ABIERTOS)) {
+            throw new ConflictException("La reserva " + request.getCodigoReserva() + " ya tiene un servicio de taxi en curso");
+        }
+        Viaje viaje = new Viaje();
+        viaje.setCodigoReserva(request.getCodigoReserva());
+        viaje.setPasajero(request.getPasajero());
+        viaje.setHotelNombre(request.getHotelNombre());
+        viaje.setHotelDireccion(request.getHotelDireccion());
+        viaje.setOrigenLatitud(request.getOrigenLatitud());
+        viaje.setOrigenLongitud(request.getOrigenLongitud());
+        viaje.setAeropuerto(request.getAeropuerto());
+        viaje.setDestinoLatitud(request.getDestinoLatitud());
+        viaje.setDestinoLongitud(request.getDestinoLongitud());
+        viaje.setNotas(request.getNotas());
+        viaje.setEstado(EstadoViaje.SOLICITADO);
+        viaje.setFechaSolicitud(LocalDateTime.now());
+        viaje.setCodigoQr(generarCodigoQr());
+        return toResponse(viajeRepository.save(viaje), true);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ViajeResponse> listar(EstadoViaje estado, Long taxistaId) {
+        List<Viaje> viajes;
+        if (taxistaId != null) {
+            viajes = viajeRepository.findByConductorIdOrderByFechaSolicitudDesc(taxistaId);
+            if (estado != null) viajes = viajes.stream().filter(v -> v.getEstado() == estado).toList();
+        } else if (estado != null) {
+            viajes = viajeRepository.findByEstadoOrderByFechaSolicitudAsc(estado);
+        } else {
+            viajes = viajeRepository.findAllByOrderByFechaSolicitudDesc();
+        }
+        return viajes.stream().map(v -> toResponse(v, false)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ViajeResponse obtener(Long id) {
+        return toResponse(buscarOFallar(id), false);
+    }
+
+    /** El taxista acepta un pedido: queda ASIGNADO y deja de estar disponible para los demás. */
+    @Transactional
+    public ViajeResponse aceptar(Long id, AccionTaxistaRequest.Aceptar request) {
+        buscarOFallar(id);
+        Taxista taxista = taxistaRepository.findById(request.getTaxistaId())
+                .orElseThrow(() -> new ResourceNotFoundException("Taxista no encontrado: " + request.getTaxistaId()));
+        if (taxista.getEstado() != EstadoTaxista.HABILITADO) {
+            throw new ForbiddenException("El taxista no está habilitado para prestar servicios");
+        }
+        if (viajeRepository.existsByConductorIdAndEstadoIn(taxista.getId(), EstadoViaje.ACTIVOS)) {
+            throw new ConflictException("El taxista ya tiene un servicio en curso");
+        }
+        int actualizados = viajeRepository.asignarSiSigueSolicitado(id, taxista, LocalDateTime.now(),
+                EstadoViaje.ASIGNADO, EstadoViaje.SOLICITADO);
+        if (actualizados == 0) {
+            throw new ConflictException("El pedido ya no está disponible (otro taxista lo aceptó o fue cancelado)");
+        }
+        return toResponse(buscarOFallar(id), false);
+    }
+
+    /** El taxista avanza el estado: ASIGNADO → EN_CAMINO → EN_TRASLADO. */
+    @Transactional
+    public ViajeResponse cambiarEstado(Long id, AccionTaxistaRequest.CambiarEstado request) {
+        Viaje viaje = buscarDelTaxista(id, request.getTaxistaId());
+        EstadoViaje esperado = viaje.getEstado().siguienteManual();
+        if (request.getEstado() == EstadoViaje.FINALIZADO) {
+            throw new ConflictException("El servicio se finaliza validando el código QR del cliente");
+        }
+        if (esperado == null || request.getEstado() != esperado) {
+            throw new ConflictException("No se puede pasar de " + viaje.getEstado() + " a " + request.getEstado());
+        }
+        viaje.setEstado(esperado);
+        return toResponse(viajeRepository.save(viaje), false);
+    }
+
+    /** El dispositivo del taxista reporta su ubicación periódicamente durante el servicio. */
+    @Transactional
+    public ViajeResponse actualizarUbicacion(Long id, AccionTaxistaRequest.Ubicacion request) {
+        Viaje viaje = buscarDelTaxista(id, request.getTaxistaId());
+        if (!EstadoViaje.ACTIVOS.contains(viaje.getEstado())) {
+            throw new ConflictException("Solo se registra la ubicación mientras el servicio está activo");
+        }
+        viaje.setUbicacionLatitud(request.getLatitud());
+        viaje.setUbicacionLongitud(request.getLongitud());
+        viaje.setUbicacionActualizada(LocalDateTime.now());
+        return toResponse(viajeRepository.save(viaje), false);
+    }
+
+    /** El taxista escanea el QR del cliente al llegar al aeropuerto. */
+    @Transactional
+    public ViajeResponse finalizar(Long id, AccionTaxistaRequest.Finalizar request) {
+        Viaje viaje = buscarDelTaxista(id, request.getTaxistaId());
+        if (viaje.getEstado() != EstadoViaje.EN_TRASLADO) {
+            throw new ConflictException("Solo se puede finalizar un servicio EN_TRASLADO (estado actual: " + viaje.getEstado() + ")");
+        }
+        if (!viaje.getCodigoQr().equalsIgnoreCase(request.getCodigoQr().trim())) {
+            throw new ConflictException("El código QR no corresponde a este servicio");
+        }
+        viaje.setEstado(EstadoViaje.FINALIZADO);
+        viaje.setFechaFinalizacion(LocalDateTime.now());
+        return toResponse(viajeRepository.save(viaje), false);
+    }
+
+    /** Cancelación: solo antes de que el taxista salga a recoger al cliente. */
+    @Transactional
+    public ViajeResponse cancelar(Long id) {
+        Viaje viaje = buscarOFallar(id);
+        if (viaje.getEstado() != EstadoViaje.SOLICITADO && viaje.getEstado() != EstadoViaje.ASIGNADO) {
+            throw new ConflictException("No se puede cancelar un servicio en estado " + viaje.getEstado());
+        }
+        viaje.setEstado(EstadoViaje.CANCELADO);
+        viaje.setFechaFinalizacion(LocalDateTime.now());
+        return toResponse(viajeRepository.save(viaje), false);
+    }
+
+    private Viaje buscarOFallar(Long id) {
+        return viajeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Servicio de taxi no encontrado: " + id));
+    }
+
+    private Viaje buscarDelTaxista(Long id, Long taxistaId) {
+        Viaje viaje = buscarOFallar(id);
+        if (viaje.getConductor() == null || !viaje.getConductor().getId().equals(taxistaId)) {
+            throw new ForbiddenException("Este servicio no está asignado al taxista " + taxistaId);
+        }
+        return viaje;
+    }
+
+    private String generarCodigoQr() {
+        String codigo;
+        do {
+            StringBuilder sb = new StringBuilder("TX-");
+            for (int i = 0; i < 8; i++) {
+                sb.append(QR_CARACTERES.charAt(RANDOM.nextInt(QR_CARACTERES.length())));
+            }
+            codigo = sb.toString();
+        } while (viajeRepository.existsByCodigoQr(codigo));
+        return codigo;
+    }
+
+    private ViajeResponse toResponse(Viaje viaje, boolean incluirQr) {
+        ViajeResponse dto = new ViajeResponse();
+        dto.setId(viaje.getId());
+        dto.setCodigoReserva(viaje.getCodigoReserva());
+        dto.setPasajero(viaje.getPasajero());
+        dto.setHotelNombre(viaje.getHotelNombre());
+        dto.setHotelDireccion(viaje.getHotelDireccion());
+        dto.setOrigenLatitud(viaje.getOrigenLatitud());
+        dto.setOrigenLongitud(viaje.getOrigenLongitud());
+        dto.setAeropuerto(viaje.getAeropuerto());
+        dto.setDestinoLatitud(viaje.getDestinoLatitud());
+        dto.setDestinoLongitud(viaje.getDestinoLongitud());
+        dto.setNotas(viaje.getNotas());
+        dto.setEstado(viaje.getEstado());
+        dto.setFechaSolicitud(viaje.getFechaSolicitud());
+        dto.setFechaAsignacion(viaje.getFechaAsignacion());
+        dto.setFechaFinalizacion(viaje.getFechaFinalizacion());
+        if (viaje.getConductor() != null) {
+            dto.setConductor(taxistaService.toResponse(viaje.getConductor()));
+        }
+        if (viaje.getUbicacionLatitud() != null) {
+            dto.setUbicacion(new ViajeResponse.Ubicacion(viaje.getUbicacionLatitud(),
+                    viaje.getUbicacionLongitud(), viaje.getUbicacionActualizada()));
+        }
+        if (incluirQr) dto.setCodigoQr(viaje.getCodigoQr());
+        return dto;
+    }
+}

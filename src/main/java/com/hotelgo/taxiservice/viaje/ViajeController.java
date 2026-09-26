@@ -1,43 +1,83 @@
 package com.hotelgo.taxiservice.viaje;
 
+import com.hotelgo.taxiservice.viaje.dto.AccionTaxistaRequest;
+import com.hotelgo.taxiservice.viaje.dto.SolicitarViajeRequest;
 import com.hotelgo.taxiservice.viaje.dto.ViajeResponse;
-import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
+/**
+ * API REST del servicio de taxi consumida por la app móvil (hotel/cliente y taxista)
+ * y por el panel web. Ver API.md para el contrato completo.
+ */
 @RestController
 @RequestMapping("/api/viajes")
-@RequiredArgsConstructor
 public class ViajeController {
 
-    private final ViajeRepository viajeRepository;
+    private final ViajeService viajeService;
 
-    @GetMapping
-    public ResponseEntity<List<ViajeResponse>> getAllViajes() {
-        List<ViajeResponse> response = viajeRepository.findAll().stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(response);
+    public ViajeController(ViajeService viajeService) {
+        this.viajeService = viajeService;
     }
 
-    private ViajeResponse mapToResponse(Viaje viaje) {
-        ViajeResponse dto = new ViajeResponse();
-        dto.setId(viaje.getId());
-        dto.setFecha(viaje.getFecha());
-        dto.setConductorNombres(viaje.getConductor().getNombres());
-        dto.setConductorApellidos(viaje.getConductor().getApellidos());
-        dto.setPasajero(viaje.getPasajero());
-        dto.setOrigen(viaje.getOrigen());
-        dto.setDestino(viaje.getDestino());
-        dto.setDistanciaKm(viaje.getDistanciaKm());
-        dto.setDuracionMinutos(viaje.getDuracionMinutos());
-        dto.setTarifa(viaje.getTarifa());
-        dto.setEstado(viaje.getEstado());
-        return dto;
+    /** La app móvil solicita el taxi gratuito al aeropuerto (queda SOLICITADO). */
+    @PostMapping
+    public ResponseEntity<ViajeResponse> solicitar(@Valid @RequestBody SolicitarViajeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(viajeService.solicitar(request));
+    }
+
+    /**
+     * Listado general. {@code ?estado=SOLICITADO} da los pedidos que los taxistas pueden
+     * aceptar; {@code ?taxistaId=} da los servicios de un taxista.
+     */
+    @GetMapping
+    public List<ViajeResponse> listar(@RequestParam(required = false) EstadoViaje estado,
+                                      @RequestParam(required = false) Long taxistaId) {
+        return viajeService.listar(estado, taxistaId);
+    }
+
+    /** Estado del servicio, datos del taxista asignado y su última ubicación. */
+    @GetMapping("/{id}")
+    public ViajeResponse obtener(@PathVariable Long id) {
+        return viajeService.obtener(id);
+    }
+
+    @PostMapping("/{id}/aceptar")
+    public ViajeResponse aceptar(@PathVariable Long id, @Valid @RequestBody AccionTaxistaRequest.Aceptar request) {
+        return viajeService.aceptar(id, request);
+    }
+
+    @PatchMapping("/{id}/estado")
+    public ViajeResponse cambiarEstado(@PathVariable Long id,
+                                       @Valid @RequestBody AccionTaxistaRequest.CambiarEstado request) {
+        return viajeService.cambiarEstado(id, request);
+    }
+
+    @PutMapping("/{id}/ubicacion")
+    public ViajeResponse actualizarUbicacion(@PathVariable Long id,
+                                             @Valid @RequestBody AccionTaxistaRequest.Ubicacion request) {
+        return viajeService.actualizarUbicacion(id, request);
+    }
+
+    @PostMapping("/{id}/finalizar")
+    public ViajeResponse finalizar(@PathVariable Long id, @Valid @RequestBody AccionTaxistaRequest.Finalizar request) {
+        return viajeService.finalizar(id, request);
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public ViajeResponse cancelar(@PathVariable Long id) {
+        return viajeService.cancelar(id);
     }
 }

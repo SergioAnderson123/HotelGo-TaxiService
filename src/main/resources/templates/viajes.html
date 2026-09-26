@@ -1,33 +1,41 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Historial de Viajes', view_title='Historial de Viajes', active_menu='viajes', content=~{::#viajes-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Servicios de Taxi', view_title='Servicios de Taxi', active_menu='viajes', content=~{::#viajes-content})}">
 <head>
 </head>
 <body>
 <div id="viajes-content">
+    <!-- Resumen por estado -->
+    <div class="viajes-stats">
+        <div class="viaje-stat"><span id="stat-solicitados">0</span><small>Esperando taxista</small></div>
+        <div class="viaje-stat"><span id="stat-en-curso">0</span><small>En curso</small></div>
+        <div class="viaje-stat"><span id="stat-finalizados">0</span><small>Finalizados</small></div>
+        <div class="viaje-stat"><span id="stat-cancelados">0</span><small>Cancelados</small></div>
+    </div>
+
     <div class="card">
         <div class="filters-bar">
-            <div style="display: flex; gap: 16px; align-items: center;">
-                <div style="padding: 10px 16px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
-                    <div style="width: 12px; height: 12px; background: var(--accent-gold); border-radius: 2px;"></div>
-                    15 Oct, 2026 - 22 Oct, 2026
-                </div>
-                <div style="font-weight: 600; color: var(--accent-gold);">Cusco Central & Alrededores</div>
+            <input type="text" class="search-input" id="buscar-viaje" placeholder="Buscar por pasajero, reserva o conductor..."
+                   oninput="app.renderViajesTable()">
+            <div class="filter-pills" id="filtro-viaje">
+                <div class="pill active" data-grupo="TODOS" onclick="app.setFiltroViaje(this)">Todos</div>
+                <div class="pill" data-grupo="SOLICITADO" onclick="app.setFiltroViaje(this)">Solicitados</div>
+                <div class="pill" data-grupo="EN_CURSO" onclick="app.setFiltroViaje(this)">En curso</div>
+                <div class="pill" data-grupo="FINALIZADO" onclick="app.setFiltroViaje(this)">Finalizados</div>
+                <div class="pill" data-grupo="CANCELADO" onclick="app.setFiltroViaje(this)">Cancelados</div>
             </div>
-            <button class="btn btn-outline">Descargar Reporte (CSV)</button>
+            <button class="btn btn-outline" onclick="app.loadViajesData()">Actualizar</button>
         </div>
 
         <table>
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Fecha</th>
+                    <th>#</th>
+                    <th>Solicitado</th>
+                    <th>Pasajero / Reserva</th>
+                    <th>Ruta (Hotel → Aeropuerto)</th>
                     <th>Conductor</th>
-                    <th>Pasajero</th>
-                    <th>Ruta (Origen → Destino)</th>
-                    <th>Distancia</th>
-                    <th>Duración</th>
-                    <th>Tarifa</th>
                     <th>Estado</th>
+                    <th>Última ubicación</th>
                 </tr>
             </thead>
             <tbody id="viajes-tbody">
@@ -35,14 +43,9 @@
             </tbody>
         </table>
 
-        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-            <div style="font-size: 13px; font-weight: 500;">
-                Total Viajes: <b style="color: var(--text-primary);">47</b> &nbsp;&nbsp;&nbsp; 
-                Cancelaciones: <b style="color: var(--status-suspended-text);">3</b>
-            </div>
-            <div style="font-size: 16px; font-weight: 700;">
-                Ingreso Acumulado: <span style="color: var(--status-active-text);">S/ 2,840</span>
-            </div>
+        <div class="viajes-footer">
+            <span id="viajes-count">Cargando servicios...</span>
+            <span class="auto-refresh">● Se actualiza cada 10 s</span>
         </div>
     </div>
 </div>

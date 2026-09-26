@@ -24,3 +24,26 @@ VALUES
     (1, 5, 'Muy puntual y amable', 'reserva_9001'),
     (1, 4, 'Buen viaje, auto limpio', 'reserva_9014'),
     (2, 5, 'Excelente servicio', 'reserva_9022');
+
+-- Servicios de taxi de ejemplo: uno esperando taxista, uno en curso con
+-- ubicación y uno finalizado.
+INSERT INTO servicios_taxi
+    (codigo_reserva, pasajero, hotel_nombre, hotel_direccion, origen_latitud, origen_longitud,
+     aeropuerto, destino_latitud, destino_longitud, taxista_id, estado, codigo_qr,
+     ubicacion_latitud, ubicacion_longitud, ubicacion_actualizada,
+     fecha_solicitud, fecha_asignacion, fecha_finalizacion)
+VALUES
+    ('HG-40042', 'Jorge Mendoza', 'Kuntur Wasi Boutique', 'Calle Palacio 123, Cusco', -13.5147, -71.9754,
+     'Aeropuerto Internacional Alejandro Velasco Astete (CUZ)', -13.5357, -71.9388, NULL, 'SOLICITADO', 'TX-SEEDA001',
+     NULL, NULL, NULL,
+     NOW() - INTERVAL 5 MINUTE, NULL, NULL),
+
+    ('HG-40014', 'Ana Castillo', 'Kuntur Wasi Boutique', 'Calle Palacio 123, Cusco', -13.5147, -71.9754,
+     'Aeropuerto Internacional Alejandro Velasco Astete (CUZ)', -13.5357, -71.9388, 2, 'EN_CAMINO', 'TX-SEEDB002',
+     -13.5212, -71.9690, NOW() - INTERVAL 1 MINUTE,
+     NOW() - INTERVAL 20 MINUTE, NOW() - INTERVAL 15 MINUTE, NULL),
+
+    ('HG-40021', 'Roberto Díaz', 'Tierra Viva Cusco', 'Calle Saphy 456, Cusco', -13.5160, -71.9780,
+     'Aeropuerto Internacional Alejandro Velasco Astete (CUZ)', -13.5357, -71.9388, 1, 'FINALIZADO', 'TX-SEEDC003',
+     -13.5355, -71.9391, NOW() - INTERVAL 1 DAY,
+     NOW() - INTERVAL 1 DAY - INTERVAL 40 MINUTE, NOW() - INTERVAL 1 DAY - INTERVAL 35 MINUTE, NOW() - INTERVAL 1 DAY);
