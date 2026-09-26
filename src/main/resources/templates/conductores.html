@@ -6,12 +6,13 @@
 <div id="conductores-content">
     <div class="card">
         <div class="filters-bar">
-            <input type="text" class="search-input" placeholder="Buscar por nombre o placa...">
-            <div class="filter-pills">
-                <div class="pill active">Todos</div>
-                <div class="pill">Activos</div>
-                <div class="pill">Inactivos</div>
-                <div class="pill">Suspendidos</div>
+            <input type="text" class="search-input" id="buscar-conductor" placeholder="Buscar por nombre o placa..."
+                   oninput="app.renderDriversTable()">
+            <div class="filter-pills" id="filtro-estado">
+                <div class="pill active" data-estado="TODOS" onclick="app.setFiltroEstado(this)">Todos</div>
+                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroEstado(this)">Pendientes <span id="pendientes-count" class="pill-count"></span></div>
+                <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroEstado(this)">Habilitados</div>
+                <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroEstado(this)">Deshabilitados</div>
             </div>
             <button class="btn" id="btn-agregar-conductor" onclick="document.getElementById('modal-conductor').classList.add('show')">+ Agregar Conductor</button>
         </div>
@@ -42,6 +43,27 @@
             </div>
         </div>
     </div>
+
+    <!-- ═══════════════ MODAL: Confirmar cambio de estado ═══════════════ -->
+    <div class="modal-overlay" id="modal-estado">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="estado-titulo">Aprobar conductor</h3>
+                <button class="modal-close" onclick="app.cerrarModalEstado()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="estado-mensaje" class="modal-text"></p>
+                <div id="estado-error" class="form-error" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="app.cerrarModalEstado()">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="app.confirmarCambioEstado()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso breve tras aprobar / deshabilitar -->
+    <div id="toast" class="toast"></div>
 
     <!-- ═══════════════ MODAL: Agregar Conductor ═══════════════ -->
     <div class="modal-overlay" id="modal-conductor">

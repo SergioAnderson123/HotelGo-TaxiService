@@ -66,6 +66,10 @@ public class TaxistaService {
 
     @Transactional
     public TaxistaResponse cambiarEstado(Long id, EstadoTaxista nuevoEstado) {
+        // PENDIENTE solo existe al autoregistrarse: el Superadmin aprueba (HABILITADO) o rechaza/deshabilita
+        if (nuevoEstado == EstadoTaxista.PENDIENTE) {
+            throw new IllegalArgumentException("Un taxista no puede volver al estado PENDIENTE");
+        }
         Taxista taxista = buscarOFallar(id);
         taxista.setEstado(nuevoEstado);
         return toResponse(taxistaRepository.save(taxista));

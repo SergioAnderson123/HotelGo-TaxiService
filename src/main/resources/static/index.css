@@ -671,3 +671,80 @@ input:checked + .slider:before {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+/* ═══════════════ Aprobación de conductores ═══════════════ */
+.action-link.success {
+    color: var(--status-active-text);
+    font-weight: 600;
+}
+.action-link.success:hover {
+    color: #2b8a45;
+}
+
+.avatar-initials {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-sidebar);
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.empty-row {
+    text-align: center;
+    color: var(--text-secondary);
+    padding: 32px 16px !important;
+}
+
+.pill-count:not(:empty) {
+    margin-left: 4px;
+    background: var(--status-inactive-text);
+    color: white;
+    border-radius: var(--border-radius-pill);
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.modal.modal-sm {
+    width: 440px;
+}
+.modal-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.btn.btn-danger {
+    background: var(--status-suspended-text);
+}
+.btn.btn-danger:hover {
+    background: #c9302c;
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--accent-dark);
+    color: white;
+    padding: 12px 18px;
+    border-radius: var(--border-radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 2000;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}

@@ -22,68 +22,183 @@ const app = {
         }
     },
 
+    // ═══════════════ Conductores ═══════════════
+    drivers: [],
+    filtroEstado: 'TODOS',
+    cambioPendiente: null,
+
+    // Acciones del Superadmin según el estado actual del taxista
+    ACCIONES_ESTADO: {
+        PENDIENTE: [
+            { estado: 'HABILITADO', texto: 'Aprobar', clase: 'success' },
+            { estado: 'DESHABILITADO', texto: 'Rechazar', clase: 'danger' }
+        ],
+        HABILITADO: [
+            { estado: 'DESHABILITADO', texto: 'Deshabilitar', clase: 'danger' }
+        ],
+        DESHABILITADO: [
+            { estado: 'HABILITADO', texto: 'Habilitar', clase: 'success' }
+        ]
+    },
+
+    ETIQUETAS_ESTADO: {
+        PENDIENTE: { texto: 'Pendiente de aprobación', clase: 'inactive' },
+        HABILITADO: { texto: 'Habilitado', clase: 'active' },
+        DESHABILITADO: { texto: 'Deshabilitado', clase: 'suspended' }
+    },
+
     async loadConductoresData() {
+        const tbody = document.getElementById('conductores-tbody');
+        if (!tbody) return;
         try {
             const response = await fetch('/api/taxistas');
-            const data = await response.json();
-            const tbody = document.getElementById('conductores-tbody');
-            if (!tbody) return;
-            
-            tbody.innerHTML = '';
-            
-            if (data.length === 0) {
-                // Mock some data if empty to match design
-                const mockDrivers = [
-                    { id: 1, nombres: 'Carlos', apellidos: 'Quispe', vehiculo: 'Toyota Yaris Blanco', placaAuto: 'ABC-123', estado: 'HABILITADO', valoracionPromedio: 4.9, viajes: 127 },
-                    { id: 2, nombres: 'Miguel', apellidos: 'Torres', vehiculo: 'Hyundai Accent Gris', placaAuto: 'DEF-456', estado: 'HABILITADO', valoracionPromedio: 4.7, viajes: 89 },
-                    { id: 3, nombres: 'José', apellidos: 'Mamani', vehiculo: 'Kia Rio Negro', placaAuto: 'GHI-789', estado: 'DESHABILITADO', valoracionPromedio: 4.6, viajes: 203 },
-                    { id: 4, nombres: 'Pedro', apellidos: 'Vargas', vehiculo: 'Suzuki Swift Rojo', placaAuto: 'JKL-012', estado: 'HABILITADO', valoracionPromedio: 4.8, viajes: 156 },
-                    { id: 5, nombres: 'Rosa', apellidos: 'Chávez', vehiculo: 'Toyota Corolla Blanco', placaAuto: 'MNO-345', estado: 'PENDIENTE', valoracionPromedio: 3.9, viajes: 45 },
-                ];
-                this.renderDriversTable(mockDrivers);
-            } else {
-                this.renderDriversTable(data);
-            }
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.drivers = await response.json();
         } catch (e) {
             console.error(e);
+            this.drivers = [];
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No se pudo cargar la lista de conductores. ¿Está corriendo la API?</td></tr>';
+            return;
+        }
+        this.renderDriversTable();
+    },
+
+    setFiltroEstado(pill) {
+        document.querySelectorAll('#filtro-estado .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroEstado = pill.dataset.estado;
+        this.renderDriversTable();
+    },
+
+    escapeHtml(texto) {
+        return String(texto ?? '').replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    },
+
+    avatarHtml(d) {
+        const iniciales = ((d.nombres || '?')[0] + (d.apellidos || '')[0]).toUpperCase();
+        const fallback = `<span class="avatar-initials">${this.escapeHtml(iniciales)}</span>`;
+        if (!d.fotoUrl) return fallback;
+        // Si la foto no carga, se reemplaza por las iniciales
+        return `<img src="${this.escapeHtml(d.fotoUrl)}" alt="Foto"
+                     onerror="this.outerHTML='${fallback.replace(/"/g, '&quot;')}'">`;
+    },
+
+    renderDriversTable() {
+        const tbody = document.getElementById('conductores-tbody');
+        if (!tbody) return;
+
+        const busqueda = (document.getElementById('buscar-conductor')?.value || '').trim().toLowerCase();
+        const visibles = this.drivers.filter(d => {
+            const pasaEstado = this.filtroEstado === 'TODOS' || d.estado === this.filtroEstado;
+            const texto = `${d.nombres} ${d.apellidos} ${d.placaAuto}`.toLowerCase();
+            return pasaEstado && (!busqueda || texto.includes(busqueda));
+        });
+
+        if (visibles.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${this.drivers.length === 0
+                ? 'Aún no hay conductores registrados.'
+                : 'Ningún conductor coincide con el filtro.'}</td></tr>`;
+        } else {
+            tbody.innerHTML = visibles.map(d => {
+                const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
+                const acciones = (this.ACCIONES_ESTADO[d.estado] || []).map(a =>
+                    `<a href="#" class="action-link ${a.clase}"
+                        onclick="app.pedirCambioEstado(event, ${d.id}, '${a.estado}')">${a.texto}</a>`).join('');
+                return `
+                    <tr>
+                        <td>
+                            <div class="driver-info">
+                                ${this.avatarHtml(d)}
+                                ${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}
+                            </div>
+                        </td>
+                        <td>${this.escapeHtml(d.vehiculo || '—')}</td>
+                        <td><b>${this.escapeHtml(d.placaAuto)}</b></td>
+                        <td><span class="badge ${etiqueta.clase}">${etiqueta.texto}</span></td>
+                        <td>${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + '★' : 'Nuevo'}</td>
+                        <td>${d.viajes || 0} viajes</td>
+                        <td>${acciones}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;
+        const pendientesEl = document.getElementById('pendientes-count');
+        if (pendientesEl) pendientesEl.textContent = pendientes > 0 ? pendientes : '';
+        const countEl = document.getElementById('conductores-count');
+        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.drivers.length} conductores`
+            + (pendientes > 0 ? ` · ${pendientes} pendiente${pendientes === 1 ? '' : 's'} de aprobación` : '');
+    },
+
+    pedirCambioEstado(event, id, nuevoEstado) {
+        event.preventDefault();
+        const d = this.drivers.find(x => x.id === id);
+        if (!d) return;
+        const nombre = `${d.nombres} ${d.apellidos}`;
+        const textos = {
+            HABILITADO: d.estado === 'PENDIENTE'
+                ? ['Aprobar conductor', `¿Aprobar a ${nombre} (placa ${d.placaAuto})? Podrá aceptar pedidos de taxi desde la app móvil.`, 'Aprobar']
+                : ['Habilitar conductor', `¿Volver a habilitar a ${nombre}? Podrá aceptar pedidos de taxi nuevamente.`, 'Habilitar'],
+            DESHABILITADO: d.estado === 'PENDIENTE'
+                ? ['Rechazar solicitud', `¿Rechazar el registro de ${nombre}? No podrá prestar servicios.`, 'Rechazar']
+                : ['Deshabilitar conductor', `¿Deshabilitar a ${nombre}? Dejará de aparecer como disponible para los hoteles.`, 'Deshabilitar']
+        }[nuevoEstado];
+
+        this.cambioPendiente = { id, estado: nuevoEstado };
+        document.getElementById('estado-titulo').textContent = textos[0];
+        document.getElementById('estado-mensaje').textContent = textos[1];
+        document.getElementById('estado-error').style.display = 'none';
+        const btn = document.getElementById('btn-confirmar-estado');
+        btn.textContent = textos[2];
+        btn.disabled = false;
+        btn.classList.toggle('btn-danger', nuevoEstado === 'DESHABILITADO');
+        document.getElementById('modal-estado').classList.add('show');
+    },
+
+    cerrarModalEstado() {
+        document.getElementById('modal-estado').classList.remove('show');
+        this.cambioPendiente = null;
+    },
+
+    async confirmarCambioEstado() {
+        if (!this.cambioPendiente) return;
+        const { id, estado } = this.cambioPendiente;
+        const btn = document.getElementById('btn-confirmar-estado');
+        const errorEl = document.getElementById('estado-error');
+        btn.disabled = true;
+        errorEl.style.display = 'none';
+
+        try {
+            const response = await fetch(`/api/taxistas/${id}/estado`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ estado })
+            });
+            if (!response.ok) {
+                let msg = 'No se pudo cambiar el estado.';
+                try { msg = (await response.json()).message || msg; } catch (e) { /* mensaje por defecto */ }
+                throw new Error(msg);
+            }
+            const actualizado = await response.json();
+            this.drivers = this.drivers.map(d => d.id === id ? { ...d, ...actualizado } : d);
+            this.cerrarModalEstado();
+            this.renderDriversTable();
+            this.mostrarToast(`${actualizado.nombres} ${actualizado.apellidos}: ${this.ETIQUETAS_ESTADO[actualizado.estado].texto}`);
+        } catch (e) {
+            errorEl.textContent = e.message;
+            errorEl.style.display = 'block';
+            btn.disabled = false;
         }
     },
-    
-    renderDriversTable(drivers) {
-        const tbody = document.getElementById('conductores-tbody');
-        if(!tbody) return;
-        
-        let html = '';
-        drivers.forEach(d => {
-            let estadoClass = 'active';
-            let estadoText = 'Activo';
-            if(d.estado === 'DESHABILITADO') { estadoClass = 'inactive'; estadoText = 'Inactivo'; }
-            if(d.estado === 'PENDIENTE') { estadoClass = 'suspended'; estadoText = 'Suspendido/Pendiente'; }
-            
-            // Generate some random avatar since the backend doesn't store a real one for mock
-            const avatarId = 10 + (d.id % 50);
-            
-            html += `
-                <tr>
-                    <td>
-                        <div class="driver-info">
-                            <img src="https://i.pravatar.cc/150?img=${avatarId}" alt="Foto">
-                            ${d.nombres} ${d.apellidos}
-                        </div>
-                    </td>
-                    <td>${d.vehiculo || 'Auto Estandar'}</td>
-                    <td><b>${d.placaAuto}</b></td>
-                    <td><span class="badge ${estadoClass}">${estadoText}</span></td>
-                    <td>${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + '★' : 'Nuevo'}</td>
-                    <td>${d.viajes || 0} viajes</td>
-                    <td>
-                        <a href="#" class="action-link">Editar</a>
-                        <a href="#" class="action-link danger">Suspender</a>
-                    </td>
-                </tr>
-            `;
-        });
-        tbody.innerHTML = html;
+
+    mostrarToast(mensaje) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = '✓ ' + mensaje;
+        toast.classList.add('show');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     },
 
     async loadViajesData() {
