@@ -4,6 +4,7 @@ import com.hotelgo.taxiservice.taxista.TipoDocumento;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -32,6 +33,10 @@ public class TaxistaRegistroRequest {
     @NotBlank
     @Email
     private String correoElectronico;
+
+    @NotBlank
+    @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
+    private String password;
 
     @NotBlank
     private String telefono;

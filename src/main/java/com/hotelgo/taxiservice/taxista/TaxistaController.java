@@ -5,6 +5,7 @@ import com.hotelgo.taxiservice.taxista.dto.CambiarEstadoRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,16 @@ public class TaxistaController {
     @PostMapping
     public ResponseEntity<TaxistaResponse> registrar(@Valid @RequestBody TaxistaRegistroRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(taxistaService.registrar(request));
+    }
+
+    /** Obtiene los datos del taxista actualmente autenticado en la sesión. */
+    @GetMapping("/mi-perfil")
+    public ResponseEntity<TaxistaResponse> miPerfil(HttpSession session) {
+        Object taxistaId = session.getAttribute(com.hotelgo.taxiservice.auth.AuthController.SESSION_TAXISTA);
+        if (taxistaId instanceof Long id) {
+            return ResponseEntity.ok(taxistaService.obtener(id));
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
     /** Obtiene los datos completos de un taxista por su ID. */

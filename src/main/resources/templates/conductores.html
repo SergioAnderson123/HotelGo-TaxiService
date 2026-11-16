@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Conductores y Aprobación', view_title='Gestión de Conductores y Aprobación', active_menu='conductores', content=~{::#conductores-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Conductores', view_title='Conductores', active_menu='conductores', content=~{::#conductores-content})}">
 <head>
 </head>
 <body>
@@ -7,14 +7,12 @@
     <div class="card">
         <div class="filters-bar">
             <input type="text" class="search-input" id="buscar-conductor" placeholder="Buscar por nombre, placa o documento..."
-                   oninput="app.renderDriversTable()">
-            <div class="filter-pills" id="filtro-estado">
-                <div class="pill active" data-estado="TODOS" onclick="app.setFiltroEstado(this)">Todos</div>
-                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroEstado(this)">
-                    Pendientes de Aprobación <span id="pendientes-count" class="pill-count"></span>
-                </div>
-                <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroEstado(this)">Habilitados</div>
-                <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroEstado(this)">Deshabilitados</div>
+                   oninput="app.renderConductoresTable()">
+            <div class="filter-pills" id="filtro-estado-aprobados">
+                <div class="pill active" data-estado="TODOS" onclick="app.setFiltroEstadoAprobados(this)">Todos</div>
+                <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroEstadoAprobados(this)">Habilitados</div>
+                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroEstadoAprobados(this)">Pendientes</div>
+                <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroEstadoAprobados(this)">Deshabilitados</div>
             </div>
         </div>
 
@@ -27,7 +25,7 @@
                     <th>Estado</th>
                     <th>Rating</th>
                     <th>Registro</th>
-                    <th>Acciones de Aprobación</th>
+                    <th>Acciones</th>
                 </tr>
             </thead>
             <tbody id="conductores-tbody">
@@ -44,14 +42,14 @@
     <div class="modal-overlay" id="modal-evaluacion">
         <div class="modal" style="max-width: 720px;">
             <div class="modal-header">
-                <h3>Expediente de Taxista &bull; Evaluación Superadmin</h3>
+                <h3>Expediente de Taxista &bull; Verificación</h3>
                 <button class="modal-close" onclick="app.cerrarModalEvaluacion()">&times;</button>
             </div>
             <div class="modal-body" id="evaluacion-body">
                 <!-- Rellenado por app.evaluarConductor(id) -->
             </div>
             <div class="modal-footer" id="evaluacion-footer">
-                <!-- Botones de aprobar / rechazar / cerrar -->
+                <!-- Botones de acciones -->
             </div>
         </div>
     </div>
@@ -60,7 +58,7 @@
     <div class="modal-overlay" id="modal-estado">
         <div class="modal modal-sm">
             <div class="modal-header">
-                <h3 id="estado-titulo">Aprobar conductor</h3>
+                <h3 id="estado-titulo">Cambiar estado</h3>
                 <button class="modal-close" onclick="app.cerrarModalEstado()">&times;</button>
             </div>
             <div class="modal-body">
@@ -77,11 +75,11 @@
     <!-- Aviso breve tras aprobar / deshabilitar -->
     <div id="toast" class="toast"></div>
 
-    <!-- ═══════════════ MODAL: Agregar / Editar Conductor ═══════════════ -->
+    <!-- ═══════════════ MODAL: Editar Conductor ═══════════════ -->
     <div class="modal-overlay" id="modal-conductor">
         <div class="modal" style="max-width: 640px;">
             <div class="modal-header">
-                <h3 id="modal-conductor-titulo">Registrar Nuevo Conductor</h3>
+                <h3 id="modal-conductor-titulo">Editar Conductor</h3>
                 <button class="modal-close" onclick="document.getElementById('modal-conductor').classList.remove('show')">&times;</button>
             </div>
 

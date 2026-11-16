@@ -13,23 +13,27 @@
         .registro-page {
             background-color: var(--bg-main);
             min-height: 100vh;
-            padding: 40px 20px 80px 20px;
+            padding: 36px 24px 80px 24px;
         }
 
         .registro-header {
-            max-width: 800px;
-            margin: 0 auto 30px auto;
+            width: 100%;
+            max-width: 1060px;
+            margin: 0 auto 24px auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
         .registro-card {
             background: #FFFFFF;
-            max-width: 840px;
+            width: 100%;
+            max-width: 1060px;
             margin: 0 auto;
             border-radius: 20px;
-            padding: 40px;
+            padding: 38px 46px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.05);
             border: 1px solid var(--border-color);
         }
@@ -38,18 +42,18 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            margin: 28px 0 16px 0;
+            margin: 30px 0 18px 0;
             padding-bottom: 8px;
             border-bottom: 2px solid #F0EEE9;
         }
 
         .section-header:first-of-type {
-            margin-top: 0;
+            margin-top: 6px;
         }
 
         .section-number {
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
             background: var(--accent-gold);
             color: #FFFFFF;
             border-radius: 50%;
@@ -58,6 +62,7 @@
             justify-content: center;
             font-size: 13px;
             font-weight: 700;
+            flex-shrink: 0;
         }
 
         .section-title {
@@ -66,38 +71,126 @@
             color: var(--accent-dark);
         }
 
-        .image-upload-box {
-            border: 2px dashed #D9D4CB;
+        /* Responsive Form Grids */
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+
+        .form-row-vehiculo {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+            align-items: stretch;
+            margin-bottom: 16px;
+        }
+
+        .vehiculo-info-card {
+            background: #FAF9F6;
+            border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 20px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .vehiculo-info-icon {
+            width: 42px;
+            height: 42px;
+            background: rgba(212, 163, 91, 0.15);
+            color: var(--accent-gold);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Fotos Upload Grid */
+        .fotos-upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            margin-bottom: 8px;
+        }
+
+        .foto-upload-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .foto-upload-box {
+            border: 2px dashed #D9D4CB;
+            border-radius: 14px;
+            padding: 24px 18px;
             text-align: center;
             background: #FAF9F6;
             transition: all 0.2s ease;
             cursor: pointer;
+            min-height: 190px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             position: relative;
         }
 
-        .image-upload-box:hover {
+        .foto-upload-box:hover {
             border-color: var(--accent-gold);
             background: #FFFDF9;
         }
 
-        .preview-img {
-            max-width: 100%;
-            max-height: 180px;
-            border-radius: 8px;
-            margin-top: 12px;
-            object-fit: cover;
-            border: 1px solid var(--border-color);
+        .foto-preview-wrapper {
             display: none;
+            text-align: center;
+            background: #FAF9F6;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .foto-preview-img {
+            width: 100%;
+            height: 175px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .foto-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-sm-action {
+            padding: 6px 14px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
         }
 
         .info-callout {
             background: #FFF9EE;
             border-left: 4px solid var(--accent-gold);
-            padding: 16px;
+            padding: 16px 20px;
             border-radius: 8px;
-            margin-bottom: 28px;
+            margin-bottom: 24px;
             font-size: 14px;
             color: #634714;
             line-height: 1.5;
@@ -120,6 +213,42 @@
             justify-content: center;
             margin: 0 auto 20px auto;
         }
+
+        @media (max-width: 900px) {
+            .registro-card {
+                padding: 30px 22px;
+            }
+            .form-row-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .form-row-3 > :last-child {
+                grid-column: span 2;
+            }
+            .form-row-vehiculo {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .form-row-2,
+            .form-row-3,
+            .form-row-vehiculo,
+            .fotos-upload-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .form-row-3 > :last-child {
+                grid-column: span 1;
+            }
+            .registro-card {
+                padding: 22px 16px;
+                border-radius: 16px;
+            }
+            .registro-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
     </style>
 </head>
 <body class="registro-page">
@@ -136,23 +265,18 @@
         </a>
         <div>
             <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px;">← Volver al Inicio</a>
-            <a th:href="@{/perfil-taxista}" class="btn btn-outline" style="font-size: 13px; margin-left: 8px;">Ya tengo cuenta</a>
         </div>
     </div>
 
     <div class="registro-card">
         <!-- Formulario de Autoregistro -->
         <div id="contenedor-formulario">
-            <h2 style="font-size: 26px; font-weight: 800; color: var(--accent-dark); margin-bottom: 8px;">
+            <h2 style="font-size: 26px; font-weight: 800; color: var(--accent-dark); margin-bottom: 6px;">
                 Autoregistro de Conductor
             </h2>
             <p style="color: var(--text-secondary); font-size: 15px; margin-bottom: 24px;">
                 Completa tus datos personales, información del vehículo y adjunta los documentos fotográficos requeridos.
             </p>
-
-            <div class="info-callout">
-                <strong>Importante:</strong> Al enviar tu registro, tu cuenta quedará en estado <strong>PENDIENTE</strong>. El Superadministrador del sistema revisará tus datos e imágenes para <strong>habilitarte</strong> antes de que puedas conectarte en la app móvil.
-            </div>
 
             <form id="form-autoregistro" onsubmit="enviarAutoregistro(event)">
                 
@@ -162,7 +286,7 @@
                     <div class="section-title">Datos Personales del Conductor</div>
                 </div>
 
-                <div class="form-row">
+                <div class="form-row-2">
                     <div class="form-group">
                         <label for="reg-nombres">Nombres <span class="required">*</span></label>
                         <input type="text" id="reg-nombres" required placeholder="Ej: Carlos Alberto">
@@ -173,9 +297,9 @@
                     </div>
                 </div>
 
-                <div class="form-row">
+                <div class="form-row-3">
                     <div class="form-group">
-                        <label for="reg-tipoDoc">Tipo de Documento de Identidad <span class="required">*</span></label>
+                        <label for="reg-tipoDoc">Tipo de Documento <span class="required">*</span></label>
                         <select id="reg-tipoDoc" required>
                             <option value="DNI">DNI (Documento Nacional de Identidad)</option>
                             <option value="PASAPORTE">Pasaporte</option>
@@ -186,77 +310,121 @@
                         <label for="reg-numDoc">Número de Documento <span class="required">*</span></label>
                         <input type="text" id="reg-numDoc" required placeholder="Ej: 72345678">
                     </div>
-                </div>
-
-                <div class="form-row">
                     <div class="form-group">
                         <label for="reg-fechaNac">Fecha de Nacimiento <span class="required">*</span></label>
                         <input type="date" id="reg-fechaNac" required>
                     </div>
+                </div>
+
+                <div class="form-row-3">
                     <div class="form-group">
                         <label for="reg-telefono">Teléfono / Celular <span class="required">*</span></label>
                         <input type="tel" id="reg-telefono" required placeholder="Ej: +51 987 654 321">
                     </div>
-                </div>
-
-                <div class="form-row">
                     <div class="form-group">
                         <label for="reg-correo">Correo Electrónico <span class="required">*</span></label>
                         <input type="email" id="reg-correo" required placeholder="carlos.quispe@email.com">
                     </div>
                     <div class="form-group">
                         <label for="reg-domicilio">Domicilio / Dirección Actual <span class="required">*</span></label>
-                        <input type="text" id="reg-domicilio" required placeholder="Ej: Av. El Sol 450, Int. 3B, Cusco">
+                        <input type="text" id="reg-domicilio" required placeholder="Ej: Av. El Sol 450, Cusco">
                     </div>
                 </div>
 
-                <!-- Sección 2: Foto del Usuario / Conductor -->
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="reg-password">Contraseña de Acceso <span class="required">*</span></label>
+                        <input type="password" id="reg-password" required minlength="6" placeholder="Mínimo 6 caracteres">
+                        <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Para iniciar sesión en tu cuenta de conductor</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password-confirm">Confirmar Contraseña <span class="required">*</span></label>
+                        <input type="password" id="reg-password-confirm" required minlength="6" placeholder="Repite tu contraseña">
+                        <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Asegúrate de que ambas contraseñas coincidan</span>
+                    </div>
+                </div>
+
+                <!-- Sección 2: Información del Vehículo -->
                 <div class="section-header">
                     <div class="section-number">2</div>
-                    <div class="section-title">Fotografía del Usuario (Perfil)</div>
+                    <div class="section-title">Información del Vehículo</div>
                 </div>
 
-                <div class="form-group">
-                    <label>Adjunta tu foto de rostro (o ingresa enlace URL)</label>
-                    <div class="image-upload-box" onclick="document.getElementById('file-foto-usuario').click()">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                        <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark);">Haz clic para seleccionar imagen de tu rostro</p>
-                        <p style="font-size: 12px; color: var(--text-secondary);">PNG, JPG o WEBP recomendados</p>
-                        <input type="file" id="file-foto-usuario" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'preview-foto-usuario', 'url-foto-usuario')">
-                        <img id="preview-foto-usuario" class="preview-img" alt="Vista previa de foto de perfil">
+                <div class="form-row-vehiculo">
+                    <div class="form-group">
+                        <label for="reg-placa">Placa del Automóvil <span class="required">*</span></label>
+                        <input type="text" id="reg-placa" required placeholder="Ej: ABC-123" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1.5px; font-size: 15px;">
+                        <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Ingresa la placa oficial vehicular</span>
                     </div>
-                    <input type="url" id="url-foto-usuario" placeholder="O pega aquí la URL de tu foto (opcional)" style="margin-top: 10px;" oninput="previewPorUrl('url-foto-usuario', 'preview-foto-usuario')">
+                    <div class="vehiculo-info-card">
+                        <div class="vehiculo-info-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.45;">
+                            <strong style="color: var(--accent-dark); display: block; margin-bottom: 2px;">Verificación Vehicular</strong>
+                            La placa debe coincidir con la tarjeta de propiedad y ser idéntica a la que se aprecie en la fotografía adjunta.
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Sección 3: Datos y Fotografía del Vehículo -->
+                <!-- Sección 3: Documentación Fotográfica -->
                 <div class="section-header">
                     <div class="section-number">3</div>
-                    <div class="section-title">Información y Fotografía del Vehículo</div>
+                    <div class="section-title">Documentación Fotográfica</div>
                 </div>
 
-                <div class="form-group">
-                    <label for="reg-placa">Placa del Automóvil <span class="required">*</span></label>
-                    <input type="text" id="reg-placa" required placeholder="Ej: ABC-123" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px; max-width: 320px;">
-                </div>
+                <div class="fotos-upload-grid">
+                    <!-- Foto Conductor / Perfil -->
+                    <div class="foto-upload-container">
+                        <label style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+                            Fotografía de Rostro (Perfil)
+                        </label>
+                        
+                        <div id="upload-box-usuario" class="foto-upload-box" onclick="document.getElementById('file-foto-usuario').click()">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark); margin-bottom: 4px;">Seleccionar foto de perfil</p>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Haz clic o arrastra tu foto aquí (PNG, JPG)</p>
+                            <input type="file" id="file-foto-usuario" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'usuario')">
+                        </div>
 
-                <div class="form-group" style="margin-top: 16px;">
-                    <label>Fotografía del Vehículo (Frontal o lateral donde se aprecie el auto)</label>
-                    <div class="image-upload-box" onclick="document.getElementById('file-foto-auto').click()">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-                        <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark);">Haz clic para seleccionar foto de tu automóvil</p>
-                        <p style="font-size: 12px; color: var(--text-secondary);">Captura clara del auto y placa</p>
-                        <input type="file" id="file-foto-auto" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'preview-foto-auto', 'url-foto-auto')">
-                        <img id="preview-foto-auto" class="preview-img" alt="Vista previa de foto del auto">
+                        <div id="preview-wrapper-usuario" class="foto-preview-wrapper">
+                            <img id="preview-foto-usuario" class="foto-preview-img" alt="Vista previa de perfil">
+                            <div class="foto-actions">
+                                <button type="button" class="btn-sm-action btn-outline" onclick="document.getElementById('file-foto-usuario').click()">Cambiar foto</button>
+                                <button type="button" class="btn-sm-action" style="background: #FFF0E6; color: #D9381E; border: 1px solid #F5C2B8;" onclick="quitarImagen('usuario')">Quitar</button>
+                            </div>
+                        </div>
                     </div>
-                    <input type="url" id="url-foto-auto" placeholder="O pega aquí la URL de la foto de tu vehículo (opcional)" style="margin-top: 10px;" oninput="previewPorUrl('url-foto-auto', 'preview-foto-auto')">
+
+                    <!-- Foto Automóvil -->
+                    <div class="foto-upload-container">
+                        <label style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+                            Fotografía del Vehículo (Auto y Placa)
+                        </label>
+                        
+                        <div id="upload-box-auto" class="foto-upload-box" onclick="document.getElementById('file-foto-auto').click()">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                            <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark); margin-bottom: 4px;">Seleccionar foto del vehículo</p>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Captura clara del auto y placa (PNG, JPG)</p>
+                            <input type="file" id="file-foto-auto" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'auto')">
+                        </div>
+
+                        <div id="preview-wrapper-auto" class="foto-preview-wrapper">
+                            <img id="preview-foto-auto" class="foto-preview-img" alt="Vista previa del auto">
+                            <div class="foto-actions">
+                                <button type="button" class="btn-sm-action btn-outline" onclick="document.getElementById('file-foto-auto').click()">Cambiar foto</button>
+                                <button type="button" class="btn-sm-action" style="background: #FFF0E6; color: #D9381E; border: 1px solid #F5C2B8;" onclick="quitarImagen('auto')">Quitar</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Mensajes -->
                 <div id="reg-error" class="form-error" style="display: none; margin-top: 20px;"></div>
 
-                <div style="margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                <div style="margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                     <a th:href="@{/landing}" class="btn btn-outline">Cancelar</a>
-                    <button type="submit" class="btn" id="btn-enviar-registro" style="padding: 14px 32px; font-size: 15px;">
+                    <button type="submit" class="btn" id="btn-enviar-registro" style="padding: 14px 34px; font-size: 15px; font-weight: 700;">
                         Completar y Enviar Solicitud →
                     </button>
                 </div>
@@ -274,19 +442,55 @@
             <div style="display: inline-block; background: #FFF0E6; color: #FF8A00; padding: 6px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; margin-bottom: 20px;">
                 Estado: PENDIENTE DE APROBACIÓN
             </div>
-            <p style="color: var(--text-secondary); max-width: 580px; margin: 0 auto 30px auto; line-height: 1.6; font-size: 15px;">
+            <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px auto; line-height: 1.6; font-size: 15px;">
                 Gracias por registrarte en la red de taxis de HotelGo. Tu expediente ha sido recibido y el <strong>Superadministrador</strong> evaluará tus documentos y fotos. Una vez habilitado, podrás iniciar sesión en la aplicación móvil para recibir traslados.
             </p>
 
             <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; max-width: 480px; margin: 0 auto 30px auto; text-align: left;">
                 <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">Documento registrado:</p>
                 <p style="font-size: 18px; font-weight: 700; color: var(--accent-dark);" id="resumen-documento">—</p>
-                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px; margin-bottom: 4px;">Guarda este número para consultar tu estado o actualizar tus datos en cualquier momento.</p>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px; margin-bottom: 4px;">El Superadministrador evaluará tu información para habilitar tu cuenta en el sistema.</p>
             </div>
 
-            <div style="display: flex; justify-content: center; gap: 16px;">
-                <a th:href="@{/landing}" class="btn btn-outline">Volver a la Página Principal</a>
-                <a th:href="@{/perfil-taxista}" class="btn">Consultar Mi Estado / Perfil →</a>
+            <div style="display: flex; justify-content: center;">
+                <a th:href="@{/landing}" class="btn" style="padding: 12px 32px;">Volver a la Página Principal</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación: Espera de aprobación del Superadministrador -->
+    <div id="modal-espera-superadmin" class="modal-overlay">
+        <div class="modal" style="width: 500px; text-align: center; border-radius: 20px; overflow: hidden;">
+            <div class="modal-body" style="padding: 36px 30px 28px 30px;">
+                <div style="width: 74px; height: 74px; background: #FFF9EE; color: var(--accent-gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px auto; border: 2px solid #F6E2BF;">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+
+                <div style="display: inline-block; background: #FFF0E6; color: #FF8A00; padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 12px; margin-bottom: 14px;">
+                    ESTADO: PENDIENTE DE APROBACIÓN
+                </div>
+
+                <h3 style="font-size: 22px; font-weight: 800; color: var(--accent-dark); margin-bottom: 12px;">
+                    ¡Solicitud de Registro Enviada!
+                </h3>
+
+                <p style="color: var(--text-secondary); font-size: 15px; line-height: 1.6; margin-bottom: 22px;">
+                    Tu expediente ha sido registrado exitosamente. Por favor, <strong>espera a que el Superadministrador revise y acepte tu solicitud</strong> para habilitarte antes de que puedas conectarte en la app móvil.
+                </p>
+
+                <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 18px; text-align: left; margin-bottom: 26px;">
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Documento de identificación registrado:</div>
+                    <div id="modal-resumen-doc" style="font-size: 17px; font-weight: 700; color: var(--accent-dark);">—</div>
+                </div>
+
+                <div style="display: flex; justify-content: center;">
+                    <a th:href="@{/landing}" class="btn" style="width: 100%; padding: 13px 24px; font-size: 15px; font-weight: 700; text-align: center;">
+                        Entendido, Volver al Inicio
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -295,36 +499,103 @@
         let fotoUsuarioBase64 = '';
         let fotoAutoBase64 = '';
 
-        function procesarImagen(input, previewId, urlInputId) {
+        function procesarImagen(input, tipo) {
             if (input.files && input.files[0]) {
+                const file = input.files[0];
                 const reader = new FileReader();
+
                 reader.onload = function(e) {
-                    const preview = document.getElementById(previewId);
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                    if (previewId === 'preview-foto-usuario') {
-                        fotoUsuarioBase64 = e.target.result;
-                    } else {
-                        fotoAutoBase64 = e.target.result;
-                    }
-                    document.getElementById(urlInputId).value = '';
+                    const img = new Image();
+                    img.onload = function() {
+                        // Optimizar dimensiones si la foto es de alta resolución para evitar saturar base64
+                        const maxDim = 1200;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxDim || height > maxDim) {
+                            if (width > height) {
+                                height = Math.round((height * maxDim) / width);
+                                width = maxDim;
+                            } else {
+                                width = Math.round((width * maxDim) / height);
+                                height = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                        if (tipo === 'usuario') {
+                            fotoUsuarioBase64 = dataUrl;
+                            document.getElementById('preview-foto-usuario').src = dataUrl;
+                            document.getElementById('upload-box-usuario').style.display = 'none';
+                            document.getElementById('preview-wrapper-usuario').style.display = 'block';
+                        } else {
+                            fotoAutoBase64 = dataUrl;
+                            document.getElementById('preview-foto-auto').src = dataUrl;
+                            document.getElementById('upload-box-auto').style.display = 'none';
+                            document.getElementById('preview-wrapper-auto').style.display = 'block';
+                        }
+                    };
+                    img.src = e.target.result;
                 };
-                reader.readAsDataURL(input.files[0]);
+                reader.readAsDataURL(file);
             }
         }
 
-        function previewPorUrl(urlInputId, previewId) {
-            const url = document.getElementById(urlInputId).value.trim();
-            const preview = document.getElementById(previewId);
-            if (url) {
-                preview.src = url;
-                preview.style.display = 'block';
-                if (previewId === 'preview-foto-usuario') fotoUsuarioBase64 = '';
-                if (previewId === 'preview-foto-auto') fotoAutoBase64 = '';
+        function quitarImagen(tipo) {
+            if (tipo === 'usuario') {
+                fotoUsuarioBase64 = '';
+                document.getElementById('file-foto-usuario').value = '';
+                document.getElementById('preview-foto-usuario').src = '';
+                document.getElementById('preview-wrapper-usuario').style.display = 'none';
+                document.getElementById('upload-box-usuario').style.display = 'flex';
             } else {
-                preview.style.display = 'none';
+                fotoAutoBase64 = '';
+                document.getElementById('file-foto-auto').value = '';
+                document.getElementById('preview-foto-auto').src = '';
+                document.getElementById('preview-wrapper-auto').style.display = 'none';
+                document.getElementById('upload-box-auto').style.display = 'flex';
             }
         }
+
+        // Configurar arrastrar y soltar (Drag and drop)
+        function habilitarDragDrop(boxId, inputId, tipo) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                box.addEventListener(eventName, function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    box.style.borderColor = 'var(--accent-gold)';
+                    box.style.background = '#FFFDF9';
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                box.addEventListener(eventName, function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    box.style.borderColor = '#D9D4CB';
+                    box.style.background = '#FAF9F6';
+                });
+            });
+
+            box.addEventListener('drop', function(e) {
+                const dt = e.dataTransfer;
+                if (dt.files && dt.files.length > 0) {
+                    const input = document.getElementById(inputId);
+                    input.files = dt.files;
+                    procesarImagen(input, tipo);
+                }
+            });
+        }
+
+        habilitarDragDrop('upload-box-usuario', 'file-foto-usuario', 'usuario');
+        habilitarDragDrop('upload-box-auto', 'file-foto-auto', 'auto');
 
         async function enviarAutoregistro(event) {
             event.preventDefault();
@@ -332,13 +603,20 @@
             const submitBtn = document.getElementById('btn-enviar-registro');
             errorEl.style.display = 'none';
 
-            // Obtener foto de usuario (archivo o url, opcional)
-            const fotoUsuarioUrlInput = document.getElementById('url-foto-usuario').value.trim();
-            const fotoUsuario = fotoUsuarioBase64 || fotoUsuarioUrlInput || null;
+            const password = document.getElementById('reg-password').value;
+            const passwordConfirm = document.getElementById('reg-password-confirm').value;
 
-            // Obtener foto del auto (archivo o url, opcional)
-            const fotoAutoUrlInput = document.getElementById('url-foto-auto').value.trim();
-            const fotoAuto = fotoAutoBase64 || fotoAutoUrlInput || null;
+            if (password.length < 6) {
+                errorEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                errorEl.textContent = 'Las contraseñas no coinciden. Por favor, asegúrate de ingresarlas iguales.';
+                errorEl.style.display = 'block';
+                return;
+            }
 
             const payload = {
                 nombres: document.getElementById('reg-nombres').value.trim(),
@@ -347,11 +625,12 @@
                 numeroDocumento: document.getElementById('reg-numDoc').value.trim(),
                 fechaNacimiento: document.getElementById('reg-fechaNac').value,
                 correoElectronico: document.getElementById('reg-correo').value.trim(),
+                password: password,
                 telefono: document.getElementById('reg-telefono').value.trim(),
                 domicilio: document.getElementById('reg-domicilio').value.trim(),
-                fotoUrl: fotoUsuario,
+                fotoUrl: fotoUsuarioBase64 || null,
                 placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
-                fotoAutoUrl: fotoAuto
+                fotoAutoUrl: fotoAutoBase64 || null
             };
 
             submitBtn.disabled = true;
@@ -377,10 +656,18 @@
 
                 const taxista = await response.json();
 
-                // Mostrar pantalla de éxito
-                document.getElementById('resumen-documento').textContent = `${taxista.tipoDocumento}: ${taxista.numeroDocumento}`;
+                // Actualizar datos del registro
+                const docText = `${taxista.tipoDocumento}: ${taxista.numeroDocumento}`;
+                document.getElementById('resumen-documento').textContent = docText;
+                document.getElementById('modal-resumen-doc').textContent = docText;
                 document.getElementById('contenedor-formulario').style.display = 'none';
                 document.getElementById('pantalla-exito').style.display = 'block';
+
+                // Mostrar el modal indicando que espere la aceptación del Superadministrador
+                const modal = document.getElementById('modal-espera-superadmin');
+                if (modal) {
+                    modal.classList.add('show');
+                }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
 
             } catch (err) {

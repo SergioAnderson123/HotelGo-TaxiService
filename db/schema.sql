@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS taxistas (
     numero_documento  VARCHAR(20)   NOT NULL UNIQUE,
     fecha_nacimiento  DATE          NOT NULL,
     correo_electronico VARCHAR(150) NOT NULL UNIQUE,
+    password_hash     VARCHAR(255)  NULL,       -- Hash BCrypt de la contraseña del conductor
     telefono          VARCHAR(20)   NOT NULL,
     domicilio         VARCHAR(255)  NOT NULL,
     foto_url          MEDIUMTEXT,               -- URL o imagen en base64 (data URL) subida desde el registro web

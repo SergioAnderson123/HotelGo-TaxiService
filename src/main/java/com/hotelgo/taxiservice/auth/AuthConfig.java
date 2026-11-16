@@ -32,6 +32,6 @@ public class AuthConfig implements WebMvcConfigurer {
                 response.sendRedirect(request.getContextPath() + "/login-admin");
                 return false;
             }
-        }).addPathPatterns("/dashboard", "/conductores", "/viajes", "/hoteles", "/configuracion", "/perfil");
+        }).addPathPatterns("/dashboard", "/conductores", "/aprobaciones", "/viajes", "/hoteles", "/configuracion", "/perfil");
     }
 }

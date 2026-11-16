@@ -1,7 +1,45 @@
 const app = {
+    drivers: [],
+
+    escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    avatarHtml(d) {
+        const nombres = (d && d.nombres) || '';
+        const apellidos = (d && d.apellidos) || '';
+        const iniciales = ((nombres[0] || '') + (apellidos[0] || '')).toUpperCase() || 'TX';
+        if (d && d.fotoUrl) {
+            const url = this.escapeHtml(d.fotoUrl);
+            return `<img src="${url}" alt="Avatar" class="avatar" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"><span class="avatar-initials" style="display:none;">${iniciales}</span>`;
+        }
+        return `<span class="avatar-initials">${iniciales}</span>`;
+    },
+
+    formatearFechaRegistro(fecha) {
+        if (!fecha) return '—';
+        if (typeof fecha === 'string') return fecha.split('T')[0];
+        if (Array.isArray(fecha)) {
+            return `${fecha[0]}-${String(fecha[1]).padStart(2, '0')}-${String(fecha[2]).padStart(2, '0')}`;
+        }
+        try {
+            return new Date(fecha).toISOString().split('T')[0];
+        } catch (e) {
+            return String(fecha);
+        }
+    },
+
     init() {
         if (document.getElementById('dashboard-content')) {
             this.loadDashboardData();
+        } else if (document.getElementById('aprobaciones-content')) {
+            this.loadAprobacionesData();
         } else if (document.getElementById('conductores-content')) {
             this.loadConductoresData();
         } else if (document.getElementById('viajes-content')) {
@@ -11,6 +49,7 @@ const app = {
         } else if (document.getElementById('hoteles-content')) {
             this.loadHotelesData();
         }
+        this.syncSidebarPendientes();
     },
 
     async loadDashboardData() {
@@ -104,6 +143,165 @@ const app = {
         DESHABILITADO: { texto: 'Deshabilitado', clase: 'suspended' }
     },
 
+    async syncSidebarPendientes() {
+        const badge = document.getElementById('sidebar-pendientes-count');
+        if (!badge) return;
+        try {
+            if (!this.drivers || this.drivers.length === 0) {
+                const res = await fetch('/api/taxistas');
+                if (res.ok) this.drivers = await res.json();
+            }
+            const pendientes = (this.drivers || []).filter(d => d.estado === 'PENDIENTE').length;
+            this.actualizarBadgeSidebar(pendientes);
+        } catch (e) {
+            // ignore
+        }
+    },
+
+    actualizarBadgeSidebar(pendientes) {
+        const badge = document.getElementById('sidebar-pendientes-count');
+        if (!badge) return;
+        if (pendientes > 0) {
+            badge.textContent = pendientes;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+    },
+
+    // ═══════════════ Subsección 1: Aprobaciones (Datos que llegan de registro) ═══════════════
+    filtroEstadoAprobaciones: 'PENDIENTE',
+
+    setFiltroEstadoAprobaciones(pill) {
+        document.querySelectorAll('#filtro-estado-aprobaciones .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroEstadoAprobaciones = pill.dataset.estado;
+        this.renderAprobacionesTable();
+    },
+
+    async loadAprobacionesData() {
+        const tbody = document.getElementById('aprobaciones-tbody');
+        if (!tbody) return;
+        try {
+            const response = await fetch('/api/taxistas');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.drivers = await response.json();
+        } catch (e) {
+            console.error(e);
+            this.drivers = [];
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-row">No se pudo cargar la lista de solicitudes. ¿Está corriendo la API?</td></tr>';
+            return;
+        }
+        const pendientes = (this.drivers || []).filter(d => (d.estado || '').toUpperCase() === 'PENDIENTE').length;
+        this.actualizarBadgeSidebar(pendientes);
+        this.renderAprobacionesTable();
+    },
+
+    renderAprobacionesTable() {
+        const tbody = document.getElementById('aprobaciones-tbody');
+        if (!tbody) return;
+
+        const busqueda = (document.getElementById('buscar-aprobacion')?.value || '').trim().toLowerCase();
+        const todosDrivers = this.drivers || [];
+        const filtro = this.filtroEstadoAprobaciones || 'PENDIENTE';
+
+        const filtrados = todosDrivers.filter(d => {
+            const estado = (d.estado || '').toUpperCase();
+            if (filtro === 'TODOS') return true;
+            return estado === filtro;
+        });
+
+        const visibles = filtrados.filter(d => {
+            const doc = d.numeroDocumento || '';
+            const texto = `${d.nombres || ''} ${d.apellidos || ''} ${d.placaAuto || ''} ${doc} ${d.correoElectronico || ''}`.toLowerCase();
+            return !busqueda || texto.includes(busqueda);
+        });
+
+        const totalPendientes = todosDrivers.filter(d => (d.estado || '').toUpperCase() === 'PENDIENTE').length;
+
+        if (visibles.length === 0) {
+            let mensaje = 'Ninguna solicitud coincide con la búsqueda.';
+            if (!busqueda) {
+                if (filtro === 'PENDIENTE') {
+                    mensaje = '✓ No hay solicitudes pendientes de evaluación en este momento (puedes ver solicitudes anteriores en la pestaña "Aprobados" o "Todas").';
+                } else {
+                    mensaje = `No hay solicitudes registradas con estado ${filtro}.`;
+                }
+            }
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-row">${mensaje}</td></tr>`;
+        } else {
+            tbody.innerHTML = visibles.map(d => {
+                const fechaReg = this.formatearFechaRegistro(d.fechaRegistro);
+                const docTexto = d.tipoDocumento ? `${d.tipoDocumento}: <b>${this.escapeHtml(d.numeroDocumento)}</b>` : (d.numeroDocumento || '—');
+                const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: 'inactive' };
+
+                let acciones = '';
+                if (d.estado === 'PENDIENTE') {
+                    acciones = `
+                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
+                            Evaluar Expediente
+                        </button>
+                        <a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Aprobar</a>
+                        <a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Rechazar</a>
+                    `;
+                } else if (d.estado === 'HABILITADO') {
+                    acciones = `
+                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
+                            Ver Expediente
+                        </button>
+                        <a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Deshabilitar</a>
+                    `;
+                } else {
+                    acciones = `
+                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
+                            Ver Expediente
+                        </button>
+                        <a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Habilitar</a>
+                    `;
+                }
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="driver-info">
+                                ${this.avatarHtml(d)}
+                                <div>
+                                    <b>${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</b>
+                                    <div style="font-size: 11px; color: var(--text-secondary);">${this.escapeHtml(d.telefono || '')}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><small>${docTexto}</small></td>
+                        <td>
+                            <span style="font-weight: 700; letter-spacing: 0.5px;">${this.escapeHtml(d.placaAuto)}</span>
+                        </td>
+                        <td><small style="color: var(--text-secondary);">${fechaReg}</small></td>
+                        <td><span class="badge ${etiqueta.clase}">${etiqueta.texto}</span></td>
+                        <td>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                ${acciones}
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        const countEl = document.getElementById('aprobaciones-count');
+        if (countEl) {
+            countEl.textContent = `Mostrando ${visibles.length} de ${filtrados.length} solicitud${filtrados.length === 1 ? '' : 'es'} (${totalPendientes} pendiente${totalPendientes === 1 ? '' : 's'})`;
+        }
+    },
+
+    // ═══════════════ Subsección 2: Conductores (Los que ya fueron aprobados) ═══════════════
+    filtroEstadoAprobados: 'TODOS',
+
+    setFiltroEstadoAprobados(pill) {
+        document.querySelectorAll('#filtro-estado-aprobados .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroEstadoAprobados = pill.dataset.estado;
+        this.renderConductoresTable();
+    },
+
     async loadConductoresData() {
         const tbody = document.getElementById('conductores-tbody');
         if (!tbody) return;
@@ -117,53 +315,43 @@ const app = {
             tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No se pudo cargar la lista de conductores. ¿Está corriendo la API?</td></tr>';
             return;
         }
-        this.renderDriversTable();
+        const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;
+        this.actualizarBadgeSidebar(pendientes);
+        this.renderConductoresTable();
     },
 
-    setFiltroEstado(pill) {
-        document.querySelectorAll('#filtro-estado .pill').forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        this.filtroEstado = pill.dataset.estado;
-        this.renderDriversTable();
-    },
-
-    escapeHtml(texto) {
-        return String(texto ?? '').replace(/[&<>"']/g, c =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    },
-
-    avatarHtml(d) {
-        const iniciales = ((d.nombres || '?')[0] + (d.apellidos || '')[0]).toUpperCase();
-        const fallback = `<span class="avatar-initials">${this.escapeHtml(iniciales)}</span>`;
-        if (!d.fotoUrl) return fallback;
-        return `<img src="${this.escapeHtml(d.fotoUrl)}" alt="Foto" class="avatar"
-                     onerror="this.outerHTML='${fallback.replace(/"/g, '&quot;')}'">`;
-    },
-
-    renderDriversTable() {
+    renderConductoresTable() {
         const tbody = document.getElementById('conductores-tbody');
         if (!tbody) return;
 
+        // Lista de todos los conductores registrados en el sistema
+        const todos = this.drivers || [];
+
         const busqueda = (document.getElementById('buscar-conductor')?.value || '').trim().toLowerCase();
-        const visibles = this.drivers.filter(d => {
-            const pasaEstado = this.filtroEstado === 'TODOS' || d.estado === this.filtroEstado;
+        const visibles = todos.filter(d => {
+            const pasaEstado = this.filtroEstadoAprobados === 'TODOS' || d.estado === this.filtroEstadoAprobados;
             const doc = d.numeroDocumento || '';
             const texto = `${d.nombres} ${d.apellidos} ${d.placaAuto} ${doc}`.toLowerCase();
             return pasaEstado && (!busqueda || texto.includes(busqueda));
         });
 
         if (visibles.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${this.drivers.length === 0
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${todos.length === 0
                 ? 'Aún no hay conductores registrados.'
                 : 'Ningún conductor coincide con el filtro.'}</td></tr>`;
         } else {
             tbody.innerHTML = visibles.map(d => {
                 const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
-                const acciones = (this.ACCIONES_ESTADO[d.estado] || []).map(a =>
-                    `<a href="#" class="action-link ${a.clase}"
-                        onclick="app.pedirCambioEstado(event, ${d.id}, '${a.estado}')">${a.texto}</a>`).join('');
-                
-                const fechaReg = d.fechaRegistro ? d.fechaRegistro.split('T')[0] : '—';
+                let accionCambio = '';
+                if (d.estado === 'HABILITADO') {
+                    accionCambio = `<a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Deshabilitar</a>`;
+                } else if (d.estado === 'PENDIENTE') {
+                    accionCambio = `<a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Aprobar</a>`;
+                } else {
+                    accionCambio = `<a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Habilitar</a>`;
+                }
+
+                const fechaReg = this.formatearFechaRegistro(d.fechaRegistro);
                 const docTexto = d.tipoDocumento ? `${d.tipoDocumento}: <b>${this.escapeHtml(d.numeroDocumento)}</b>` : (d.numeroDocumento || '—');
 
                 return `
@@ -187,9 +375,9 @@ const app = {
                         <td>
                             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                                 <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
-                                    Evaluar Expediente
+                                    Ver Expediente
                                 </button>
-                                ${acciones}
+                                ${accionCambio}
                                 <a href="#" class="action-link" onclick="app.editarConductor(event, ${d.id})">Editar</a>
                             </div>
                         </td>
@@ -197,12 +385,16 @@ const app = {
             }).join('');
         }
 
-        const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;
-        const pendientesEl = document.getElementById('pendientes-count');
-        if (pendientesEl) pendientesEl.textContent = pendientes > 0 ? pendientes : '';
         const countEl = document.getElementById('conductores-count');
-        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.drivers.length} conductores`
-            + (pendientes > 0 ? ` · ${pendientes} pendiente${pendientes === 1 ? '' : 's'} de aprobación` : '');
+        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${todos.length} conductores`;
+    },
+
+    renderDriversTable() {
+        if (document.getElementById('aprobaciones-content')) {
+            this.renderAprobacionesTable();
+        } else if (document.getElementById('conductores-content')) {
+            this.renderConductoresTable();
+        }
     },
 
     // ═══════════════ Módulo de Evaluación de Expediente (Superadmin) ═══════════════
@@ -350,6 +542,8 @@ const app = {
             const actualizado = await response.json();
             this.drivers = this.drivers.map(d => d.id === id ? { ...d, ...actualizado } : d);
             this.cerrarModalEstado();
+            const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;
+            this.actualizarBadgeSidebar(pendientes);
             this.renderDriversTable();
             this.mostrarToast(`${actualizado.nombres} ${actualizado.apellidos}: ${this.ETIQUETAS_ESTADO[actualizado.estado].texto}`);
         } catch (e) {
@@ -447,7 +641,11 @@ const app = {
                 : '✓ Conductor registrado exitosamente. Estado: PENDIENTE de aprobación.';
             successEl.style.display = 'block';
 
-            await this.loadConductoresData();
+            if (document.getElementById('aprobaciones-content')) {
+                await this.loadAprobacionesData();
+            } else {
+                await this.loadConductoresData();
+            }
 
             setTimeout(() => {
                 document.getElementById('modal-conductor').classList.remove('show');

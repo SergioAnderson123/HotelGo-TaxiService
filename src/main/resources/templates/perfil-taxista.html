@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HotelGo - Consulta y Gestión de Perfil de Taxista</title>
+    <title>HotelGo - Mi Perfil de Conductor</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,105 +13,298 @@
         .perfil-taxista-page {
             background-color: var(--bg-main);
             min-height: 100vh;
-            padding: 40px 20px 80px 20px;
+            padding: 24px 40px 60px 40px;
         }
 
+        @media (max-width: 768px) {
+            .perfil-taxista-page {
+                padding: 16px 16px 40px 16px;
+            }
+        }
+
+        /* Barra de navegación superior */
         .perfil-header {
-            max-width: 860px;
-            margin: 0 auto 30px auto;
+            max-width: 1440px;
+            margin: 0 auto 28px auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
-        }
-
-        .perfil-container {
-            max-width: 860px;
-            margin: 0 auto;
-        }
-
-        .card-buscar {
             background: #FFFFFF;
+            padding: 16px 28px;
             border-radius: 16px;
-            padding: 30px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
             border: 1px solid var(--border-color);
-            margin-bottom: 24px;
-        }
-
-        .card-detalle {
-            background: #FFFFFF;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
-            border: 1px solid var(--border-color);
-            display: none;
-        }
-
-        .estado-banner {
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+            flex-wrap: wrap;
             gap: 16px;
         }
 
-        .estado-banner.PENDIENTE {
+        .header-user-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: #34A853;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px rgba(52, 168, 83, 0.2);
+            display: inline-block;
+        }
+
+        /* Contenedor principal a pantalla ancha */
+        .perfil-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        @media (max-width: 1080px) {
+            .perfil-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Tarjetas */
+        .card-perfil {
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.04);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Columna izquierda: Resumen e Identidad */
+        .sidebar-perfil {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .driver-hero {
+            text-align: center;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .avatar-wrap {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 16px auto;
+        }
+
+        .driver-photo {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #FAF7F2;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+            background: #F0ECE1;
+        }
+
+        .driver-initials {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1F1C18 0%, #3A352F 100%);
+            color: #D4A35B;
+            font-size: 36px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid #FAF7F2;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+            margin: 0 auto;
+        }
+
+        .driver-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--accent-dark);
+            margin-bottom: 4px;
+        }
+
+        .driver-role {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .rating-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             background: #FFF8E7;
+            color: #B8862B;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 10px;
+            border: 1px solid #F5D38A;
+        }
+
+        /* Banner de Estado */
+        .estado-banner {
+            padding: 16px 20px;
+            border-radius: 14px;
+            margin-top: 20px;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .estado-banner.PENDIENTE {
+            background: #FFF9ED;
             border: 1px solid #F5C77A;
             color: #8C5E13;
         }
 
         .estado-banner.HABILITADO {
-            background: #EAF7EE;
+            background: #EDF9F0;
             border: 1px solid #82D19B;
             color: #12632C;
         }
 
         .estado-banner.DESHABILITADO {
-            background: #FDE8E8;
+            background: #FDF0F0;
             border: 1px solid #F89C9C;
             color: #9E1C1C;
         }
 
-        .fotos-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 28px;
+        .meta-list {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
-        .foto-card {
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #F0ECE1;
+        }
+
+        .meta-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .meta-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .meta-val {
+            font-weight: 700;
+            color: var(--accent-dark);
+            text-align: right;
+        }
+
+        .placa-badge {
+            display: inline-block;
+            background: #FFF;
+            border: 2px solid #1F1C18;
+            color: #1F1C18;
+            font-family: monospace;
+            font-weight: 800;
+            font-size: 14px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        }
+
+        /* Tarjeta de Vehículo */
+        .car-card {
             background: #FAF9F6;
             border: 1px solid var(--border-color);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 16px;
             text-align: center;
+            margin-top: 8px;
         }
 
-        .foto-card img {
+        .car-img {
             width: 100%;
-            height: 180px;
+            height: 190px;
             object-fit: cover;
-            border-radius: 8px;
-            margin-top: 10px;
+            border-radius: 10px;
             border: 1px solid var(--border-color);
+            background: #EAE6DF;
+            display: block;
+            margin-top: 10px;
         }
 
-        .section-label {
+        .car-placeholder {
+            width: 100%;
+            height: 160px;
+            border-radius: 10px;
+            border: 1px dashed var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+            gap: 8px;
+            background: #FFFFFF;
+            margin-top: 10px;
+        }
+
+        /* Secciones del formulario */
+        .form-section-title {
             font-size: 16px;
             font-weight: 700;
             color: var(--accent-dark);
-            margin: 24px 0 16px 0;
-            padding-bottom: 6px;
-            border-bottom: 1px solid var(--border-color);
+            margin: 28px 0 16px 0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #F0ECE1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-section-title:first-of-type {
+            margin-top: 4px;
+        }
+
+        .form-section-title svg {
+            color: var(--accent-gold);
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid-2, .form-grid-3 {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body class="perfil-taxista-page">
 
-    <div class="perfil-header">
+    <!-- Encabezado Superior -->
+    <header class="perfil-header">
         <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
             <div class="logo">
                 <div class="logo-icon"></div>
@@ -121,214 +314,299 @@
                 </div>
             </div>
         </a>
-        <div>
-            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px;">← Volver al Inicio</a>
-            <a th:href="@{/registro-taxista}" class="btn btn-outline" style="font-size: 13px; margin-left: 8px;">Nuevo Registro</a>
-        </div>
-    </div>
 
-    <div class="perfil-container">
-        
-        <!-- Tarjeta de Búsqueda de Expediente por Documento -->
-        <div class="card-buscar">
-            <h2 style="font-size: 20px; font-weight: 800; color: var(--accent-dark); margin-bottom: 6px;">
-                Consulta de Perfil y Verificación de Estado
-            </h2>
-            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
-                Ingresa tu número de documento de identidad registrado (DNI, Pasaporte o Carnet de Extranjería) para consultar tu expediente o actualizar tus datos.
-            </p>
-
-            <form onsubmit="buscarTaxista(event)" style="display: flex; gap: 12px; align-items: flex-end;">
-                <div class="form-group" style="flex: 1; margin: 0;">
-                    <label for="buscar-doc">Número de Documento</label>
-                    <input type="text" id="buscar-doc" required placeholder="Ej: 72345678">
-                </div>
-                <button type="submit" class="btn" id="btn-buscar" style="padding: 12px 24px;">
-                    Buscar Expediente
-                </button>
-            </form>
-            <div id="buscar-error" class="form-error" style="display: none; margin-top: 14px;"></div>
+        <div class="header-user-status">
+            <span class="pulse-dot"></span>
+            <span style="font-size: 13px; font-weight: 600; color: var(--accent-dark);">
+                Sesión Activa: <b id="top-driver-name" th:text="${taxista != null ? taxista.nombres + ' ' + taxista.apellidos : 'Conductor'}">Conductor</b>
+            </span>
         </div>
 
-        <!-- Tarjeta de Detalle y Edición del Perfil -->
-        <div class="card-detalle" id="card-detalle">
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px;">
+                Ir al Inicio
+            </a>
+            <a th:href="@{/logout}" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px; border-color: #F89C9C; color: #9E1C1C;">
+                Cerrar Sesión
+            </a>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal (Aprovechando los márgenes laterales) -->
+    <main class="perfil-container">
+
+        <!-- ═════════ COLUMNA IZQUIERDA: Resumen del Conductor y Estado en Vivo ═════════ -->
+        <aside class="sidebar-perfil">
             
-            <!-- Banner de Estado en Vivo -->
-            <div id="estado-banner" class="estado-banner">
+            <div class="card-perfil">
+                <!-- Foto y datos clave del conductor -->
+                <div class="driver-hero">
+                    <div class="avatar-wrap">
+                        <img id="side-foto-conductor" class="driver-photo" src="" alt="Foto Conductor" style="display: none;">
+                        <div id="side-iniciales" class="driver-initials">TX</div>
+                    </div>
+                    <h2 class="driver-name" id="side-nombre-completo">—</h2>
+                    <p class="driver-role">Conductor Registrado &bull; HotelGo</p>
+                    <div class="rating-chip" id="side-rating">
+                        ★ 5.0 · Conductor
+                    </div>
+                </div>
+
+                <!-- Banner de estado del conductor -->
+                <div id="estado-banner" class="estado-banner PENDIENTE">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Estado de Cuenta:</span>
+                        <span id="badge-estado" class="badge" style="font-size: 12px; padding: 4px 12px;">—</span>
+                    </div>
+                    <h4 id="estado-titulo" style="font-size: 16px; font-weight: 800; margin: 0 0 4px 0;">—</h4>
+                    <p id="estado-descripcion" style="font-size: 12px; margin: 0; line-height: 1.4; opacity: 0.9;">—</p>
+                </div>
+
+                <!-- Resumen de metadatos rápidos -->
+                <div class="meta-list">
+                    <div class="meta-row">
+                        <span class="meta-label">Documento</span>
+                        <span class="meta-val" id="side-doc">—</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">Placa del Vehículo</span>
+                        <span class="meta-val">
+                            <span class="placa-badge" id="side-placa">—</span>
+                        </span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">Teléfono</span>
+                        <span class="meta-val" id="side-telefono">—</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">Correo</span>
+                        <span class="meta-val" id="side-correo" style="word-break: break-all; max-width: 200px;">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta de Fotografía del Vehículo -->
+            <div class="card-perfil">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <h3 style="font-size: 16px; font-weight: 800; color: var(--accent-dark); margin: 0;">Vehículo Registrado</h3>
+                    <span class="placa-badge" id="side-car-placa">—</span>
+                </div>
+                <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 10px 0;">Automóvil asignado para prestar servicios de traslado hotel-aeropuerto.</p>
+                
+                <div class="car-card">
+                    <img id="side-foto-auto" class="car-img" src="" alt="Fotografía del Vehículo" style="display: none;">
+                    <div id="side-car-placeholder" class="car-placeholder">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="8" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <span>Sin foto del auto registrada</span>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ═════════ COLUMNA DERECHA: Formulario Completo de Edición y Actualización ═════════ -->
+        <section class="card-perfil">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 18px; flex-wrap: wrap; gap: 12px;">
                 <div>
-                    <span style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Estado de la cuenta:</span>
-                    <h3 id="estado-titulo" style="font-size: 20px; font-weight: 800; margin-top: 2px;">—</h3>
-                    <p id="estado-descripcion" style="font-size: 13px; margin-top: 4px; opacity: 0.9;">—</p>
-                </div>
-                <div id="badge-estado" class="badge" style="font-size: 14px; padding: 6px 16px;">—</div>
-            </div>
-
-            <!-- Fotos del Conductor y su Auto -->
-            <div class="fotos-grid">
-                <div class="foto-card">
-                    <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Foto del Conductor</span>
-                    <img id="img-taxista" src="" alt="Foto de Conductor">
-                </div>
-                <div class="foto-card">
-                    <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Fotografía del Vehículo</span>
-                    <img id="img-vehiculo" src="" alt="Fotografía del Vehículo">
+                    <h2 style="font-size: 24px; font-weight: 800; color: var(--accent-dark); margin: 0 0 4px 0;">
+                        Gestión y Edición de Perfil
+                    </h2>
+                    <p style="font-size: 14px; color: var(--text-secondary); margin: 0;">
+                        Los cambios guardados aquí se actualizarán de inmediato en la base de datos y se reflejarán en la tabla de conductores del sistema.
+                    </p>
                 </div>
             </div>
 
-            <!-- Formulario de Actualización -->
+            <!-- Formulario de Edición -->
             <form id="form-actualizar" onsubmit="guardarCambiosTaxista(event)">
                 <input type="hidden" id="edit-id">
 
-                <div class="section-label">Información Personal y Contacto</div>
+                <!-- 1. Información Personal -->
+                <div class="form-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    Información Personal del Conductor
+                </div>
 
-                <div class="form-row">
+                <div class="form-grid-2">
                     <div class="form-group">
                         <label for="edit-nombres">Nombres <span class="required">*</span></label>
-                        <input type="text" id="edit-nombres" required>
+                        <input type="text" id="edit-nombres" required placeholder="Ej: Carlos Alberto" oninput="actualizarPreviewTexto()">
                     </div>
                     <div class="form-group">
                         <label for="edit-apellidos">Apellidos <span class="required">*</span></label>
-                        <input type="text" id="edit-apellidos" required>
+                        <input type="text" id="edit-apellidos" required placeholder="Ej: Quispe Mamani" oninput="actualizarPreviewTexto()">
                     </div>
                 </div>
 
-                <div class="form-row">
+                <div class="form-grid-3">
                     <div class="form-group">
-                        <label for="edit-tipoDoc">Tipo de Documento</label>
-                        <select id="edit-tipoDoc" required>
-                            <option value="DNI">DNI</option>
+                        <label for="edit-tipoDoc">Tipo de Documento <span class="required">*</span></label>
+                        <select id="edit-tipoDoc" required onchange="actualizarPreviewTexto()">
+                            <option value="DNI">DNI (Documento Nacional)</option>
                             <option value="PASAPORTE">Pasaporte</option>
                             <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="edit-numDoc">Número de Documento</label>
-                        <input type="text" id="edit-numDoc" required>
+                        <label for="edit-numDoc">Número de Documento <span class="required">*</span></label>
+                        <input type="text" id="edit-numDoc" required placeholder="Ej: 72845190" oninput="actualizarPreviewTexto()">
                     </div>
-                </div>
-
-                <div class="form-row">
                     <div class="form-group">
-                        <label for="edit-fechaNac">Fecha de Nacimiento</label>
+                        <label for="edit-fechaNac">Fecha de Nacimiento <span class="required">*</span></label>
                         <input type="date" id="edit-fechaNac" required>
                     </div>
-                    <div class="form-group">
-                        <label for="edit-telefono">Teléfono / Celular <span class="required">*</span></label>
-                        <input type="tel" id="edit-telefono" required>
-                    </div>
                 </div>
 
-                <div class="form-row">
+                <!-- 2. Información de Contacto y Residencia -->
+                <div class="form-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    Información de Contacto y Residencia
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="edit-telefono">Teléfono / WhatsApp <span class="required">*</span></label>
+                        <input type="tel" id="edit-telefono" required placeholder="Ej: +51 987 654 321" oninput="actualizarPreviewTexto()">
+                    </div>
                     <div class="form-group">
                         <label for="edit-correo">Correo Electrónico <span class="required">*</span></label>
-                        <input type="email" id="edit-correo" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-domicilio">Domicilio <span class="required">*</span></label>
-                        <input type="text" id="edit-domicilio" required>
+                        <input type="email" id="edit-correo" required placeholder="Ej: carlos.quispe@gmail.com" oninput="actualizarPreviewTexto()">
                     </div>
                 </div>
 
-                <div class="section-label">Información y Documentos del Vehículo</div>
+                <div class="form-group">
+                    <label for="edit-domicilio">Domicilio / Dirección Completa <span class="required">*</span></label>
+                    <input type="text" id="edit-domicilio" required placeholder="Ej: Av. Los Álamos 123, Cusco">
+                </div>
 
-                <div class="form-row">
+                <!-- 3. Vehículo y Fotografías -->
+                <div class="form-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="8" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    Información del Vehículo y Fotografías
+                </div>
+
+                <div class="form-grid-2">
                     <div class="form-group">
                         <label for="edit-placa">Placa del Automóvil <span class="required">*</span></label>
-                        <input type="text" id="edit-placa" required style="text-transform: uppercase; font-weight: 700;">
+                        <input type="text" id="edit-placa" required placeholder="Ej: V2C-452" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;" oninput="actualizarPreviewTexto()">
                     </div>
                     <div class="form-group">
-                        <label>Valoración Promedio</label>
-                        <input type="text" id="edit-rating" readonly style="background: #F5F5F5; font-weight: 700;">
+                        <label for="edit-rating">Valoración Promedio</label>
+                        <input type="text" id="edit-rating" readonly style="background: #F8FAFC; font-weight: 700; color: #B8862B;">
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="edit-fotoUrl">URL Fotografía Personal</label>
-                    <input type="url" id="edit-fotoUrl" onchange="actualizarPreviewEnVivo('img-taxista', this.value)">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="edit-fotoUrl">URL Fotografía Personal del Conductor</label>
+                        <input type="url" id="edit-fotoUrl" placeholder="https://ejemplo.com/fotos/carlos.jpg" oninput="actualizarPreviewEnVivo('side-foto-conductor', this.value)">
+                        <small style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; display: block;">Enlace directo a tu foto de perfil.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-fotoAutoUrl">URL Fotografía del Automóvil</label>
+                        <input type="url" id="edit-fotoAutoUrl" placeholder="https://ejemplo.com/fotos/auto.jpg" oninput="actualizarPreviewEnVivo('side-foto-auto', this.value)">
+                        <small style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; display: block;">Enlace directo a la imagen exterior de tu auto.</small>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="edit-fotoAutoUrl">URL Fotografía del Vehículo</label>
-                    <input type="url" id="edit-fotoAutoUrl" onchange="actualizarPreviewEnVivo('img-vehiculo', this.value)">
-                </div>
+                <!-- Avisos de Éxito / Error -->
+                <div id="edit-error" class="form-error" style="display: none; margin-top: 20px;"></div>
+                <div id="edit-success" class="form-success" style="display: none; margin-top: 20px;"></div>
 
-                <!-- Mensajes -->
-                <div id="edit-error" class="form-error" style="display: none; margin-top: 16px;"></div>
-                <div id="edit-success" class="form-success" style="display: none; margin-top: 16px;"></div>
-
-                <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px;">
-                    <button type="submit" class="btn" id="btn-guardar-perfil" style="padding: 12px 28px;">
+                <!-- Botones de Acción -->
+                <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 14px; align-items: center;">
+                    <a th:href="@{/landing}" class="btn btn-outline" style="padding: 12px 24px;">Cancelar</a>
+                    <button type="submit" class="btn" id="btn-guardar-perfil" style="padding: 12px 32px; font-size: 15px; font-weight: 700;">
                         Guardar y Actualizar Información
                     </button>
                 </div>
             </form>
-        </div>
+        </section>
 
-    </div>
+    </main>
+
+    <!-- Datos inyectados desde el servidor -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        let currentTaxista = /*[[${taxista}]]*/ null;
+        /*]]>*/
+    </script>
 
     <script>
-        function setFoto(id, url) {
+        function setFoto(id, placeholderId, url) {
             const img = document.getElementById(id);
-            if (url) { img.src = url; img.style.display = ''; }
-            else { img.removeAttribute('src'); img.style.display = 'none'; }
-        }
-        let currentTaxista = null;
-
-        function actualizarPreviewEnVivo(imgId, val) {
-            if (val) document.getElementById(imgId).src = val;
-        }
-
-        async function buscarTaxista(event) {
-            if (event) event.preventDefault();
-            const doc = document.getElementById('buscar-doc').value.trim();
-            const errorEl = document.getElementById('buscar-error');
-            const cardDetalle = document.getElementById('card-detalle');
-            const btnBuscar = document.getElementById('btn-buscar');
-
-            errorEl.style.display = 'none';
-            cardDetalle.style.display = 'none';
-
-            if (!doc) return;
-
-            btnBuscar.disabled = true;
-            btnBuscar.textContent = 'Buscando...';
-
-            try {
-                const response = await fetch(`/api/taxistas/documento/${encodeURIComponent(doc)}`);
-                if (!response.ok) {
-                    if (response.status === 404) {
-                        throw new Error(`No se encontró ningún taxista registrado con documento: ${doc}`);
-                    }
-                    throw new Error('Error al consultar el expediente.');
-                }
-
-                currentTaxista = await response.json();
-                mostrarDetalle(currentTaxista);
-
-            } catch (err) {
-                errorEl.textContent = err.message;
-                errorEl.style.display = 'block';
-            } finally {
-                btnBuscar.disabled = false;
-                btnBuscar.textContent = 'Buscar Expediente';
+            const placeholder = placeholderId ? document.getElementById(placeholderId) : null;
+            if (url && url.trim()) {
+                img.src = url.trim();
+                img.style.display = 'block';
+                if (placeholder) placeholder.style.display = 'none';
+            } else {
+                img.removeAttribute('src');
+                img.style.display = 'none';
+                if (placeholder) placeholder.style.display = 'flex';
             }
         }
 
+        function actualizarPreviewEnVivo(imgId, val) {
+            if (imgId === 'side-foto-conductor') {
+                const initials = document.getElementById('side-iniciales');
+                const img = document.getElementById('side-foto-conductor');
+                if (val && val.trim()) {
+                    img.src = val.trim();
+                    img.style.display = 'block';
+                    if (initials) initials.style.display = 'none';
+                } else {
+                    img.style.display = 'none';
+                    if (initials) initials.style.display = 'flex';
+                }
+            } else if (imgId === 'side-foto-auto') {
+                setFoto('side-foto-auto', 'side-car-placeholder', val);
+            }
+        }
+
+        function actualizarPreviewTexto() {
+            const nombres = document.getElementById('edit-nombres').value.trim();
+            const apellidos = document.getElementById('edit-apellidos').value.trim();
+            const nombreCompleto = (nombres || apellidos) ? `${nombres} ${apellidos}`.trim() : 'Conductor';
+            
+            document.getElementById('side-nombre-completo').textContent = nombreCompleto;
+            document.getElementById('top-driver-name').textContent = nombreCompleto;
+
+            const inicialesText = ((nombres[0] || '') + (apellidos[0] || '')).toUpperCase() || 'TX';
+            document.getElementById('side-iniciales').textContent = inicialesText;
+
+            const tipoDoc = document.getElementById('edit-tipoDoc').value;
+            const numDoc = document.getElementById('edit-numDoc').value.trim();
+            document.getElementById('side-doc').textContent = numDoc ? `${tipoDoc}: ${numDoc}` : '—';
+
+            const placa = document.getElementById('edit-placa').value.trim().toUpperCase();
+            document.getElementById('side-placa').textContent = placa || '—';
+            document.getElementById('side-car-placa').textContent = placa || '—';
+
+            const tel = document.getElementById('edit-telefono').value.trim();
+            document.getElementById('side-telefono').textContent = tel || '—';
+
+            const correo = document.getElementById('edit-correo').value.trim();
+            document.getElementById('side-correo').textContent = correo || '—';
+        }
+
         function mostrarDetalle(t) {
-            const cardDetalle = document.getElementById('card-detalle');
+            if (!t) return;
+
             const banner = document.getElementById('estado-banner');
             const titulo = document.getElementById('estado-titulo');
             const desc = document.getElementById('estado-descripcion');
             const badge = document.getElementById('badge-estado');
 
-            banner.className = `estado-banner ${t.estado}`;
-            badge.className = `badge ${t.estado === 'HABILITADO' ? 'active' : (t.estado === 'PENDIENTE' ? 'inactive' : 'suspended')}`;
-            badge.textContent = t.estado;
+            const estado = t.estado || 'PENDIENTE';
+            banner.className = `estado-banner ${estado}`;
+            badge.className = `badge ${estado === 'HABILITADO' ? 'active' : (estado === 'PENDIENTE' ? 'inactive' : 'suspended')}`;
+            badge.textContent = estado;
 
-            if (t.estado === 'PENDIENTE') {
+            if (estado === 'PENDIENTE') {
                 titulo.textContent = 'En Espera de Aprobación';
-                desc.textContent = 'Tu solicitud está siendo evaluada por el Superadmin. Una vez habilitado, podrás iniciar sesión en la app móvil.';
-            } else if (t.estado === 'HABILITADO') {
+                desc.textContent = 'Tu solicitud está siendo evaluada por el Superadmin. Una vez habilitado, podrás conectarte a la aplicación móvil.';
+            } else if (estado === 'HABILITADO') {
                 titulo.textContent = 'Conductor Habilitado';
                 desc.textContent = '¡Tu cuenta está activa! Ya puedes conectarte a la aplicación móvil principal de HotelGo y tomar servicios.';
             } else {
@@ -336,27 +614,58 @@
                 desc.textContent = 'Tu cuenta no tiene permisos para prestar servicios. Comunícate con la administración.';
             }
 
-            setFoto('img-taxista', t.fotoUrl);
-            setFoto('img-vehiculo', t.fotoAutoUrl);
+            // Fotos
+            actualizarPreviewEnVivo('side-foto-conductor', t.fotoUrl);
+            actualizarPreviewEnVivo('side-foto-auto', t.fotoAutoUrl);
 
-            document.getElementById('edit-id').value = t.id;
-            document.getElementById('edit-nombres').value = t.nombres;
-            document.getElementById('edit-apellidos').value = t.apellidos;
-            document.getElementById('edit-tipoDoc').value = t.tipoDocumento;
-            document.getElementById('edit-numDoc').value = t.numeroDocumento;
-            document.getElementById('edit-fechaNac').value = t.fechaNacimiento;
-            document.getElementById('edit-telefono').value = t.telefono;
-            document.getElementById('edit-correo').value = t.correoElectronico;
-            document.getElementById('edit-domicilio').value = t.domicilio;
-            document.getElementById('edit-placa').value = t.placaAuto;
-            document.getElementById('edit-rating').value = t.valoracionPromedio ? `${t.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún';
+            // Campos del formulario
+            document.getElementById('edit-id').value = t.id || '';
+            document.getElementById('edit-nombres').value = t.nombres || '';
+            document.getElementById('edit-apellidos').value = t.apellidos || '';
+            document.getElementById('edit-tipoDoc').value = t.tipoDocumento || 'DNI';
+            document.getElementById('edit-numDoc').value = t.numeroDocumento || '';
+            document.getElementById('edit-fechaNac').value = t.fechaNacimiento || '';
+            document.getElementById('edit-telefono').value = t.telefono || '';
+            document.getElementById('edit-correo').value = t.correoElectronico || '';
+            document.getElementById('edit-domicilio').value = t.domicilio || '';
+            document.getElementById('edit-placa').value = t.placaAuto || '';
+            
+            const ratingTexto = t.valoracionPromedio ? `${t.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún';
+            document.getElementById('edit-rating').value = ratingTexto;
+            document.getElementById('side-rating').textContent = t.valoracionPromedio ? `★ ${t.valoracionPromedio.toFixed(1)} · Calificación` : '★ Nuevo Conductor';
+
             document.getElementById('edit-fotoUrl').value = t.fotoUrl || '';
             document.getElementById('edit-fotoAutoUrl').value = t.fotoAutoUrl || '';
 
+            // Resumen lateral
+            actualizarPreviewTexto();
+
             document.getElementById('edit-error').style.display = 'none';
             document.getElementById('edit-success').style.display = 'none';
+        }
 
-            cardDetalle.style.display = 'block';
+        async function cargarMiPerfil() {
+            if (currentTaxista && currentTaxista.id) {
+                mostrarDetalle(currentTaxista);
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/taxistas/mi-perfil');
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/login-admin';
+                        return;
+                    }
+                    throw new Error('No se pudo obtener la información de tu perfil.');
+                }
+                currentTaxista = await response.json();
+                mostrarDetalle(currentTaxista);
+            } catch (err) {
+                const errEl = document.getElementById('edit-error');
+                errEl.textContent = err.message;
+                errEl.style.display = 'block';
+            }
         }
 
         async function guardarCambiosTaxista(event) {
@@ -368,6 +677,12 @@
 
             errorEl.style.display = 'none';
             successEl.style.display = 'none';
+
+            if (!id) {
+                errorEl.textContent = 'No se ha detectado el identificador del conductor.';
+                errorEl.style.display = 'block';
+                return;
+            }
 
             const payload = {
                 nombres: document.getElementById('edit-nombres').value.trim(),
@@ -398,6 +713,7 @@
                     try {
                         const data = await response.json();
                         if (data.message) msg = data.message;
+                        else if (data.errores) msg = Object.values(data.errores).join(', ');
                     } catch (e) {}
                     throw new Error(msg);
                 }
@@ -405,8 +721,9 @@
                 currentTaxista = await response.json();
                 mostrarDetalle(currentTaxista);
 
-                successEl.textContent = '✓ Tu perfil e información personal se han actualizado exitosamente.';
+                successEl.textContent = '✓ Tu perfil e información del vehículo se han actualizado exitosamente. El cambio ya es visible en la tabla de conductores del sistema.';
                 successEl.style.display = 'block';
+                successEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
             } catch (err) {
                 errorEl.textContent = err.message;
@@ -416,6 +733,9 @@
                 submitBtn.textContent = 'Guardar y Actualizar Información';
             }
         }
+
+        // Carga inicial automática al abrir la página
+        document.addEventListener('DOMContentLoaded', cargarMiPerfil);
     </script>
 </body>
 </html>

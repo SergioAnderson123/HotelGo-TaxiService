@@ -1,5 +1,8 @@
 package com.hotelgo.taxiservice.taxista;
 
+import com.hotelgo.taxiservice.auth.Rol;
+import com.hotelgo.taxiservice.auth.Usuario;
+import com.hotelgo.taxiservice.auth.UsuarioRepository;
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
@@ -7,6 +10,7 @@ import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,12 +24,17 @@ public class TaxistaService {
     private final TaxistaRepository taxistaRepository;
     private final CalificacionRepository calificacionRepository;
     private final ViajeRepository viajeRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     public TaxistaService(TaxistaRepository taxistaRepository, CalificacionRepository calificacionRepository,
-                          ViajeRepository viajeRepository) {
+                          ViajeRepository viajeRepository, UsuarioRepository usuarioRepository,
+                          BCryptPasswordEncoder passwordEncoder) {
         this.taxistaRepository = taxistaRepository;
         this.calificacionRepository = calificacionRepository;
         this.viajeRepository = viajeRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -39,6 +48,9 @@ public class TaxistaService {
         taxistaRepository.findByPlacaAuto(request.getPlacaAuto()).ifPresent(t -> {
             throw new IllegalArgumentException("Ya existe un taxista registrado con esa placa");
         });
+        usuarioRepository.findByCorreoIgnoreCase(request.getCorreoElectronico()).ifPresent(u -> {
+            throw new IllegalArgumentException("Ya existe una cuenta de usuario con ese correo electrónico");
+        });
 
         Taxista taxista = new Taxista();
         taxista.setNombres(request.getNombres());
@@ -47,6 +59,9 @@ public class TaxistaService {
         taxista.setNumeroDocumento(request.getNumeroDocumento());
         taxista.setFechaNacimiento(request.getFechaNacimiento());
         taxista.setCorreoElectronico(request.getCorreoElectronico());
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            taxista.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        }
         taxista.setTelefono(request.getTelefono());
         taxista.setDomicilio(request.getDomicilio());
         taxista.setFotoUrl(request.getFotoUrl());
@@ -55,6 +70,20 @@ public class TaxistaService {
         taxista.setEstado(EstadoTaxista.PENDIENTE);
 
         taxista = taxistaRepository.save(taxista);
+
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            Usuario usuario = new Usuario();
+            usuario.setNombres(taxista.getNombres());
+            usuario.setApellidos(taxista.getApellidos());
+            usuario.setCorreo(taxista.getCorreoElectronico());
+            usuario.setTelefono(taxista.getTelefono());
+            usuario.setPasswordHash(taxista.getPasswordHash());
+            usuario.setRol(Rol.TAXISTA);
+            usuario.setTaxistaId(taxista.getId());
+            usuario.setActivo(true);
+            usuarioRepository.save(usuario);
+        }
+
         return toResponse(taxista);
     }
 
@@ -63,39 +92,50 @@ public class TaxistaService {
         Taxista taxista = buscarOFallar(id);
 
         // Validar unicidad si cambian correo, documento o placa
-        taxistaRepository.findByCorreoElectronico(request.getCorreoElectronico()).ifPresent(t -> {
+        taxistaRepository.findByCorreoElectronico(request.getCorreoElectronico().trim()).ifPresent(t -> {
             if (!t.getId().equals(id)) {
                 throw new IllegalArgumentException("Ya existe otro taxista registrado con ese correo electrónico");
             }
         });
-        taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento()).ifPresent(t -> {
+        taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento().trim()).ifPresent(t -> {
             if (!t.getId().equals(id)) {
                 throw new IllegalArgumentException("Ya existe otro taxista registrado con ese número de documento");
             }
         });
-        taxistaRepository.findByPlacaAuto(request.getPlacaAuto()).ifPresent(t -> {
+        taxistaRepository.findByPlacaAuto(request.getPlacaAuto().trim().toUpperCase()).ifPresent(t -> {
             if (!t.getId().equals(id)) {
                 throw new IllegalArgumentException("Ya existe otro taxista registrado con esa placa");
             }
         });
+        usuarioRepository.findByCorreoIgnoreCase(request.getCorreoElectronico().trim()).ifPresent(u -> {
+            if (u.getTaxistaId() == null || !u.getTaxistaId().equals(id)) {
+                throw new IllegalArgumentException("Ya existe una cuenta de usuario con ese correo electrónico");
+            }
+        });
 
-        taxista.setNombres(request.getNombres());
-        taxista.setApellidos(request.getApellidos());
+        taxista.setNombres(request.getNombres().trim());
+        taxista.setApellidos(request.getApellidos().trim());
         taxista.setTipoDocumento(request.getTipoDocumento());
-        taxista.setNumeroDocumento(request.getNumeroDocumento());
+        taxista.setNumeroDocumento(request.getNumeroDocumento().trim());
         taxista.setFechaNacimiento(request.getFechaNacimiento());
-        taxista.setCorreoElectronico(request.getCorreoElectronico());
-        taxista.setTelefono(request.getTelefono());
-        taxista.setDomicilio(request.getDomicilio());
-        if (request.getFotoUrl() != null && !request.getFotoUrl().isBlank()) {
-            taxista.setFotoUrl(request.getFotoUrl());
-        }
-        taxista.setPlacaAuto(request.getPlacaAuto());
-        if (request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank()) {
-            taxista.setFotoAutoUrl(request.getFotoAutoUrl());
-        }
+        taxista.setCorreoElectronico(request.getCorreoElectronico().trim());
+        taxista.setTelefono(request.getTelefono().trim());
+        taxista.setDomicilio(request.getDomicilio().trim());
+        taxista.setFotoUrl(request.getFotoUrl() != null && !request.getFotoUrl().isBlank() ? request.getFotoUrl().trim() : null);
+        taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
+        taxista.setFotoAutoUrl(request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank() ? request.getFotoAutoUrl().trim() : null);
 
         taxista = taxistaRepository.save(taxista);
+
+        final Taxista taxistaActualizado = taxista;
+        usuarioRepository.findByTaxistaId(id).ifPresent(u -> {
+            u.setNombres(taxistaActualizado.getNombres());
+            u.setApellidos(taxistaActualizado.getApellidos());
+            u.setCorreo(taxistaActualizado.getCorreoElectronico());
+            u.setTelefono(taxistaActualizado.getTelefono());
+            usuarioRepository.save(u);
+        });
+
         return toResponse(taxista);
     }
 

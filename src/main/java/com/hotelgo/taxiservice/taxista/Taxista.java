@@ -44,6 +44,9 @@ public class Taxista {
     @Column(unique = true)
     private String correoElectronico;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @NotBlank
     private String telefono;
 

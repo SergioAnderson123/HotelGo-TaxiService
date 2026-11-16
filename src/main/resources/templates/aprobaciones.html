@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Aprobaciones', view_title='Aprobaciones de Conductores', active_menu='aprobaciones', content=~{::#aprobaciones-content})}">
+<head>
+</head>
+<body>
+<div id="aprobaciones-content">
+    <div class="card">
+        <div class="filters-bar" style="flex-wrap: wrap; gap: 12px;">
+            <input type="text" class="search-input" id="buscar-aprobacion" placeholder="Buscar por nombre, placa o documento..."
+                   oninput="app.renderAprobacionesTable()">
+            <div class="filter-pills" id="filtro-estado-aprobaciones">
+                <div class="pill active" data-estado="PENDIENTE" onclick="app.setFiltroEstadoAprobaciones(this)">Pendientes</div>
+                <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroEstadoAprobaciones(this)">Aprobados</div>
+                <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroEstadoAprobaciones(this)">Rechazados</div>
+                <div class="pill" data-estado="TODOS" onclick="app.setFiltroEstadoAprobaciones(this)">Todas las Solicitudes</div>
+            </div>
+            <a th:href="@{/registro-taxista}" target="_blank" class="btn btn-outline" style="margin-left: auto; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                + Nueva Solicitud (Autoregistro)
+            </a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Foto / Solicitante</th>
+                    <th>Documento</th>
+                    <th>Placa / Auto</th>
+                    <th>Fecha de Registro</th>
+                    <th>Estado</th>
+                    <th>Acciones de Aprobación</th>
+                </tr>
+            </thead>
+            <tbody id="aprobaciones-tbody">
+                <!-- Cargado dinámicamente por JS -->
+            </tbody>
+        </table>
+        
+        <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary);">
+            <span id="aprobaciones-count">Cargando solicitudes...</span>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Expediente y Evaluación del Taxista (Superadmin) ═══════════════ -->
+    <div class="modal-overlay" id="modal-evaluacion">
+        <div class="modal" style="max-width: 720px;">
+            <div class="modal-header">
+                <h3>Expediente de Taxista &bull; Evaluación Superadmin</h3>
+                <button class="modal-close" onclick="app.cerrarModalEvaluacion()">&times;</button>
+            </div>
+            <div class="modal-body" id="evaluacion-body">
+                <!-- Rellenado por app.evaluarConductor(id) -->
+            </div>
+            <div class="modal-footer" id="evaluacion-footer">
+                <!-- Botones de aprobar / rechazar / cerrar -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Confirmar cambio de estado ═══════════════ -->
+    <div class="modal-overlay" id="modal-estado">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="estado-titulo">Aprobar conductor</h3>
+                <button class="modal-close" onclick="app.cerrarModalEstado()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="estado-mensaje" class="modal-text"></p>
+                <div id="estado-error" class="form-error" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="app.cerrarModalEstado()">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="app.confirmarCambioEstado()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso breve tras aprobar / rechazar -->
+    <div id="toast" class="toast"></div>
+</div>
+</body>
+</html>
