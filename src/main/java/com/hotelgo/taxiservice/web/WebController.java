@@ -41,7 +41,7 @@ public class WebController {
     }
 
     /** Formulario de inicio de sesión para el Superadmin y Taxistas. */
-    @GetMapping("/login-admin")
+    @GetMapping({"/login-admin", "/login"})
     public String loginAdmin() {
         return "login-admin";
     }
@@ -56,6 +56,12 @@ public class WebController {
     @GetMapping("/perfil-taxista")
     public String perfilTaxista(HttpSession session, Model model) {
         Object taxistaIdObj = session.getAttribute(AuthController.SESSION_TAXISTA);
+        if (taxistaIdObj == null && session.getAttribute("usuario") instanceof com.hotelgo.taxiservice.auth.Usuario u) {
+            taxistaIdObj = u.getTaxistaId();
+            if (taxistaIdObj != null) {
+                session.setAttribute(AuthController.SESSION_TAXISTA, taxistaIdObj);
+            }
+        }
         if (taxistaIdObj instanceof Long taxistaId) {
             try {
                 TaxistaResponse taxista = taxistaService.obtener(taxistaId);

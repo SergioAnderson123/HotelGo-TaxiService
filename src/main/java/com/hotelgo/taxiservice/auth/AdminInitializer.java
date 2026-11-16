@@ -34,6 +34,7 @@ public class AdminInitializer implements CommandLineRunner {
         u.setCorreo(adminEmail);
         u.setPasswordHash(passwordEncoder.encode(adminPassword));
         u.setRol(Rol.SUPERADMIN);
+        u.setActivo(true);
         usuarioRepository.save(u);
         System.out.println("Superadmin inicial creado: " + adminEmail);
     }

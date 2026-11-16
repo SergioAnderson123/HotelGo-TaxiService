@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -326,9 +326,11 @@
             <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px;">
                 Ir al Inicio
             </a>
-            <a th:href="@{/logout}" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px; border-color: #F89C9C; color: #9E1C1C;">
-                Cerrar Sesión
-            </a>
+            <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+                <button type="submit" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px; border-color: #F89C9C; color: #9E1C1C; background: transparent; cursor: pointer;">
+                    Cerrar Sesión
+                </button>
+            </form>
         </div>
     </header>
 

@@ -14,6 +14,11 @@ public class AdminAdvice {
 
     @ModelAttribute("adminActual")
     public Usuario adminActual(HttpSession session) {
+        if (session == null) return null;
+        Object u = session.getAttribute("usuario");
+        if (u instanceof Usuario usuario && usuario.getRol() == Rol.SUPERADMIN) {
+            return usuario;
+        }
         Object id = session.getAttribute(AuthController.SESSION_ADMIN);
         return id instanceof Long l ? usuarioRepository.findById(l).orElse(null) : null;
     }

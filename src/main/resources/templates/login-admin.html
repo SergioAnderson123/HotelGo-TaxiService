@@ -92,18 +92,24 @@
             </div>
         </div>
 
-        <form class="login-form" id="form-login-admin" onsubmit="handleAdminLogin(event)">
+        <!-- Formulario procesado nativamente por Spring Security (/processLogin) -->
+        <form class="login-form" id="form-login-admin" th:action="@{/processLogin}" method="post">
+            <div th:if="${param.error}" class="form-error" style="display: block; margin-bottom: 4px;">
+                Acceso denegado: Correo o contraseña incorrectos.
+            </div>
+            <div th:if="${param.logout}" class="form-success" style="display: block; margin-bottom: 4px; background: #E6F4EA; color: #137333; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;">
+                Has cerrado sesión exitosamente.
+            </div>
+
             <div class="form-group">
                 <label for="admin-email">Correo Electrónico</label>
-                <input type="email" id="admin-email" required placeholder="tu-correo@hotelgo.com">
+                <input type="email" id="admin-email" name="correo" required autofocus placeholder="tu-correo@hotelgo.com">
             </div>
 
             <div class="form-group">
                 <label for="admin-password">Contraseña</label>
-                <input type="password" id="admin-password" required placeholder="••••••••">
+                <input type="password" id="admin-password" name="password" required placeholder="••••••••">
             </div>
-
-            <div id="login-error" class="form-error" style="display: none;"></div>
 
             <button type="submit" class="btn" style="width: 100%; padding: 14px; font-size: 15px; margin-top: 8px;">
                 Iniciar Sesión →
@@ -116,33 +122,5 @@
             </div>
         </form>
     </div>
-
-    <script>
-        async function handleAdminLogin(event) {
-            event.preventDefault();
-            const correo = document.getElementById('admin-email').value.trim();
-            const password = document.getElementById('admin-password').value;
-            const errorEl = document.getElementById('login-error');
-            errorEl.style.display = 'none';
-
-            try {
-                const res = await fetch('/api/auth/login-admin', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ correo, password })
-                });
-                if (res.ok) {
-                    const data = await res.json().catch(() => ({}));
-                    window.location.href = data.redirect || '/dashboard';
-                    return;
-                }
-                const data = await res.json().catch(() => ({}));
-                errorEl.textContent = data.message || 'No se pudo iniciar sesión.';
-            } catch (e) {
-                errorEl.textContent = 'Error de conexión con el servidor.';
-            }
-            errorEl.style.display = 'block';
-        }
-    </script>
 </body>
 </html>

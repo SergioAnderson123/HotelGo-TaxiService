@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -637,8 +637,29 @@
                 <div class="brand-name">HotelGo<small>TAXI SERVICE</small></div>
             </a>
             <div class="nav-links">
-                <a th:href="@{/login-admin}" class="btn btn-ghost">Iniciar sesión</a>
-                <a th:href="@{/registro-taxista}" class="btn btn-gold">Registrarme</a>
+                <!-- Vistas para usuario no autenticado (anónimo) -->
+                <th:block sec:authorize="isAnonymous()">
+                    <a th:href="@{/login-admin}" class="btn btn-ghost">Iniciar sesión</a>
+                    <a th:href="@{/registro-taxista}" class="btn btn-gold">Registrarme</a>
+                </th:block>
+
+                <!-- Vistas para usuario autenticado (con sesion activa persistida en Spring Session) -->
+                <th:block sec:authorize="isAuthenticated()">
+                    <span style="color: var(--gold-light); font-size: 14px; font-weight: 600;">
+                        Hola, <span th:text="${session.usuario != null ? session.usuario.nombres : #authentication.name}">Usuario</span>
+                    </span>
+                    <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-ghost" style="padding: 8px 16px; font-size: 13px;">
+                        Dashboard
+                    </a>
+                    <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-ghost" style="padding: 8px 16px; font-size: 13px;">
+                        Mi Perfil
+                    </a>
+                    <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+                        <button type="submit" class="btn btn-gold" style="padding: 8px 16px; font-size: 13px;">
+                            Cerrar Sesión
+                        </button>
+                    </form>
+                </th:block>
             </div>
         </nav>
 
@@ -651,14 +672,24 @@
             <p>Conectamos a conductores calificados con los huéspedes de hoteles exclusivos. Servicios programados, rutas directas y alta demanda diaria.</p>
 
             <div class="hero-cta">
-                <a th:href="@{/registro-taxista}" class="btn btn-gold btn-lg">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                    Registrarme como taxista
-                </a>
-                <a th:href="@{/login-admin}" class="btn btn-ghost btn-lg">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                    Iniciar sesión
-                </a>
+                <th:block sec:authorize="isAnonymous()">
+                    <a th:href="@{/registro-taxista}" class="btn btn-gold btn-lg">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                        Registrarme como taxista
+                    </a>
+                    <a th:href="@{/login-admin}" class="btn btn-ghost btn-lg">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                        Iniciar sesión
+                    </a>
+                </th:block>
+                <th:block sec:authorize="isAuthenticated()">
+                    <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-gold btn-lg">
+                        Ir al Panel de Administración →
+                    </a>
+                    <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-gold btn-lg">
+                        Ir a Mi Perfil de Conductor →
+                    </a>
+                </th:block>
             </div>
 
             <div class="hero-badges">
