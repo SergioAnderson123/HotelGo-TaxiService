@@ -1,857 +1,167 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HotelGo - Red de Conductores Hotel → Aeropuerto</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        :root {
-            --navy: #0F1B2D;
-            --navy-2: #18283F;
-            --navy-3: #223755;
-            --gold: #D9A441;
-            --gold-light: #F5D38A;
-            --gold-dark: #B8862B;
-            --text: #1F2937;
-            --text-light: #64748B;
-            --bg: #F8FAFC;
-            --white: #FFFFFF;
-            --border: #E2E8F0;
-            --shadow-sm: 0 4px 6px -1px rgba(15, 27, 45, 0.05);
-            --shadow-md: 0 10px 25px -3px rgba(15, 27, 45, 0.08);
-            --shadow-lg: 0 20px 40px -6px rgba(15, 27, 45, 0.12);
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            color: var(--text);
-            background: var(--bg);
-            line-height: 1.6;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-        }
-
-        a { text-decoration: none; }
-
-        /* ═══════════════ HERO & NAV ═══════════════ */
-        .hero {
-            background:
-                radial-gradient(ellipse at 85% 15%, rgba(217, 164, 65, 0.22), transparent 50%),
-                radial-gradient(circle at 10% 70%, rgba(34, 55, 85, 0.6), transparent 45%),
-                linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
-            color: var(--white);
-            padding-bottom: 120px;
-            position: relative;
-        }
-
-        .hero::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 60px;
-            background: linear-gradient(to bottom, transparent, var(--bg));
-            pointer-events: none;
-        }
-
-        .nav {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 24px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: var(--white);
-            transition: opacity 0.2s ease;
-        }
-        .brand:hover { opacity: 0.95; }
-
-        .brand-mark {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
-            color: var(--navy);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 20px;
-            box-shadow: 0 4px 12px rgba(217, 164, 65, 0.35);
-        }
-
-        .brand-name {
-            font-weight: 800;
-            font-size: 22px;
-            letter-spacing: -0.5px;
-            line-height: 1.1;
-        }
-        .brand-name small {
-            display: block;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--gold);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 11px 22px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1.5px solid transparent;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .btn-gold {
-            background: linear-gradient(135deg, var(--gold) 0%, #E5B252 100%);
-            color: var(--navy);
-            box-shadow: 0 4px 14px rgba(217, 164, 65, 0.3);
-        }
-        .btn-gold:hover {
-            background: linear-gradient(135deg, #E5B252 0%, #F5D38A 100%);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(217, 164, 65, 0.45);
-        }
-
-        .btn-ghost {
-            color: var(--white);
-            border-color: rgba(255, 255, 255, 0.25);
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(8px);
-        }
-        .btn-ghost:hover {
-            background: rgba(255, 255, 255, 0.15);
-            border-color: rgba(255, 255, 255, 0.4);
-            transform: translateY(-2px);
-        }
-
-        .btn-dark {
-            background: var(--navy);
-            color: var(--white);
-        }
-        .btn-dark:hover {
-            background: var(--navy-2);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-md);
-        }
-
-        .btn-outline-gold {
-            color: var(--gold-dark);
-            border-color: var(--gold);
-            background: transparent;
-        }
-        .btn-outline-gold:hover {
-            background: rgba(217, 164, 65, 0.1);
-            transform: translateY(-2px);
-        }
-
-        .btn-lg {
-            padding: 14px 28px;
-            font-size: 15px;
-            border-radius: 12px;
-        }
-
-        .hero-content {
-            max-width: 860px;
-            margin: 60px auto 0 auto;
-            padding: 0 24px;
-            text-align: center;
-        }
-
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 16px;
-            background: rgba(217, 164, 65, 0.15);
-            border: 1px solid rgba(217, 164, 65, 0.35);
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            text-transform: uppercase;
-            color: var(--gold-light);
-            margin-bottom: 24px;
-            backdrop-filter: blur(8px);
-        }
-
-        .hero h1 {
-            font-size: 54px;
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -1.6px;
-            margin-bottom: 22px;
-        }
-        .hero h1 span {
-            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .hero p {
-            font-size: 19px;
-            color: rgba(255, 255, 255, 0.82);
-            max-width: 660px;
-            margin: 0 auto 36px auto;
-            font-weight: 400;
-        }
-
-        .hero-cta {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-bottom: 40px;
-        }
-
-        /* Chips destacados del hero */
-        .hero-badges {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .hero-badge-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.7);
-            background: rgba(255, 255, 255, 0.04);
-            padding: 6px 14px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .hero-badge-item svg { color: var(--gold); }
-
-        /* ═══════════════ TARJETAS PRINCIPALES (ACCIONES TAXISTA) ═══════════════ */
-        .cards-wrapper {
-            max-width: 1140px;
-            width: 100%;
-            margin: -60px auto 70px auto;
-            padding: 0 24px;
-            position: relative;
-            z-index: 10;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 28px;
-        }
-
-        .card {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 38px;
-            box-shadow: var(--shadow-lg);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 24px 48px -10px rgba(15, 27, 45, 0.16);
-        }
-
-        .card.featured {
-            border: 2px solid var(--gold);
-        }
-
-        .card-tag {
-            position: absolute;
-            top: 24px;
-            right: 24px;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 5px 12px;
-            border-radius: 999px;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-        }
-        .card-tag.gold {
-            background: #FFF8E7;
-            color: var(--gold-dark);
-            border: 1px solid rgba(217, 164, 65, 0.3);
-        }
-        .card-tag.blue {
-            background: #EFF6FF;
-            color: #1D4ED8;
-            border: 1px solid #BFDBFE;
-        }
-
-        .card-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: 14px;
-            background: #FBF3E2;
-            color: var(--gold-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 22px;
-        }
-        .card-icon.blue {
-            background: #EBF3FF;
-            color: #1E40AF;
-        }
-
-        .card h3 {
-            font-size: 23px;
-            font-weight: 700;
-            margin-bottom: 10px;
-            color: var(--navy);
-            letter-spacing: -0.4px;
-        }
-
-        .card > p {
-            font-size: 15px;
-            color: var(--text-light);
-            margin-bottom: 24px;
-            line-height: 1.55;
-        }
-
-        .card ul {
-            list-style: none;
-            margin-bottom: 32px;
-            flex-grow: 1;
-        }
-
-        .card li {
-            font-size: 14px;
-            color: var(--text);
-            padding: 10px 0 10px 30px;
-            position: relative;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-        }
-
-        .card li::before {
-            content: '';
-            position: absolute;
-            left: 6px;
-            top: 17px;
-            width: 10px;
-            height: 5px;
-            border-left: 2px solid var(--gold-dark);
-            border-bottom: 2px solid var(--gold-dark);
-            transform: rotate(-45deg);
-        }
-
-        .card .btn {
-            width: 100%;
-            padding: 14px 20px;
-            font-size: 15px;
-        }
-
-        /* ═══════════════ BENEFICIOS PARA EL TAXISTA ═══════════════ */
-        .section-features {
-            max-width: 1140px;
-            margin: 30px auto 90px auto;
-            padding: 0 24px;
-        }
-
-        .section-header {
-            text-align: center;
-            max-width: 680px;
-            margin: 0 auto 50px auto;
-        }
-
-        .section-eyebrow {
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            color: var(--gold-dark);
-            margin-bottom: 12px;
-            display: block;
-        }
-
-        .section-title {
-            font-size: 36px;
-            font-weight: 800;
-            color: var(--navy);
-            letter-spacing: -0.8px;
-            line-height: 1.25;
-            margin-bottom: 14px;
-        }
-
-        .section-desc {
-            font-size: 16px;
-            color: var(--text-light);
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 24px;
-        }
-
-        .feature-box {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 28px;
-            transition: all 0.25s ease;
-        }
-
-        .feature-box:hover {
-            transform: translateY(-4px);
-            border-color: rgba(217, 164, 65, 0.4);
-            box-shadow: var(--shadow-md);
-        }
-
-        .feature-icon-wrapper {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            background: #F8FAFC;
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--navy);
-            margin-bottom: 18px;
-            transition: all 0.2s ease;
-        }
-
-        .feature-box:hover .feature-icon-wrapper {
-            background: var(--gold);
-            color: var(--navy);
-            border-color: var(--gold);
-        }
-
-        .feature-box h4 {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--navy);
-            margin-bottom: 10px;
-        }
-
-        .feature-box p {
-            font-size: 14px;
-            color: var(--text-light);
-            line-height: 1.6;
-        }
-
-        /* ═══════════════ PROCESO PASO A PASO ═══════════════ */
-        .section-steps {
-            background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-            padding: 80px 24px;
-        }
-
-        .steps-container {
-            max-width: 1140px;
-            margin: 0 auto;
-        }
-
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
-            margin-top: 50px;
-            position: relative;
-        }
-
-        .step-card {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 32px 28px;
-            position: relative;
-            box-shadow: var(--shadow-sm);
-        }
-
-        .step-num {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: var(--navy);
-            color: var(--gold);
-            font-weight: 800;
-            font-size: 17px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 10px rgba(15, 27, 45, 0.2);
-        }
-
-        .step-card h4 {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--navy);
-            margin-bottom: 10px;
-        }
-
-        .step-card p {
-            font-size: 14px;
-            color: var(--text-light);
-            line-height: 1.6;
-        }
-
-        /* ═══════════════ CTA BANNER INFERIOR ═══════════════ */
-        .cta-banner {
-            max-width: 1140px;
-            margin: 70px auto 80px auto;
-            padding: 0 24px;
-            width: 100%;
-        }
-
-        .cta-banner-inner {
-            background:
-                radial-gradient(ellipse at 90% 10%, rgba(217, 164, 65, 0.25), transparent 60%),
-                linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
-            border-radius: 24px;
-            padding: 56px 48px;
-            color: var(--white);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 40px;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .cta-banner-text h3 {
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: -0.6px;
-            margin-bottom: 10px;
-            line-height: 1.25;
-        }
-
-        .cta-banner-text p {
-            font-size: 16px;
-            color: rgba(255, 255, 255, 0.8);
-            max-width: 580px;
-        }
-
-        .cta-banner-actions {
-            display: flex;
-            gap: 14px;
-            flex-wrap: wrap;
-            flex-shrink: 0;
-        }
-
-        /* ═══════════════ FOOTER ═══════════════ */
-        .footer {
-            margin-top: auto;
-            background: var(--navy);
-            color: rgba(255, 255, 255, 0.65);
-            font-size: 13px;
-            padding: 34px 24px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .footer-content {
-            max-width: 1140px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        .footer-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--white);
-            font-weight: 700;
-            font-size: 15px;
-        }
-
-        .footer-brand span {
-            color: var(--gold);
-        }
-
-        @media (max-width: 860px) {
-            .hero h1 { font-size: 40px; letter-spacing: -1px; }
-            .hero p { font-size: 17px; }
-            .cta-banner-inner {
-                flex-direction: column;
-                text-align: center;
-                padding: 40px 24px;
-            }
-            .cta-banner-text p { margin: 0 auto; }
-            .cta-banner-actions { justify-content: center; width: 100%; }
-            .footer-content {
-                flex-direction: column;
-                text-align: center;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .hero h1 { font-size: 32px; }
-            .nav-links .btn-ghost { display: none; }
-            .card { padding: 28px 22px; }
-        }
-    </style>
-</head>
-<body>
-
-    <!-- ═══════════════ HERO CON NAVEGACIÓN ═══════════════ -->
+<head th:replace="~{fragments/head :: head('HotelGo Taxi · Red de conductores hotel → aeropuerto')}"></head>
+<body class="pub">
+
+    <!-- ═══════════ Navegación flotante ═══════════ -->
+    <nav class="pub-nav">
+        <a th:href="@{/}"><span th:replace="~{fragments/brand :: brand('on-dark')}"></span></a>
+        <div class="links">
+            <a class="lnk" href="#como-funciona">Cómo funciona</a>
+            <a class="lnk" href="#hoteles">Hoteles</a>
+            <a class="lnk" href="#unete">Únete</a>
+
+            <th:block sec:authorize="isAnonymous()">
+                <a th:href="@{/login-admin}" class="btn btn-ghost btn-sm">Iniciar sesión</a>
+                <a th:href="@{/registro-taxista}" class="btn btn-sm">Registrarme</a>
+            </th:block>
+            <th:block sec:authorize="isAuthenticated()">
+                <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-ghost btn-sm">Panel</a>
+                <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-ghost btn-sm">Mi perfil</a>
+                <form th:action="@{/logout}" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-sm">Cerrar sesión</button>
+                </form>
+            </th:block>
+        </div>
+    </nav>
+
+    <!-- ═══════════ Hero ═══════════ -->
     <header class="hero">
-        <nav class="nav">
-            <a th:href="@{/}" class="brand">
-                <div class="brand-mark">H</div>
-                <div class="brand-name">HotelGo<small>TAXI SERVICE</small></div>
-            </a>
-            <div class="nav-links">
-                <!-- Vistas para usuario no autenticado (anónimo) -->
-                <th:block sec:authorize="isAnonymous()">
-                    <a th:href="@{/login-admin}" class="btn btn-ghost">Iniciar sesión</a>
-                    <a th:href="@{/registro-taxista}" class="btn btn-gold">Registrarme</a>
-                </th:block>
+        <div class="bg" data-rb="LightRays"
+             data-props='{"raysOrigin":"top-center","raysColor":"#E0A93E","raysSpeed":0.55,"lightSpread":0.6,"rayLength":3.2,"followMouse":true,"mouseInfluence":0.12,"noiseAmount":0.06,"glow":0.7}'></div>
 
-                <!-- Vistas para usuario autenticado (con sesion activa persistida en Spring Session) -->
-                <th:block sec:authorize="isAuthenticated()">
-                    <span style="color: var(--gold-light); font-size: 14px; font-weight: 600;">
-                        Hola, <span th:text="${session.usuario != null ? session.usuario.nombres : #authentication.name}">Usuario</span>
-                    </span>
-                    <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-ghost" style="padding: 8px 16px; font-size: 13px;">
-                        Dashboard
-                    </a>
-                    <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-ghost" style="padding: 8px 16px; font-size: 13px;">
-                        Mi Perfil
-                    </a>
-                    <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
-                        <button type="submit" class="btn btn-gold" style="padding: 8px 16px; font-size: 13px;">
-                            Cerrar Sesión
-                        </button>
-                    </form>
-                </th:block>
-            </div>
-        </nav>
+        <div class="hero-inner">
+            <div>
+                <span class="kicker"><i>NUEVO</i> Red oficial de conductores HotelGo</span>
+                <h1>
+                    <span data-rb="BlurText" data-props='{"text":"Conduce con HotelGo.","delay":110,"direction":"top","stepDuration":0.45}'></span>
+                    <span data-rb="BlurText" data-props='{"text":"Hotel → Aeropuerto","delay":110,"direction":"bottom","color":"#E0A93E","stepDuration":0.45}'></span>
+                </h1>
+                <p class="lead">Conectamos a conductores calificados con los huéspedes de hoteles exclusivos. Servicios programados, rutas directas y alta demanda diaria.</p>
 
-        <div class="hero-content">
-            <div class="eyebrow">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 10.7 2 11 2 11.3V16c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                Red Oficial de Conductores HotelGo
-            </div>
-            <h1>Conduce con HotelGo.<br><span>Traslados Hotel → Aeropuerto</span></h1>
-            <p>Conectamos a conductores calificados con los huéspedes de hoteles exclusivos. Servicios programados, rutas directas y alta demanda diaria.</p>
+                <div class="hero-cta">
+                    <th:block sec:authorize="isAnonymous()">
+                        <a th:href="@{/registro-taxista}" class="btn btn-lg">Registrarme como taxista
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </a>
+                        <a th:href="@{/login-admin}" class="btn btn-ghost btn-lg">Iniciar sesión</a>
+                    </th:block>
+                    <th:block sec:authorize="isAuthenticated()">
+                        <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-lg">Ir al panel de administración →</a>
+                        <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-lg">Ir a mi perfil de conductor →</a>
+                    </th:block>
+                </div>
 
-            <div class="hero-cta">
-                <th:block sec:authorize="isAnonymous()">
-                    <a th:href="@{/registro-taxista}" class="btn btn-gold btn-lg">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                        Registrarme como taxista
-                    </a>
-                    <a th:href="@{/login-admin}" class="btn btn-ghost btn-lg">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                        Iniciar sesión
-                    </a>
-                </th:block>
-                <th:block sec:authorize="isAuthenticated()">
-                    <a sec:authorize="hasAuthority('SUPERADMIN')" th:href="@{/dashboard}" class="btn btn-gold btn-lg">
-                        Ir al Panel de Administración →
-                    </a>
-                    <a sec:authorize="hasAuthority('TAXISTA')" th:href="@{/perfil-taxista}" class="btn btn-gold btn-lg">
-                        Ir a Mi Perfil de Conductor →
-                    </a>
-                </th:block>
+                <div class="trust">
+                    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Validación con código QR</div>
+                    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>Gestión desde la app Android</div>
+                </div>
             </div>
 
-            <div class="hero-badges">
-                <div class="hero-badge-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    Huéspedes de hoteles asociados
-                </div>
-                <div class="hero-badge-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                    Validación segura con código QR
-                </div>
-                <div class="hero-badge-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                    Gestión vía App Móvil Android
-                </div>
+            <div class="hero-cards">
+                <div data-rb="BounceCards"
+                     data-props='{"images":["/img/hoteles/casa_andina.jpg","/img/hoteles/kuntur_wasi.jpg","/img/hoteles/palacio_inka.jpg","/img/hoteles/mirador_apus.jpg","/img/hoteles/tierra_viva.jpg"],"containerWidth":520,"containerHeight":440,"cardSize":210,"spread":95,"borderColor":"#F6F2E9","borderWidth":6,"radius":26}'></div>
             </div>
         </div>
+        <span class="scroll-hint">Desliza</span>
     </header>
 
-    <!-- ═══════════════ TARJETAS DE ACCIÓN PARA TAXISTAS ═══════════════ -->
-    <div class="cards-wrapper">
-        <main class="cards">
-            <!-- Tarjeta 1: Registro de nuevo conductor -->
-            <article class="card featured">
-                <span class="card-tag gold">Nuevo Conductor</span>
-                <div class="card-icon">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 10.7 2 11 2 11.3V16c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                </div>
-                <h3>Únete a la flota</h3>
-                <p>Regístrate en línea con tus datos personales, información de tu vehículo y fotografías. La aprobación es ágil para que comiences pronto.</p>
-                <ul>
-                    <li>Registro 100% digital con fotos personales y del auto</li>
-                    <li>Validación ágil de documentos y datos del vehículo</li>
-                    <li>Activación rápida para recibir solicitudes desde la app</li>
-                </ul>
-                <a th:href="@{/registro-taxista}" class="btn btn-gold">
-                    Registrarme como taxista →
-                </a>
-            </article>
-
-            <!-- Tarjeta 2: Acceso para conductores registrados -->
-            <article class="card">
-                <span class="card-tag blue">Conductores</span>
-                <div class="card-icon blue">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                </div>
-                <h3>Acceso a tu Cuenta</h3>
-                <p>Si ya te registraste, inicia sesión en la plataforma web para consultar el estado de tu cuenta (Pendiente o Habilitado) y mantener tus datos y fotos actualizados.</p>
-                <ul>
-                    <li>Consulta el estado de tu cuenta (Pendiente o Habilitado)</li>
-                    <li>Mantén actualizados tus datos personales y fotografías</li>
-                    <li>Información de conexión a la aplicación móvil</li>
-                </ul>
-                <a th:href="@{/login-admin}" class="btn btn-dark">
-                    Iniciar sesión en mi cuenta →
-                </a>
-            </article>
-        </main>
-    </div>
-
-    <!-- ═══════════════ VENTAJAS DE CONDUCIR CON HOTELGO ═══════════════ -->
-    <section class="section-features">
-        <div class="section-header">
-            <span class="section-eyebrow">Beneficios Exclusivos</span>
-            <h2 class="section-title">Por qué conducir con HotelGo</h2>
-            <p class="section-desc">Diseñado especialmente para taxistas profesionales que buscan viajes seguros, organizados y con pasajeros de confianza.</p>
-        </div>
-
-        <div class="features-grid">
-            <div class="feature-box">
-                <div class="feature-icon-wrapper">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                </div>
-                <h4>Rutas Fijas Hotel → Aeropuerto</h4>
-                <p>Servicios definidos sin desvíos inesperados ni zonas de riesgo. Siempre punto a punto con total tranquilidad.</p>
+    <!-- ═══════════ Cómo funciona ═══════════ -->
+    <section class="sect light" id="como-funciona">
+        <div class="sect-inner">
+            <div class="sect-head reveal">
+                <span class="eyebrow">Flujo de incorporación</span>
+                <h2>Tres pasos para sumarte a la flota</h2>
+                <p>Del registro al primer traslado, todo en línea y sin filas.</p>
             </div>
-
-            <div class="feature-box">
-                <div class="feature-icon-wrapper">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                </div>
-                <h4>Pasajeros de Primer Nivel</h4>
-                <p>Huéspedes de hoteles asociados que valoran la puntualidad, cordialidad y la presentación de tu unidad.</p>
-            </div>
-
-            <div class="feature-box">
-                <div class="feature-icon-wrapper">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                </div>
-                <h4>Cierre Seguro con Código QR</h4>
-                <p>Al llegar al aeropuerto, valida la finalización del servicio escaneando el código QR para un registro transparente.</p>
-            </div>
-
-            <div class="feature-box">
-                <div class="feature-icon-wrapper">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                </div>
-                <h4>App Móvil Dedicada</h4>
-                <p>Gestiona tus turnos, acepta traslados y visualiza detalles del huésped y número de vuelo desde tu teléfono.</p>
+            <div class="steps">
+                <article class="step reveal" style="--d: .05s;">
+                    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
+                    <h3>Regístrate en línea</h3>
+                    <p>Completa tus datos, la información de tu vehículo y sube las fotografías de tu rostro y de tu auto con la placa visible.</p>
+                </article>
+                <article class="step reveal" style="--d: .15s;">
+                    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+                    <h3>Validamos tu expediente</h3>
+                    <p>El equipo de HotelGo revisa tus documentos. Al aprobarte recibes un correo y tu cuenta pasa a estado habilitado.</p>
+                </article>
+                <article class="step reveal" style="--d: .25s;">
+                    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17M7.5 11l1-3h7l1 3"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg></div>
+                    <h3>Recibe traslados</h3>
+                    <p>Acepta servicios desde la app móvil, lleva al huésped al aeropuerto y cierra el viaje escaneando su código QR.</p>
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- ═══════════════ PROCESO PASO A PASO ═══════════════ -->
-    <section class="section-steps">
-        <div class="steps-container">
-            <div class="section-header">
-                <span class="section-eyebrow">Flujo de Incorporación</span>
-                <h2 class="section-title">¿Cómo empezar a conducir?</h2>
-                <p class="section-desc">Tres simples pasos para ser parte de la flota de traslados de HotelGo.</p>
+    <!-- ═══════════ Hoteles asociados ═══════════ -->
+    <section class="sect dark-s" id="hoteles" style="overflow: hidden;">
+        <div class="sect-inner">
+            <div class="sect-head reveal">
+                <span class="eyebrow">Hoteles asociados</span>
+                <h2>Huéspedes de primer nivel, hoteles de ensueño</h2>
+                <p>Estos son algunos de los alojamientos que reservan sus traslados con nuestra red de conductores.</p>
             </div>
+        </div>
+        <div class="marquee">
+            <div class="marquee-track">
+                <th:block th:each="pass : ${#numbers.sequence(1, 2)}">
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/palacio_inka.jpg}" alt="Palacio Inka" loading="lazy"><figcaption><span>Lobby de autor</span><b>Palacio Inka</b></figcaption></figure>
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/kuntur_wasi.jpg}" alt="Kuntur Wasi Boutique" loading="lazy"><figcaption><span>Boutique</span><b>Kuntur Wasi</b></figcaption></figure>
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/mancora_beach.jpg}" alt="Máncora Beach" loading="lazy"><figcaption><span>Frente al mar</span><b>Máncora Beach</b></figcaption></figure>
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/casa_andina.jpg}" alt="Casa Andina" loading="lazy"><figcaption><span>Clásico andino</span><b>Casa Andina</b></figcaption></figure>
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/mirador_apus.jpg}" alt="Mirador Apus" loading="lazy"><figcaption><span>Vista panorámica</span><b>Mirador Apus</b></figcaption></figure>
+                    <figure class="hotel-tile"><img th:src="@{/img/hoteles/tierra_viva.jpg}" alt="Tierra Viva" loading="lazy"><figcaption><span>Eco lodge</span><b>Tierra Viva</b></figcaption></figure>
+                </th:block>
+            </div>
+        </div>
 
-            <div class="steps-grid">
-                <div class="step-card">
-                    <div class="step-num">1</div>
-                    <h4>Autoregistro Web</h4>
-                    <p>Completa el formulario en línea con tus datos personales, documento de identidad, placa y fotos de tu vehículo.</p>
-                </div>
-
-                <div class="step-card">
-                    <div class="step-num">2</div>
-                    <h4>Evaluación y Aprobación</h4>
-                    <p>El equipo revisa tu solicitud y habilita tu cuenta en el sistema para garantizar la confianza de la red.</p>
-                </div>
-
-                <div class="step-card">
-                    <div class="step-num">3</div>
-                    <h4>Conexión y Viajes</h4>
-                    <p>Inicia sesión en la aplicación móvil con tus credenciales y comienza a recibir traslados de cortesía.</p>
-                </div>
+        <div class="sect-inner" style="margin-top: 64px;">
+            <div class="stats-band reveal">
+                <div><div class="num"><span data-rb="CountUp" data-props='{"to":6,"duration":2}'></span></div><small>Hoteles asociados</small></div>
+                <div><div class="num"><span data-rb="CountUp" data-props='{"to":3,"duration":2}'></span></div><small>Zonas de servicio activas</small></div>
+                <div><div class="num"><span data-rb="CountUp" data-props='{"to":24,"duration":2.2}'></span><span>/7</span></div><small>Solicitudes a toda hora</small></div>
+                <div><div class="num"><span data-rb="CountUp" data-props='{"to":100,"duration":2.4,"suffix":"%"}'></span></div><small>Cierres validados con QR</small></div>
             </div>
         </div>
     </section>
 
-    <!-- ═══════════════ CTA BANNER INFERIOR ═══════════════ -->
-    <section class="cta-banner">
-        <div class="cta-banner-inner">
-            <div class="cta-banner-text">
-                <h3>¿Listo para conducir con HotelGo?</h3>
-                <p>Regístrate hoy mismo y empieza a generar ingresos con traslados seguros y programados hacia el aeropuerto.</p>
+    <!-- ═══════════ Únete ═══════════ -->
+    <section class="sect light" id="unete">
+        <div class="sect-inner">
+            <div class="sect-head reveal">
+                <span class="eyebrow">Para conductores</span>
+                <h2>Elige cómo quieres empezar</h2>
             </div>
-            <div class="cta-banner-actions">
-                <a th:href="@{/registro-taxista}" class="btn btn-gold btn-lg">
-                    Registrarme ahora
-                </a>
-                <a th:href="@{/login-admin}" class="btn btn-ghost btn-lg">
-                    Iniciar sesión
-                </a>
+            <div class="split">
+                <article class="role-card gold reveal">
+                    <div>
+                        <span class="tag">Nuevo conductor</span>
+                        <h3>Únete a la flota</h3>
+                        <p>Regístrate con tus datos, la información de tu vehículo y fotografías. La aprobación es ágil para que comiences pronto.</p>
+                    </div>
+                    <a th:href="@{/registro-taxista}" class="btn btn-lg">Registrarme como taxista →</a>
+                </article>
+                <article class="role-card cream reveal" style="--d: .12s;">
+                    <div>
+                        <span class="tag" style="color: var(--gold-dark);">Ya soy conductor</span>
+                        <h3>Accede a tu cuenta</h3>
+                        <p>Consulta el estado de tu cuenta (pendiente o habilitado) y mantén tus datos y fotografías siempre actualizados.</p>
+                    </div>
+                    <a th:href="@{/login-admin}" class="btn btn-dark btn-lg">Iniciar sesión →</a>
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- ═══════════════ FOOTER ═══════════════ -->
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-brand">
-                <div class="brand-mark" style="width: 28px; height: 28px; font-size: 14px; border-radius: 8px;">H</div>
-                HotelGo <span>TAXI SERVICE</span>
-            </div>
-            <p>HotelGo Taxi Service &copy; 2026 · Proyecto IoT · Pontificia Universidad Católica del Perú</p>
+    <footer class="pub-footer">
+        <div class="sect-inner">
+            <span th:replace="~{fragments/brand :: brand('on-dark')}"></span>
+            <span>© 2026 HotelGo · Sistema de gestión de taxistas</span>
         </div>
     </footer>
 
+    <script th:src="@{/rb/hotelgo-rb.js(v=3.0)}"></script>
+    <script th:src="@{/js/ui.js(v=3.0)}"></script>
 </body>
 </html>

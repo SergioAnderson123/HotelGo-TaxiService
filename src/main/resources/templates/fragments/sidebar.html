@@ -3,30 +3,23 @@
 <body>
         <aside class="sidebar" th:fragment="sidebar(active_menu)">
             <div class="sidebar-header">
-                <div class="logo">
-                    <div class="logo-icon"></div>
-                    <div class="logo-text">
-                        <h1>HotelGo</h1>
-                        <span>TAXI CONSOLE</span>
-                    </div>
-                </div>
+                <a th:href="@{/dashboard}"><span th:replace="~{fragments/brand :: brand('on-dark')}"></span></a>
             </div>
 
             <nav class="sidebar-nav">
+                <div class="nav-eyebrow">Operación</div>
                 <a th:href="@{/dashboard}" th:class="'nav-item ' + (${active_menu == 'dashboard'} ? 'active' : '')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                    <span>Dashboard</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+                    <span>Panel general</span>
                 </a>
 
-                <!-- Grupo Conductores con subsecciones para las 2 tablas -->
                 <div class="nav-group">
                     <div class="nav-group-header">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                         <span>Conductores</span>
                     </div>
                     <div class="nav-subnav">
                         <a th:href="@{/conductores}" th:class="'nav-subitem ' + (${active_menu == 'conductores'} ? 'active' : '')">
-                            <span>Conductores</span>
+                            <span>Red de conductores</span>
                         </a>
                         <a th:href="@{/aprobaciones}" th:class="'nav-subitem ' + (${active_menu == 'aprobaciones'} ? 'active' : '')">
                             <span>Aprobaciones</span>
@@ -36,19 +29,24 @@
                 </div>
 
                 <a th:href="@{/viajes}" th:class="'nav-item ' + (${active_menu == 'viajes'} ? 'active' : '')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-                    <span>Viajes</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17M7.5 11l1-3h7l1 3"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg>
+                    <span>Servicios de taxi</span>
                 </a>
+
+                <div class="nav-eyebrow" style="margin-top: 18px;">Sistema</div>
                 <a th:href="@{/configuracion}" th:class="'nav-item ' + (${active_menu == 'configuracion'} ? 'active' : '')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
                     <span>Configuración</span>
                 </a>
             </nav>
 
             <div class="sidebar-footer">
-                <div class="copyright">
-                    HotelGo Administración © 2026
+                <div class="sidebar-card">
+                    <span class="live"><span class="live-dot"></span> Sistema activo</span>
+                    <b>Traslados hotel → aeropuerto</b>
+                    <small>Conectado con la app móvil HotelGo.</small>
                 </div>
+                <div class="copyright">HotelGo Administración © 2026</div>
             </div>
         </aside>
 </body>

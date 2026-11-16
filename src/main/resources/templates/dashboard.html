@@ -1,27 +1,45 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Dashboard', view_title='Gestión de Taxis — Panel General', active_menu='dashboard', content=~{::#dashboard-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Panel general', view_title='Panel general', active_menu='dashboard', content=~{::#dashboard-content})}">
 <head>
 </head>
 <body>
 <div id="dashboard-content">
+
+    <section class="welcome-band">
+        <div class="bg-rays" data-rb="LightRays"
+             data-props='{"raysOrigin":"top-right","raysColor":"#E0A93E","raysSpeed":0.6,"lightSpread":0.7,"rayLength":2.2,"followMouse":true,"mouseInfluence":0.08,"noiseAmount":0.05,"intro":true}'></div>
+        <div>
+            <h3>Cada traslado, <em>puntual</em> y a la altura del hotel.</h3>
+            <p>Supervisa a los conductores, aprueba nuevas solicitudes y sigue los servicios hacia el aeropuerto en tiempo real.</p>
+        </div>
+        <div class="welcome-actions">
+            <a th:href="@{/aprobaciones}" class="btn">Revisar aprobaciones</a>
+            <a th:href="@{/viajes}" class="btn btn-ghost">Ver servicios</a>
+        </div>
+    </section>
+
     <div class="dashboard-grid">
-        <div class="card stat-card">
-            <h3>Conductores Habilitados</h3>
+        <div class="card stat-card is-ink">
+            <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+            <h3>Conductores habilitados</h3>
             <div class="stat-value" id="dash-conductores">—</div>
             <div class="stat-desc" id="dash-conductores-desc">Cargando...</div>
         </div>
         <div class="card stat-card">
-            <h3>Servicios Hoy</h3>
+            <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div>
+            <h3>Servicios hoy</h3>
             <div class="stat-value" id="dash-viajes-hoy">—</div>
             <div class="stat-desc neutral" id="dash-viajes-hoy-desc">Cargando...</div>
         </div>
         <div class="card stat-card">
-            <h3>Esperando Taxista</h3>
+            <div class="stat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h3>Esperando taxista</h3>
             <div class="stat-value" id="dash-solicitados">—</div>
             <div class="stat-desc neutral">Servicios sin asignar</div>
         </div>
         <div class="card stat-card">
-            <h3>Servicios en Curso</h3>
+            <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17M7.5 11l1-3h7l1 3"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg></div>
+            <h3>Servicios en curso</h3>
             <div class="stat-value" id="dash-en-curso">—</div>
             <div class="stat-desc neutral">Asignados, en camino o en traslado</div>
         </div>
@@ -30,7 +48,8 @@
     <div class="dashboard-bottom-grid">
         <div class="card" style="overflow-y: auto; max-height: 470px;">
             <div class="table-header">
-                <h3 style="font-size: 16px;">Servicios en Curso</h3>
+                <h3>En curso ahora</h3>
+                <span class="hint"><span class="live-dot"></span> En vivo</span>
             </div>
             <div class="table-responsive" style="margin-bottom: 0;">
                 <table>
@@ -50,7 +69,8 @@
         </div>
         <div class="card" style="overflow-y: auto; max-height: 470px;">
             <div class="table-header">
-                <h3 style="font-size: 16px;">Servicios Recientes</h3>
+                <h3>Servicios recientes</h3>
+                <a th:href="@{/viajes}" class="action-link">Ver todos</a>
             </div>
             <div class="table-responsive" style="margin-bottom: 0;">
                 <table>

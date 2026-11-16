@@ -1,142 +1,101 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Configuración', view_title='Configuración del Sistema', active_menu='configuracion', content=~{::#configuracion-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Configuración', view_title='Configuración del portal', active_menu='configuracion', content=~{::#configuracion-content})}">
 <head>
 </head>
 <body>
 <div id="configuracion-content">
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-        
-        <!-- Columna Izquierda -->
-        <div style="display: flex; flex-direction: column; gap: 24px;">
+    <div class="config-grid">
+
+        <div class="config-col">
             <div class="card">
-                <h3 style="font-size: 16px; margin-bottom: 24px;">Configuración de Tarifas (REST API config)</h3>
-                
-                <div class="input-group">
-                    <label>Tarifa Base</label>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="tarifaBase" style="padding-left: 32px;" step="0.5">
+                <div class="card-title">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5C16 5 14.2 4.5 12 4.5c-2.8 0-4.5 1.3-4.5 3.2 0 4.8 9 2.6 9 7.3 0 2-1.9 3.5-4.5 3.5-2.4 0-4.4-.7-5.5-2.5"/></svg></div>
+                    <div><h3>Tarifas del servicio</h3><small>Se publican por la API REST a la app móvil</small></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <label for="tarifaBase">Tarifa base</label>
+                        <div class="money"><span class="l">S/</span><input type="number" id="tarifaBase" step="0.5"></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="tarifaMin">Tarifa mínima</label>
+                        <div class="money"><span class="l">S/</span><input type="number" id="tarifaMin" step="1"></div>
                     </div>
                 </div>
-                <div class="input-group">
-                    <label>Costo por Kilómetro</label>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="costoKm" style="padding-left: 32px;" step="0.5">
+                <div class="form-row">
+                    <div class="input-group">
+                        <label for="costoKm">Costo por kilómetro</label>
+                        <div class="money"><span class="l">S/</span><input type="number" id="costoKm" step="0.5"></div>
                     </div>
-                </div>
-                <div class="input-group">
-                    <label>Costo por Minuto</label>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="costoMin" style="padding-left: 32px;" step="0.1">
-                    </div>
-                </div>
-                <div class="input-group">
-                    <label>Tarifa Mínima</label>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="tarifaMin" style="padding-left: 32px;" step="1">
+                    <div class="input-group">
+                        <label for="costoMin">Costo por minuto</label>
+                        <div class="money"><span class="l">S/</span><input type="number" id="costoMin" step="0.1"></div>
                     </div>
                 </div>
                 <div class="input-group" style="margin-bottom: 0;">
-                    <label>Recargo Nocturno (22:00 - 05:00)</label>
-                    <div style="position: relative;">
-                        <input type="number" id="recargoNoc">
-                        <span style="position: absolute; right: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">%</span>
-                    </div>
+                    <label for="recargoNoc">Recargo nocturno (22:00 – 05:00)</label>
+                    <div class="money"><input type="number" id="recargoNoc" class="pr"><span class="r">%</span></div>
                 </div>
             </div>
 
             <div class="card">
-                <h3 style="font-size: 16px; margin-bottom: 24px;">Comisión de Plataforma</h3>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-size: 14px; color: var(--text-secondary);">Retención sobre el viaje</span>
-                    <span style="font-size: 14px; font-weight: 700;" id="comisionTexto">—</span>
+                <div class="card-title">
+                    <div class="stat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></div>
+                    <div><h3>Comisión de plataforma</h3><small>Retención sobre cada traslado</small></div>
                 </div>
-                <div style="width: 100%; height: 8px; background: var(--bg-main); border-radius: 4px; overflow: hidden;">
-                    <div id="comisionBarra" style="width: 0%; height: 100%; background: var(--accent-gold);"></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; align-items: baseline;">
+                    <span style="color: var(--text-secondary);">Porcentaje retenido</span>
+                    <span class="display" style="font-size: 34px;" id="comisionTexto">—</span>
                 </div>
+                <div class="meter"><div id="comisionBarra" style="width: 0%;"></div></div>
             </div>
         </div>
 
-        <!-- Columna Derecha -->
-        <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div class="config-col">
             <div class="card">
-                <h3 style="font-size: 16px; margin-bottom: 24px;">Zonas de Servicio Activas</h3>
-                
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Cusco Centro (Histórico)</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Tarifa estándar regulada</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="zonaCusco">
-                        <span class="slider"></span>
-                    </label>
+                <div class="card-title">
+                    <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.7-7-11a7 7 0 0 1 14 0c0 5.3-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+                    <div><h3>Zonas de servicio</h3><small>Dónde pueden operar los conductores</small></div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Valle Sagrado (Urubamba/Ollanta)</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Soporta recargo de larga distancia</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="zonaValle">
-                        <span class="slider"></span>
-                    </label>
+                <div class="setting-row">
+                    <div><b>Cusco Centro (Histórico)</b><small>Tarifa estándar regulada</small></div>
+                    <label class="switch"><input type="checkbox" id="zonaCusco"><span class="slider"></span></label>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Aeropuerto Velasco Astete</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Tarifa base de salida aeroportuaria</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="zonaAero">
-                        <span class="slider"></span>
-                    </label>
+                <div class="setting-row">
+                    <div><b>Valle Sagrado (Urubamba / Ollantaytambo)</b><small>Soporta recargo de larga distancia</small></div>
+                    <label class="switch"><input type="checkbox" id="zonaValle"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><b>Aeropuerto Velasco Astete</b><small>Tarifa base de salida aeroportuaria</small></div>
+                    <label class="switch"><input type="checkbox" id="zonaAero"><span class="slider"></span></label>
                 </div>
             </div>
 
             <div class="card">
-                <h3 style="font-size: 16px; margin-bottom: 24px;">Notificaciones y Alertas API</h3>
-                
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Alertas de correo electrónico</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Para cancelaciones críticas o anomalías</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="alertCorreo">
-                        <span class="slider"></span>
-                    </label>
+                <div class="card-title">
+                    <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
+                    <div><h3>Notificaciones y alertas</h3><small>Canales de aviso del sistema</small></div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Alertas SMS automáticas</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Aviso directo al celular del conductor</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="alertSms">
-                        <span class="slider"></span>
-                    </label>
+                <div class="setting-row">
+                    <div><b>Alertas por correo electrónico</b><small>Cancelaciones críticas o anomalías</small></div>
+                    <label class="switch"><input type="checkbox" id="alertCorreo"><span class="slider"></span></label>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Notificaciones Push</div>
-                        <div style="font-size: 12px; color: var(--text-secondary);">Actualización inmediata en app móvil HotelGo</div>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="alertPush">
-                        <span class="slider"></span>
-                    </label>
+                <div class="setting-row">
+                    <div><b>Alertas SMS automáticas</b><small>Aviso directo al celular del conductor</small></div>
+                    <label class="switch"><input type="checkbox" id="alertSms"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><b>Notificaciones push</b><small>Actualización inmediata en la app HotelGo</small></div>
+                    <label class="switch"><input type="checkbox" id="alertPush"><span class="slider"></span></label>
                 </div>
             </div>
         </div>
     </div>
 
-    <div style="margin-top: 32px; display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-size: 13px; color: var(--text-secondary);"><span id="config-estado">Los cambios se aplican al guardar.</span></span>
-        <button class="btn" style="padding: 12px 32px;" id="btn-guardar-config" onclick="app.guardarConfiguracion()">Guardar Cambios</button>
+    <div class="save-bar">
+        <span id="config-estado">Los cambios se aplican al guardar.</span>
+        <button class="btn" id="btn-guardar-config" onclick="app.guardarConfiguracion()">Guardar cambios</button>
     </div>
 </div>
 </body>

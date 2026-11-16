@@ -1,286 +1,41 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HotelGo - Autoregistro de Conductor</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/index.css}">
-    <style>
-        .registro-page {
-            background-color: var(--bg-main);
-            min-height: 100vh;
-            padding: 36px 24px 80px 24px;
-        }
+<head th:replace="~{fragments/head :: head('HotelGo Taxi · Registro de conductor')}"></head>
+<body>
+<div class="reg">
 
-        .registro-header {
-            width: 100%;
-            max-width: 1060px;
-            margin: 0 auto 24px auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .registro-card {
-            background: #FFFFFF;
-            width: 100%;
-            max-width: 1060px;
-            margin: 0 auto;
-            border-radius: 20px;
-            padding: 38px 46px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-            border: 1px solid var(--border-color);
-        }
-
-        .section-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 30px 0 18px 0;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #F0EEE9;
-        }
-
-        .section-header:first-of-type {
-            margin-top: 6px;
-        }
-
-        .section-number {
-            width: 30px;
-            height: 30px;
-            background: var(--accent-gold);
-            color: #FFFFFF;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            font-weight: 700;
-            flex-shrink: 0;
-        }
-
-        .section-title {
-            font-size: 17px;
-            font-weight: 700;
-            color: var(--accent-dark);
-        }
-
-        /* Responsive Form Grids */
-        .form-row-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-            margin-bottom: 16px;
-        }
-
-        .form-row-3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 18px;
-            margin-bottom: 16px;
-        }
-
-        .form-row-vehiculo {
-            display: grid;
-            grid-template-columns: 1fr 1.2fr;
-            gap: 20px;
-            align-items: stretch;
-            margin-bottom: 16px;
-        }
-
-        .vehiculo-info-card {
-            background: #FAF9F6;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px 18px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .vehiculo-info-icon {
-            width: 42px;
-            height: 42px;
-            background: rgba(212, 163, 91, 0.15);
-            color: var(--accent-gold);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        /* Fotos Upload Grid */
-        .fotos-upload-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 22px;
-            margin-bottom: 8px;
-        }
-
-        .foto-upload-container {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .foto-upload-box {
-            border: 2px dashed #D9D4CB;
-            border-radius: 14px;
-            padding: 24px 18px;
-            text-align: center;
-            background: #FAF9F6;
-            transition: all 0.2s ease;
-            cursor: pointer;
-            min-height: 190px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-
-        .foto-upload-box:hover {
-            border-color: var(--accent-gold);
-            background: #FFFDF9;
-        }
-
-        .foto-preview-wrapper {
-            display: none;
-            text-align: center;
-            background: #FAF9F6;
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 16px;
-        }
-
-        .foto-preview-img {
-            width: 100%;
-            height: 175px;
-            object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            display: block;
-            margin-bottom: 12px;
-        }
-
-        .foto-actions {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .btn-sm-action {
-            padding: 6px 14px;
-            font-size: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.2s ease;
-        }
-
-        .info-callout {
-            background: #FFF9EE;
-            border-left: 4px solid var(--accent-gold);
-            padding: 16px 20px;
-            border-radius: 8px;
-            margin-bottom: 24px;
-            font-size: 14px;
-            color: #634714;
-            line-height: 1.5;
-        }
-
-        .exito-box {
-            display: none;
-            text-align: center;
-            padding: 40px 20px;
-        }
-
-        .exito-icon {
-            width: 70px;
-            height: 70px;
-            background: #E6F4EA;
-            color: #137333;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 20px auto;
-        }
-
-        @media (max-width: 900px) {
-            .registro-card {
-                padding: 30px 22px;
-            }
-            .form-row-3 {
-                grid-template-columns: 1fr 1fr;
-            }
-            .form-row-3 > :last-child {
-                grid-column: span 2;
-            }
-            .form-row-vehiculo {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 680px) {
-            .form-row-2,
-            .form-row-3,
-            .form-row-vehiculo,
-            .fotos-upload-grid {
-                grid-template-columns: 1fr;
-                gap: 14px;
-            }
-            .form-row-3 > :last-child {
-                grid-column: span 1;
-            }
-            .registro-card {
-                padding: 22px 16px;
-                border-radius: 16px;
-            }
-            .registro-header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-        }
-    </style>
-</head>
-<body class="registro-page">
-
-    <div class="registro-header">
-        <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
-            <div class="logo">
-                <div class="logo-icon"></div>
-                <div class="logo-text">
-                    <h1>HotelGo</h1>
-                    <span>TAXI SERVICE</span>
-                </div>
-            </div>
-        </a>
+    <!-- Riel visual con progreso -->
+    <aside class="reg-rail">
+        <div class="photo" th:style="'background-image:url(' + @{/img/hoteles/kuntur_wasi.jpg} + ')'"></div>
+        <a th:href="@{/landing}"><span th:replace="~{fragments/brand :: brand('on-dark')}"></span></a>
         <div>
-            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px;">← Volver al Inicio</a>
+            <h2>Únete a la <em>red de conductores</em> de HotelGo</h2>
+            <p>Completa tu expediente en tres pasos. Revisaremos tus documentos y te avisaremos por correo cuando tu cuenta esté habilitada.</p>
+            <ol class="rail-steps" id="rail-steps">
+                <li class="on" data-step="1"><b>1</b>Datos personales</li>
+                <li data-step="2"><b>2</b>Tu vehículo</li>
+                <li data-step="3"><b>3</b>Documentación fotográfica</li>
+            </ol>
         </div>
+        <small style="color:#8F8672;">© 2026 HotelGo · Sistema de gestión de taxistas</small>
+    </aside>
+
+    <main class="reg-main">
+    <div class="reg-top">
+        <span class="hint" style="font-weight:700;">Registro de conductor</span>
+        <a th:href="@{/landing}" class="btn btn-outline btn-sm">← Volver al inicio</a>
     </div>
 
     <div class="registro-card">
         <!-- Formulario de Autoregistro -->
         <div id="contenedor-formulario">
-            <h2 style="font-size: 26px; font-weight: 800; color: var(--accent-dark); margin-bottom: 6px;">
-                Autoregistro de Conductor
-            </h2>
-            <p style="color: var(--text-secondary); font-size: 15px; margin-bottom: 24px;">
-                Completa tus datos personales, información del vehículo y adjunta los documentos fotográficos requeridos.
-            </p>
+            <h1 class="reg-title">Autoregistro de <em>conductor</em></h1>
+            <p class="reg-sub">Completa tus datos personales, información del vehículo y adjunta los documentos fotográficos requeridos.</p>
 
             <form id="form-autoregistro" onsubmit="enviarAutoregistro(event)">
                 
-                <!-- Sección 1: Datos Personales -->
+                <div class="reg-section" data-step="1">
+<!-- Sección 1: Datos Personales -->
                 <div class="section-header">
                     <div class="section-number">1</div>
                     <div class="section-title">Datos Personales del Conductor</div>
@@ -343,8 +98,10 @@
                         <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Asegúrate de que ambas contraseñas coincidan</span>
                     </div>
                 </div>
+                </div>
 
-                <!-- Sección 2: Información del Vehículo -->
+                <div class="reg-section" data-step="2">
+<!-- Sección 2: Información del Vehículo -->
                 <div class="section-header">
                     <div class="section-number">2</div>
                     <div class="section-title">Información del Vehículo</div>
@@ -366,8 +123,10 @@
                         </div>
                     </div>
                 </div>
+                </div>
 
-                <!-- Sección 3: Documentación Fotográfica -->
+                <div class="reg-section" data-step="3">
+<!-- Sección 3: Documentación Fotográfica -->
                 <div class="section-header">
                     <div class="section-number">3</div>
                     <div class="section-title">Documentación Fotográfica</div>
@@ -418,6 +177,7 @@
                         </div>
                     </div>
                 </div>
+                </div>
 
                 <!-- Mensajes -->
                 <div id="reg-error" class="form-error" style="display: none; margin-top: 20px;"></div>
@@ -461,6 +221,9 @@
             </div>
         </div>
     </div>
+
+    </main>
+</div>
 
     <!-- Modal de confirmación: Espera de aprobación del Superadministrador -->
     <div id="modal-espera-superadmin" class="modal-overlay">
@@ -789,6 +552,28 @@
                 submitBtn.textContent = 'Completar y Enviar Solicitud →';
             }
         }
+    </script>
+    <script th:src="@{/rb/hotelgo-rb.js(v=3.0)}"></script>
+    <script th:src="@{/js/ui.js(v=3.0)}"></script>
+    <script>
+        // Resalta en el riel el paso visible mientras se hace scroll
+        (function () {
+            var secs = document.querySelectorAll('.reg-section');
+            var lis = document.querySelectorAll('#rail-steps li');
+            if (!('IntersectionObserver' in window)) return;
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    var n = +en.target.dataset.step;
+                    lis.forEach(function (li) {
+                        var s = +li.dataset.step;
+                        li.classList.toggle('on', s === n);
+                        li.classList.toggle('done', s < n);
+                    });
+                });
+            }, { rootMargin: '-30% 0px -55% 0px' });
+            secs.forEach(function (s) { io.observe(s); });
+        })();
     </script>
 </body>
 </html>

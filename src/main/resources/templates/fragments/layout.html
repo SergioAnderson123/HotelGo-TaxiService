@@ -1,24 +1,13 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="main(title, view_title, active_menu, content)">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${title}">HotelGo - Taxi Console</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/index.css(v=2.8)}">
-</head>
+<head th:replace="~{fragments/head :: head(${title})}"></head>
 <body>
 
     <div class="app-container">
         <div th:replace="~{fragments/sidebar :: sidebar(${active_menu})}"></div>
 
-        <!-- Main Content -->
         <main class="main-content">
             <div th:replace="~{fragments/topbar :: topbar(${view_title})}"></div>
-            <!-- Dynamic View Container -->
             <div id="view-container" class="view-container">
                 <th:block th:replace="${content}"></th:block>
             </div>
@@ -30,6 +19,8 @@
     <script th:inline="javascript">
         window.FIREBASE_CONFIG = /*[[${firebaseConfig}]]*/ {};
     </script>
-    <script th:src="@{/js/app.js(v=2.9)}"></script>
+    <script th:src="@{/rb/hotelgo-rb.js(v=3.0)}"></script>
+    <script th:src="@{/js/app.js(v=3.0)}"></script>
+    <script th:src="@{/js/ui.js(v=3.0)}"></script>
 </body>
 </html>

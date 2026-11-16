@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Mi Perfil', view_title='Mi Perfil', active_menu='', content=~{::#perfil-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Mi perfil', view_title='Mi perfil', active_menu='', content=~{::#perfil-content})}">
 <head>
 </head>
 <body>
 <div id="perfil-content">
-    <div class="card" style="max-width: 600px; margin: 0 auto;" th:if="${adminActual != null}">
+    <div class="card" style="max-width: 680px; margin: 0 auto; padding: 34px;" th:if="${adminActual != null}">
         <div class="profile-header">
-            <span class="avatar-initials" style="width: 72px; height: 72px; font-size: 26px;"
+            <span class="avatar-initials"
                   th:text="${#strings.substring(adminActual.nombres, 0, 1) + #strings.substring(adminActual.apellidos, 0, 1)}">SA</span>
             <div class="profile-info">
                 <h2 th:text="${adminActual.nombres + ' ' + adminActual.apellidos}">Nombre</h2>
@@ -14,25 +14,22 @@
             </div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="input-group">
+            <label>Nombre completo</label>
+            <input type="text" th:value="${adminActual.nombres + ' ' + adminActual.apellidos}" readonly>
+        </div>
+        <div class="input-group">
+            <label>Correo electrónico</label>
+            <input type="text" th:value="${adminActual.correo}" readonly>
+        </div>
+        <div class="form-row">
             <div class="input-group">
-                <label style="flex: 0 0 150px;">Nombre Completo</label>
-                <input type="text" th:value="${adminActual.nombres + ' ' + adminActual.apellidos}" style="flex: 1;" readonly>
+                <label>Teléfono</label>
+                <input type="text" th:value="${adminActual.telefono}" readonly>
             </div>
-
             <div class="input-group">
-                <label style="flex: 0 0 150px;">Correo Electrónico</label>
-                <input type="text" th:value="${adminActual.correo}" style="flex: 1;" readonly>
-            </div>
-
-            <div class="input-group">
-                <label style="flex: 0 0 150px;">Teléfono</label>
-                <input type="text" th:value="${adminActual.telefono}" style="flex: 1;" readonly>
-            </div>
-
-            <div class="input-group">
-                <label style="flex: 0 0 150px;">Miembro desde</label>
-                <input type="text" th:value="${#temporals.format(adminActual.fechaCreacion, 'dd/MM/yyyy')}" style="flex: 1;" readonly>
+                <label>Miembro desde</label>
+                <input type="text" th:value="${#temporals.format(adminActual.fechaCreacion, 'dd/MM/yyyy')}" readonly>
             </div>
         </div>
     </div>

@@ -1,335 +1,21 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HotelGo - Mi Perfil de Conductor</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/index.css}">
-    <style>
-        .perfil-taxista-page {
-            background-color: var(--bg-main);
-            min-height: 100vh;
-            padding: 24px 40px 60px 40px;
-        }
-
-        @media (max-width: 768px) {
-            .perfil-taxista-page {
-                padding: 16px 16px 40px 16px;
-            }
-        }
-
-        /* Barra de navegación superior */
-        .perfil-header {
-            max-width: 1440px;
-            margin: 0 auto 28px auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #FFFFFF;
-            padding: 16px 28px;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 16px rgba(0,0,0,0.03);
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        .header-user-status {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background: #34A853;
-            border-radius: 50%;
-            box-shadow: 0 0 0 3px rgba(52, 168, 83, 0.2);
-            display: inline-block;
-        }
-
-        /* Contenedor principal a pantalla ancha */
-        .perfil-container {
-            max-width: 1440px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 380px 1fr;
-            gap: 28px;
-            align-items: start;
-        }
-
-        @media (max-width: 1080px) {
-            .perfil-container {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        /* Tarjetas */
-        .card-perfil {
-            background: #FFFFFF;
-            border-radius: 20px;
-            padding: 32px;
-            box-shadow: 0 6px 24px rgba(0,0,0,0.04);
-            border: 1px solid var(--border-color);
-        }
-
-        /* Columna izquierda: Resumen e Identidad */
-        .sidebar-perfil {
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .driver-hero {
-            text-align: center;
-            padding-bottom: 24px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .avatar-wrap {
-            position: relative;
-            width: 110px;
-            height: 110px;
-            margin: 0 auto 16px auto;
-        }
-
-        .driver-photo {
-            width: 110px;
-            height: 110px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 4px solid #FAF7F2;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.1);
-            background: #F0ECE1;
-        }
-
-        .driver-initials {
-            width: 110px;
-            height: 110px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #1F1C18 0%, #3A352F 100%);
-            color: #D4A35B;
-            font-size: 36px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 4px solid #FAF7F2;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.1);
-            margin: 0 auto;
-        }
-
-        .driver-name {
-            font-size: 22px;
-            font-weight: 800;
-            color: var(--accent-dark);
-            margin-bottom: 4px;
-        }
-
-        .driver-role {
-            font-size: 13px;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-
-        .rating-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #FFF8E7;
-            color: #B8862B;
-            padding: 5px 14px;
-            border-radius: 999px;
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 10px;
-            border: 1px solid #F5D38A;
-        }
-
-        /* Banner de Estado */
-        .estado-banner {
-            padding: 16px 20px;
-            border-radius: 14px;
-            margin-top: 20px;
-            text-align: left;
-            transition: all 0.3s ease;
-        }
-
-        .estado-banner.PENDIENTE {
-            background: #FFF9ED;
-            border: 1px solid #F5C77A;
-            color: #8C5E13;
-        }
-
-        .estado-banner.HABILITADO {
-            background: #EDF9F0;
-            border: 1px solid #82D19B;
-            color: #12632C;
-        }
-
-        .estado-banner.DESHABILITADO {
-            background: #FDF0F0;
-            border: 1px solid #F89C9C;
-            color: #9E1C1C;
-        }
-
-        .meta-list {
-            margin-top: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .meta-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #F0ECE1;
-        }
-
-        .meta-row:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .meta-label {
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-
-        .meta-val {
-            font-weight: 700;
-            color: var(--accent-dark);
-            text-align: right;
-        }
-
-        .placa-badge {
-            display: inline-block;
-            background: #FFF;
-            border: 2px solid #1F1C18;
-            color: #1F1C18;
-            font-family: monospace;
-            font-weight: 800;
-            font-size: 14px;
-            padding: 3px 10px;
-            border-radius: 6px;
-            letter-spacing: 1px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
-        }
-
-        /* Tarjeta de Vehículo */
-        .car-card {
-            background: #FAF9F6;
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 16px;
-            text-align: center;
-            margin-top: 8px;
-        }
-
-        .car-img {
-            width: 100%;
-            height: 190px;
-            object-fit: cover;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            background: #EAE6DF;
-            display: block;
-            margin-top: 10px;
-        }
-
-        .car-placeholder {
-            width: 100%;
-            height: 160px;
-            border-radius: 10px;
-            border: 1px dashed var(--border-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-secondary);
-            font-size: 13px;
-            gap: 8px;
-            background: #FFFFFF;
-            margin-top: 10px;
-        }
-
-        /* Secciones del formulario */
-        .form-section-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--accent-dark);
-            margin: 28px 0 16px 0;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #F0ECE1;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .form-section-title:first-of-type {
-            margin-top: 4px;
-        }
-
-        .form-section-title svg {
-            color: var(--accent-gold);
-        }
-
-        .form-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-
-        .form-grid-3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 18px;
-        }
-
-        @media (max-width: 640px) {
-            .form-grid-2, .form-grid-3 {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body class="perfil-taxista-page">
+<head th:replace="~{fragments/head :: head('HotelGo Taxi · Mi perfil de conductor')}"></head>
+<body class="driver-page">
 
     <!-- Encabezado Superior -->
     <header class="perfil-header">
-        <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
-            <div class="logo">
-                <div class="logo-icon"></div>
-                <div class="logo-text">
-                    <h1>HotelGo</h1>
-                    <span>TAXI SERVICE</span>
-                </div>
-            </div>
-        </a>
+        <a th:href="@{/landing}"><span th:replace="~{fragments/brand :: brand('')}"></span></a>
 
         <div class="header-user-status">
             <span class="pulse-dot"></span>
-            <span style="font-size: 13px; font-weight: 600; color: var(--accent-dark);">
-                Sesión Activa: <b id="top-driver-name" th:text="${taxista != null ? taxista.nombres + ' ' + taxista.apellidos : 'Conductor'}">Conductor</b>
-            </span>
+            <span>Sesión activa: <b id="top-driver-name" th:text="${taxista != null ? taxista.nombres + ' ' + taxista.apellidos : 'Conductor'}">Conductor</b></span>
         </div>
 
         <div style="display: flex; gap: 10px; align-items: center;">
-            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px;">
-                Ir al Inicio
-            </a>
-            <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
-                <button type="submit" class="btn btn-outline" style="font-size: 13px; padding: 8px 16px; border-color: #F89C9C; color: #9E1C1C; background: transparent; cursor: pointer;">
-                    Cerrar Sesión
-                </button>
+            <a th:href="@{/landing}" class="btn btn-outline btn-sm">Ir al inicio</a>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" class="btn-logout">Cerrar sesión</button>
             </form>
         </div>
     </header>
@@ -344,7 +30,7 @@
                 <!-- Foto y datos clave del conductor -->
                 <div class="driver-hero">
                     <div class="avatar-wrap">
-                        <img id="side-foto-conductor" class="driver-photo" src="" alt="Foto Conductor" style="display: none;">
+                        <img id="side-foto-conductor" class="driver-photo" src="" alt="Foto Conductor" style="display: none;" onerror="this.style.display='none';var i=document.getElementById('side-iniciales');if(i)i.style.display='flex';">
                         <div id="side-iniciales" class="driver-initials">TX</div>
                     </div>
                     <h2 class="driver-name" id="side-nombre-completo">—</h2>
@@ -396,7 +82,7 @@
                 <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 10px 0;">Automóvil asignado para prestar servicios de traslado hotel-aeropuerto.</p>
                 
                 <div class="car-card">
-                    <img id="side-foto-auto" class="car-img" src="" alt="Fotografía del Vehículo" style="display: none;">
+                    <img id="side-foto-auto" class="car-img" src="" alt="Fotografía del Vehículo" style="display: none;" onerror="this.style.display='none';var c=document.getElementById('side-car-placeholder');if(c)c.style.display='flex';">
                     <div id="side-car-placeholder" class="car-placeholder">
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="8" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                         <span>Sin foto del auto registrada</span>
@@ -739,5 +425,7 @@
         // Carga inicial automática al abrir la página
         document.addEventListener('DOMContentLoaded', cargarMiPerfil);
     </script>
+    <script th:src="@{/rb/hotelgo-rb.js(v=3.0)}"></script>
+    <script th:src="@{/js/ui.js(v=3.0)}"></script>
 </body>
 </html>
