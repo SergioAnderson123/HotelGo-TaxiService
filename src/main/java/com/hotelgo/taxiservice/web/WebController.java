@@ -17,6 +17,13 @@ public class WebController {
         return "landing";
     }
 
+    /** Cierra la sesión del superadmin. */
+    @GetMapping("/logout")
+    public String logout(jakarta.servlet.http.HttpSession session) {
+        session.invalidate();
+        return "redirect:/landing";
+    }
+
     /** Formulario de inicio de sesión para el Superadmin. */
     @GetMapping("/login-admin")
     public String loginAdmin() {

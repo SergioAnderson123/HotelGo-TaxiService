@@ -4,41 +4,36 @@
 </head>
 <body>
 <div id="perfil-content">
-    <div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card" style="max-width: 600px; margin: 0 auto;" th:if="${adminActual != null}">
         <div class="profile-header">
-            <img src="https://i.pravatar.cc/150?img=47" alt="Andrea Morales">
+            <span class="avatar-initials" style="width: 72px; height: 72px; font-size: 26px;"
+                  th:text="${#strings.substring(adminActual.nombres, 0, 1) + #strings.substring(adminActual.apellidos, 0, 1)}">SA</span>
             <div class="profile-info">
-                <h2>Andrea Morales</h2>
-                <p>Super Admin Taxis</p>
+                <h2 th:text="${adminActual.nombres + ' ' + adminActual.apellidos}">Nombre</h2>
+                <p>Superadministrador</p>
             </div>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 20px;">
             <div class="input-group">
                 <label style="flex: 0 0 150px;">Nombre Completo</label>
-                <input type="text" value="Andrea Morales" style="flex: 1;" readonly>
+                <input type="text" th:value="${adminActual.nombres + ' ' + adminActual.apellidos}" style="flex: 1;" readonly>
             </div>
-            
+
             <div class="input-group">
                 <label style="flex: 0 0 150px;">Correo Electrónico</label>
-                <input type="text" value="andrea.morales@hotelgo.com" style="flex: 1;" readonly>
+                <input type="text" th:value="${adminActual.correo}" style="flex: 1;" readonly>
             </div>
 
             <div class="input-group">
                 <label style="flex: 0 0 150px;">Teléfono</label>
-                <input type="text" value="+51 987 654 321" style="flex: 1;">
+                <input type="text" th:value="${adminActual.telefono}" style="flex: 1;" readonly>
             </div>
 
             <div class="input-group">
-                <label style="flex: 0 0 150px;">Contraseña</label>
-                <input type="password" value="********" style="flex: 1;">
-                <button class="btn btn-outline" style="padding: 10px;">Cambiar</button>
+                <label style="flex: 0 0 150px;">Miembro desde</label>
+                <input type="text" th:value="${#temporals.format(adminActual.fechaCreacion, 'dd/MM/yyyy')}" style="flex: 1;" readonly>
             </div>
-        </div>
-
-        <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px;">
-            <button class="btn btn-outline">Cancelar</button>
-            <button class="btn">Guardar Cambios</button>
         </div>
     </div>
 </div>

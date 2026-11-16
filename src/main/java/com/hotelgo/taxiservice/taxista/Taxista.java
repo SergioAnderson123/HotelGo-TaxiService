@@ -50,12 +50,14 @@ public class Taxista {
     @NotBlank
     private String domicilio;
 
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String fotoUrl;
 
     @NotBlank
     @Column(unique = true)
     private String placaAuto;
 
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String fotoAutoUrl;
 
     @NotNull

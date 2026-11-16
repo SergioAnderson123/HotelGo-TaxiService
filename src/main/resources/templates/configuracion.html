@@ -15,34 +15,34 @@
                     <label>Tarifa Base</label>
                     <div style="position: relative;">
                         <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="tarifaBase" style="padding-left: 32px;" value="5.00" step="0.5">
+                        <input type="number" id="tarifaBase" style="padding-left: 32px;" step="0.5">
                     </div>
                 </div>
                 <div class="input-group">
                     <label>Costo por Kilómetro</label>
                     <div style="position: relative;">
                         <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="costoKm" style="padding-left: 32px;" value="2.50" step="0.5">
+                        <input type="number" id="costoKm" style="padding-left: 32px;" step="0.5">
                     </div>
                 </div>
                 <div class="input-group">
                     <label>Costo por Minuto</label>
                     <div style="position: relative;">
                         <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="costoMin" style="padding-left: 32px;" value="0.80" step="0.1">
+                        <input type="number" id="costoMin" style="padding-left: 32px;" step="0.1">
                     </div>
                 </div>
                 <div class="input-group">
                     <label>Tarifa Mínima</label>
                     <div style="position: relative;">
                         <span style="position: absolute; left: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">S/</span>
-                        <input type="number" id="tarifaMin" style="padding-left: 32px;" value="10.00" step="1">
+                        <input type="number" id="tarifaMin" style="padding-left: 32px;" step="1">
                     </div>
                 </div>
                 <div class="input-group" style="margin-bottom: 0;">
                     <label>Recargo Nocturno (22:00 - 05:00)</label>
                     <div style="position: relative;">
-                        <input type="number" id="recargoNoc" value="30">
+                        <input type="number" id="recargoNoc">
                         <span style="position: absolute; right: 12px; top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 500;">%</span>
                     </div>
                 </div>
@@ -52,10 +52,10 @@
                 <h3 style="font-size: 16px; margin-bottom: 24px;">Comisión de Plataforma</h3>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
                     <span style="font-size: 14px; color: var(--text-secondary);">Retención sobre el viaje</span>
-                    <span style="font-size: 14px; font-weight: 700;">15%</span>
+                    <span style="font-size: 14px; font-weight: 700;" id="comisionTexto">—</span>
                 </div>
                 <div style="width: 100%; height: 8px; background: var(--bg-main); border-radius: 4px; overflow: hidden;">
-                    <div style="width: 15%; height: 100%; background: var(--accent-gold);"></div>
+                    <div id="comisionBarra" style="width: 0%; height: 100%; background: var(--accent-gold);"></div>
                 </div>
             </div>
         </div>
@@ -71,7 +71,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Tarifa estándar regulada</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="zonaCusco" checked>
+                        <input type="checkbox" id="zonaCusco">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -81,7 +81,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Soporta recargo de larga distancia</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="zonaValle" checked>
+                        <input type="checkbox" id="zonaValle">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -91,7 +91,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Tarifa base de salida aeroportuaria</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="zonaAero" checked>
+                        <input type="checkbox" id="zonaAero">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -106,7 +106,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Para cancelaciones críticas o anomalías</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="alertCorreo" checked>
+                        <input type="checkbox" id="alertCorreo">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -116,7 +116,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Aviso directo al celular del conductor</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="alertSms" checked>
+                        <input type="checkbox" id="alertSms">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -126,7 +126,7 @@
                         <div style="font-size: 12px; color: var(--text-secondary);">Actualización inmediata en app móvil HotelGo</div>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="alertPush" checked>
+                        <input type="checkbox" id="alertPush">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -135,8 +135,8 @@
     </div>
 
     <div style="margin-top: 32px; display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-size: 13px; color: var(--text-secondary);">Los cambios se implementarán en producción inmediatamente.</span>
-        <button class="btn" style="padding: 12px 32px;" onclick="alert('Configuración guardada.')">Guardar Cambios</button>
+        <span style="font-size: 13px; color: var(--text-secondary);"><span id="config-estado">Los cambios se aplican al guardar.</span></span>
+        <button class="btn" style="padding: 12px 32px;" id="btn-guardar-config" onclick="app.guardarConfiguracion()">Guardar Cambios</button>
     </div>
 </div>
 </body>

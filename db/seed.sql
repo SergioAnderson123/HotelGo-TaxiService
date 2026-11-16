@@ -47,3 +47,14 @@ VALUES
      'Aeropuerto Internacional Alejandro Velasco Astete (CUZ)', -13.5357, -71.9388, 1, 'FINALIZADO', 'TX-SEEDC003',
      -13.5355, -71.9391, NOW() - INTERVAL 1 DAY,
      NOW() - INTERVAL 1 DAY - INTERVAL 40 MINUTE, NOW() - INTERVAL 1 DAY - INTERVAL 35 MINUTE, NOW() - INTERVAL 1 DAY);
+
+
+-- Usuarios: no se insertan aqui porque password_hash debe ser un hash BCrypt real.
+-- El superadmin inicial lo crea la aplicacion al arrancar (AdminInitializer):
+--   correo: superadmin@hotelgo.com  |  clave: Admin123! (configurable con ADMIN_EMAIL / ADMIN_PASSWORD)
+
+-- Hoteles aliados (los mismos que aparecen en los servicios de ejemplo).
+INSERT INTO hoteles (nombre, direccion, telefono, estrellas, encargado, correo, estado)
+VALUES
+    ('Kuntur Wasi Boutique', 'Calle Palacio 123, Cusco', '084 223344', 4, 'Roberto Salas', 'reservas@kunturwasi.com', 'ACTIVO'),
+    ('Tierra Viva Cusco',    'Calle Saphy 456, Cusco',   '084 556677', 4, NULL, NULL, 'ACTIVO');

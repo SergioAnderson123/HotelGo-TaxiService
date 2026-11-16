@@ -332,13 +332,13 @@
             const submitBtn = document.getElementById('btn-enviar-registro');
             errorEl.style.display = 'none';
 
-            // Obtener foto de usuario (archivo o url o avatar por defecto)
+            // Obtener foto de usuario (archivo o url, opcional)
             const fotoUsuarioUrlInput = document.getElementById('url-foto-usuario').value.trim();
-            const fotoUsuario = fotoUsuarioBase64 || fotoUsuarioUrlInput || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+            const fotoUsuario = fotoUsuarioBase64 || fotoUsuarioUrlInput || null;
 
-            // Obtener foto del auto (archivo o url o foto por defecto)
+            // Obtener foto del auto (archivo o url, opcional)
             const fotoAutoUrlInput = document.getElementById('url-foto-auto').value.trim();
-            const fotoAuto = fotoAutoBase64 || fotoAutoUrlInput || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80';
+            const fotoAuto = fotoAutoBase64 || fotoAutoUrlInput || null;
 
             const payload = {
                 nombres: document.getElementById('reg-nombres').value.trim(),

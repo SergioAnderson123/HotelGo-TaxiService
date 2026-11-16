@@ -14,9 +14,69 @@ const app = {
     },
 
     async loadDashboardData() {
-        const dashboardHTML = document.getElementById('dashboard-content');
-        if (dashboardHTML) {
-            // Dashboard inicializado
+        if (!document.getElementById('dashboard-content')) return;
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        const e = t => this.escapeHtml(t);
+        try {
+            const [rT, rV] = await Promise.all([fetch('/api/taxistas'), fetch('/api/viajes')]);
+            if (!rT.ok || !rV.ok) throw new Error('HTTP');
+            const taxistas = await rT.json();
+            const viajes = await rV.json();
+
+            const habilitados = taxistas.filter(t => t.estado === 'HABILITADO').length;
+            const pendientes = taxistas.filter(t => t.estado === 'PENDIENTE').length;
+            setText('dash-conductores', `${habilitados} / ${taxistas.length}`);
+            setText('dash-conductores-desc', pendientes > 0
+                ? `${pendientes} pendiente${pendientes === 1 ? '' : 's'} de aprobación` : 'Sin solicitudes pendientes');
+
+            const hoy = new Date().toDateString();
+            const deHoy = viajes.filter(v => new Date(v.fechaSolicitud).toDateString() === hoy);
+            setText('dash-viajes-hoy', deHoy.length);
+            setText('dash-viajes-hoy-desc', `${deHoy.filter(v => v.estado === 'FINALIZADO').length} finalizados hoy`);
+            setText('dash-solicitados', viajes.filter(v => v.estado === 'SOLICITADO').length);
+            const enCurso = viajes.filter(v => this.EN_CURSO.includes(v.estado));
+            setText('dash-en-curso', enCurso.length);
+
+            const nombreConductor = v => v.conductor
+                ? `${e(v.conductor.nombres)} ${e(v.conductor.apellidos)}` : '<span class="muted">Sin asignar</span>';
+            const etiqueta = v => this.ESTADOS_VIAJE[v.estado] || { texto: v.estado, clase: '' };
+
+            const enCursoBody = document.getElementById('en-curso-tbody');
+            if (enCursoBody) {
+                enCursoBody.innerHTML = enCurso.length === 0
+                    ? '<tr><td colspan="4" class="empty-row">No hay servicios en curso.</td></tr>'
+                    : enCurso.map(v => `
+                        <tr>
+                            <td><b>${nombreConductor(v)}</b></td>
+                            <td>${e(v.pasajero)}</td>
+                            <td><span class="badge ${etiqueta(v).clase}">${etiqueta(v).texto}</span></td>
+                            <td>${v.ubicacion
+                                ? `<a class="action-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${v.ubicacion.latitud},${v.ubicacion.longitud}">Ver en mapa</a>`
+                                : '<span class="muted">—</span>'}</td>
+                        </tr>`).join('');
+            }
+
+            const recientesBody = document.getElementById('recent-viajes-tbody');
+            if (recientesBody) {
+                const recientes = viajes.slice(0, 6);
+                recientesBody.innerHTML = recientes.length === 0
+                    ? '<tr><td colspan="3" class="empty-row">Aún no hay servicios solicitados.</td></tr>'
+                    : recientes.map(v => `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600;">${nombreConductor(v)}</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">${e(v.pasajero)}</div>
+                            </td>
+                            <td>${e(v.hotelNombre)} → ${e(v.aeropuerto)}</td>
+                            <td><span class="badge ${etiqueta(v).clase}">${etiqueta(v).texto}</span></td>
+                        </tr>`).join('');
+            }
+        } catch (err) {
+            console.error(err);
+            ['en-curso-tbody', 'recent-viajes-tbody'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '<tr><td colspan="4" class="empty-row">No se pudieron cargar los datos.</td></tr>';
+            });
         }
     },
 
@@ -154,18 +214,21 @@ const app = {
         const footerEl = document.getElementById('evaluacion-footer');
         const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
 
-        const fotoUser = d.fotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
-        const fotoAuto = d.fotoAutoUrl || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80';
+        const fotoBox = (url, alt, ancho) => url
+            ? `<img src="${this.escapeHtml(url)}" alt="${alt}" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">`
+            : `<div style="height: 160px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px dashed var(--border-color); color: var(--text-secondary); font-size: 13px;">Sin foto</div>`;
+        const fotoUser = d.fotoUrl;
+        const fotoAuto = d.fotoAutoUrl;
 
         bodyEl.innerHTML = `
             <div style="display: flex; gap: 20px; margin-bottom: 24px;">
                 <div style="flex: 1; text-align: center; background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px;">
                     <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px;">Fotografía del Conductor</div>
-                    <img src="${this.escapeHtml(fotoUser)}" alt="Foto Conductor" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">
+                    ${fotoBox(fotoUser, 'Foto Conductor')}
                 </div>
                 <div style="flex: 1; text-align: center; background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px;">
                     <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px;">Fotografía del Vehículo</div>
-                    <img src="${this.escapeHtml(fotoAuto)}" alt="Foto Auto" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">
+                    ${fotoBox(fotoAuto, 'Foto Auto')}
                 </div>
             </div>
 
@@ -180,7 +243,7 @@ const app = {
                 </div>
                 <div>
                     <span style="color: var(--text-secondary); font-size: 12px;">Documento de Identidad:</span>
-                    <div style="font-weight: 600;">${d.tipoDocumento || 'DNI'}: ${this.escapeHtml(d.numeroDocumento || '—')}</div>
+                    <div style="font-weight: 600;">${d.tipoDocumento || '—'}: ${this.escapeHtml(d.numeroDocumento || '—')}</div>
                 </div>
                 <div>
                     <span style="color: var(--text-secondary); font-size: 12px;">Fecha de Nacimiento:</span>
@@ -521,89 +584,202 @@ const app = {
         if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.viajes.length} servicios`;
     },
 
+    config: null,
+
     async loadConfiguracionData() {
         try {
             const response = await fetch('/api/configuracion');
             if (!response.ok) return;
             const data = await response.json();
-            
+            this.config = data;
+
             document.getElementById('tarifaBase').value = data.tarifaBase;
             document.getElementById('costoKm').value = data.costoPorKilometro;
             document.getElementById('costoMin').value = data.costoPorMinuto;
             document.getElementById('tarifaMin').value = data.tarifaMinima;
             document.getElementById('recargoNoc').value = data.recargoNocturnoPorcentaje;
-            
+
+            document.getElementById('comisionTexto').textContent = data.comisionPlataformaPorcentaje + '%';
+            document.getElementById('comisionBarra').style.width = data.comisionPlataformaPorcentaje + '%';
+
             document.getElementById('zonaCusco').checked = data.zonaCuscoCentro;
             document.getElementById('zonaValle').checked = data.zonaValleSagrado;
             document.getElementById('zonaAero').checked = data.zonaAeropuerto;
-            
+
             document.getElementById('alertCorreo').checked = data.alertasCorreo;
             document.getElementById('alertSms').checked = data.alertasSms;
             document.getElementById('alertPush').checked = data.notificacionesPush;
-            
         } catch (e) {
             console.error(e);
         }
     },
 
+    async guardarConfiguracion() {
+        if (!this.config) return;
+        const estadoEl = document.getElementById('config-estado');
+        const btn = document.getElementById('btn-guardar-config');
+        const payload = {
+            ...this.config,
+            tarifaBase: document.getElementById('tarifaBase').value,
+            costoPorKilometro: document.getElementById('costoKm').value,
+            costoPorMinuto: document.getElementById('costoMin').value,
+            tarifaMinima: document.getElementById('tarifaMin').value,
+            recargoNocturnoPorcentaje: parseInt(document.getElementById('recargoNoc').value, 10),
+            zonaCuscoCentro: document.getElementById('zonaCusco').checked,
+            zonaValleSagrado: document.getElementById('zonaValle').checked,
+            zonaAeropuerto: document.getElementById('zonaAero').checked,
+            alertasCorreo: document.getElementById('alertCorreo').checked,
+            alertasSms: document.getElementById('alertSms').checked,
+            notificacionesPush: document.getElementById('alertPush').checked
+        };
+        btn.disabled = true;
+        try {
+            const response = await fetch('/api/configuracion', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.config = await response.json();
+            estadoEl.textContent = 'Configuración guardada.';
+        } catch (e) {
+            console.error(e);
+            estadoEl.textContent = 'No se pudo guardar la configuración.';
+        } finally {
+            btn.disabled = false;
+        }
+    },
+
     // ═══════════════ Hoteles ═══════════════
+    hoteles: [],
+    filtroHotel: 'TODOS',
+
+    ETIQUETAS_HOTEL: {
+        ACTIVO: { texto: 'Activo', clase: 'active' },
+        EN_REVISION: { texto: 'En Revisión', clase: 'inactive' },
+        SUSPENDIDO: { texto: 'Suspendido', clase: 'suspended' }
+    },
+
     async loadHotelesData() {
         const tbody = document.getElementById('hoteles-tbody');
         if (!tbody) return;
-
-        const mockHoteles = [
-            { nombre: 'Casa Andina Premium', direccion: 'Plazoleta Limacpampa Chico', contacto: '084 223344', estrellas: 5, estado: 'Activo', viajes: 145 },
-            { nombre: 'Hotel Los Apus', direccion: 'Calle Carmen Alto', contacto: '084 556677', estrellas: 4, estado: 'Activo', viajes: 89 },
-            { nombre: 'Palacio del Inka', direccion: 'Santo Domingo 259', contacto: '084 889900', estrellas: 5, estado: 'En Revisión', viajes: 0 }
-        ];
-
-        let html = '';
-        mockHoteles.forEach(h => {
-            let estadoClass = h.estado === 'Activo' ? 'active' : 'inactive';
-            html += `
-                <tr>
-                    <td><b>${h.nombre}</b></td>
-                    <td>${h.direccion}</td>
-                    <td>${h.contacto}</td>
-                    <td>${'★'.repeat(h.estrellas)}</td>
-                    <td><span class="badge ${estadoClass}">${h.estado}</span></td>
-                    <td>${h.viajes} viajes</td>
-                    <td>
-                        <a href="#" class="action-link">Editar</a>
-                        <a href="#" class="action-link danger">Suspender</a>
-                    </td>
-                </tr>
-            `;
-        });
-        tbody.innerHTML = html;
-        document.getElementById('hoteles-count').textContent = `Mostrando ${mockHoteles.length} hoteles aliados`;
+        try {
+            const response = await fetch('/api/hoteles');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.hoteles = await response.json();
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No se pudo cargar la lista de hoteles.</td></tr>';
+            return;
+        }
+        this.renderHotelesTable();
     },
 
-    submitHotel(event) {
+    setFiltroHotel(pill) {
+        document.querySelectorAll('#filtro-hotel .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroHotel = pill.dataset.estado;
+        this.renderHotelesTable();
+    },
+
+    renderHotelesTable() {
+        const tbody = document.getElementById('hoteles-tbody');
+        if (!tbody) return;
+        const e = t => this.escapeHtml(t);
+        const busqueda = (document.getElementById('buscar-hotel')?.value || '').trim().toLowerCase();
+        const visibles = this.hoteles.filter(h =>
+            (this.filtroHotel === 'TODOS' || h.estado === this.filtroHotel)
+            && (!busqueda || `${h.nombre} ${h.direccion}`.toLowerCase().includes(busqueda)));
+
+        tbody.innerHTML = visibles.length === 0
+            ? `<tr><td colspan="7" class="empty-row">${this.hoteles.length === 0
+                ? 'Aún no hay hoteles registrados.' : 'Ningún hotel coincide con el filtro.'}</td></tr>`
+            : visibles.map(h => {
+                const et = this.ETIQUETAS_HOTEL[h.estado] || { texto: h.estado, clase: '' };
+                const accion = h.estado === 'SUSPENDIDO'
+                    ? `<a href="#" class="action-link success" onclick="app.cambiarEstadoHotel(event, ${h.id}, 'ACTIVO')">Activar</a>`
+                    : `<a href="#" class="action-link danger" onclick="app.cambiarEstadoHotel(event, ${h.id}, 'SUSPENDIDO')">Suspender</a>`;
+                return `
+                    <tr>
+                        <td><b>${e(h.nombre)}</b></td>
+                        <td>${e(h.direccion)}</td>
+                        <td>${e(h.telefono)}${h.encargado ? `<br><small>${e(h.encargado)}</small>` : ''}</td>
+                        <td>${'★'.repeat(h.estrellas)}</td>
+                        <td><span class="badge ${et.clase}">${et.texto}</span></td>
+                        <td>${h.viajes} servicio${h.viajes === 1 ? '' : 's'}</td>
+                        <td>${accion}</td>
+                    </tr>`;
+            }).join('');
+
+        const countEl = document.getElementById('hoteles-count');
+        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.hoteles.length} hoteles aliados`;
+    },
+
+    async cambiarEstadoHotel(event, id, estado) {
+        if (event) event.preventDefault();
+        try {
+            const response = await fetch(`/api/hoteles/${id}/estado`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ estado })
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const actualizado = await response.json();
+            this.hoteles = this.hoteles.map(h => h.id === id ? actualizado : h);
+            this.renderHotelesTable();
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    async submitHotel(event) {
         event.preventDefault();
-        
+
         const errorEl = document.getElementById('form-hotel-error');
         const successEl = document.getElementById('form-hotel-success');
         const submitBtn = document.getElementById('btn-submit-hotel');
-        
+
         errorEl.style.display = 'none';
         successEl.style.display = 'none';
-        
+
+        const payload = {
+            nombre: document.getElementById('inp-hotel-nombre').value.trim(),
+            estrellas: parseInt(document.getElementById('inp-hotel-estrellas').value, 10),
+            direccion: document.getElementById('inp-hotel-direccion').value.trim(),
+            telefono: document.getElementById('inp-hotel-telefono').value.trim(),
+            encargado: document.getElementById('inp-hotel-encargado').value.trim(),
+            correo: document.getElementById('inp-hotel-correo').value.trim()
+        };
+
         submitBtn.disabled = true;
         submitBtn.textContent = 'Registrando...';
 
-        setTimeout(() => {
+        try {
+            const response = await fetch('/api/hoteles', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let msg = 'No se pudo registrar el hotel.';
+                try { msg = (await response.json()).message || msg; } catch (e) { }
+                throw new Error(msg);
+            }
             successEl.textContent = '✓ Hotel registrado exitosamente.';
             successEl.style.display = 'block';
             document.getElementById('form-hotel').reset();
-            
+            await this.loadHotelesData();
             setTimeout(() => {
                 document.getElementById('modal-hotel').classList.remove('show');
                 successEl.style.display = 'none';
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Registrar Hotel';
-            }, 1500);
-        }, 800);
+            }, 1200);
+        } catch (e) {
+            errorEl.textContent = e.message;
+            errorEl.style.display = 'block';
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Registrar Hotel';
+        }
     }
 };
 

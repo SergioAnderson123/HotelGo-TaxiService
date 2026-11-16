@@ -26,6 +26,8 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
 
     boolean existsByCodigoQr(String codigoQr);
 
+    long countByHotelNombre(String hotelNombre);
+
     /** Ids de taxistas ocupados en un servicio (para excluirlos de "disponibles"). */
     @Query("select distinct v.conductor.id from Viaje v where v.estado in :estados")
     List<Long> findConductoresConEstado(@Param("estados") Collection<EstadoViaje> estados);

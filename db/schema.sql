@@ -27,9 +27,9 @@ CREATE TABLE IF NOT EXISTS taxistas (
     correo_electronico VARCHAR(150) NOT NULL UNIQUE,
     telefono          VARCHAR(20)   NOT NULL,
     domicilio         VARCHAR(255)  NOT NULL,
-    foto_url          VARCHAR(500),
+    foto_url          MEDIUMTEXT,               -- URL o imagen en base64 (data URL) subida desde el registro web
     placa_auto        VARCHAR(15)   NOT NULL UNIQUE,
-    foto_auto_url     VARCHAR(500),
+    foto_auto_url     MEDIUMTEXT,               -- URL o imagen en base64 (data URL) del vehículo
     estado            VARCHAR(20)   NOT NULL DEFAULT 'PENDIENTE', -- PENDIENTE | HABILITADO | DESHABILITADO
     fecha_registro    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -98,3 +98,55 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
 
 CREATE INDEX idx_servicios_estado ON servicios_taxi(estado);
 CREATE INDEX idx_servicios_taxista ON servicios_taxi(taxista_id);
+
+-- ---------------------------------------------------------------------
+-- Tabla: usuarios
+-- Cuentas de acceso al sistema. Dos tipos (rol): SUPERADMIN | TAXISTA.
+-- Un usuario TAXISTA queda vinculado a su ficha en taxistas (taxista_id);
+-- un SUPERADMIN no tiene taxista asociado (taxista_id NULL).
+-- password_hash debe guardarse hasheado (p. ej. BCrypt), nunca en texto plano.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuarios (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombres         VARCHAR(150) NOT NULL,
+    apellidos       VARCHAR(150) NOT NULL,
+    correo          VARCHAR(150) NOT NULL UNIQUE,
+    telefono        VARCHAR(20),
+    password_hash   VARCHAR(255) NOT NULL,
+    rol             VARCHAR(20)  NOT NULL,          -- SUPERADMIN | TAXISTA
+    taxista_id      BIGINT       NULL UNIQUE,
+    activo          TINYINT(1)   NOT NULL DEFAULT 1,
+    fecha_creacion  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_usuario_taxista
+        FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_usuario_rol
+        CHECK (rol IN ('SUPERADMIN', 'TAXISTA')),
+
+    CONSTRAINT chk_usuario_rol_taxista
+        CHECK ((rol = 'TAXISTA' AND taxista_id IS NOT NULL)
+            OR (rol = 'SUPERADMIN' AND taxista_id IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE INDEX idx_usuarios_rol ON usuarios(rol);
+
+-- ---------------------------------------------------------------------
+-- Tabla: hoteles
+-- Hoteles aliados que solicitan el servicio de taxi. Estados:
+-- ACTIVO | EN_REVISION | SUSPENDIDO.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS hoteles (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombre          VARCHAR(150) NOT NULL UNIQUE,
+    direccion       VARCHAR(255) NOT NULL,
+    telefono        VARCHAR(20)  NOT NULL,
+    estrellas       INT          NOT NULL,
+    encargado       VARCHAR(150),
+    correo          VARCHAR(150),
+    estado          VARCHAR(20)  NOT NULL DEFAULT 'EN_REVISION',
+    fecha_registro  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_hotel_estrellas CHECK (estrellas BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

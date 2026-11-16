@@ -6,11 +6,12 @@
 <div id="hoteles-content">
     <div class="card">
         <div class="filters-bar">
-            <input type="text" class="search-input" placeholder="Buscar por nombre o dirección...">
-            <div class="filter-pills">
-                <div class="pill active">Todos</div>
-                <div class="pill">Activos</div>
-                <div class="pill">En Revisión</div>
+            <input type="text" class="search-input" id="buscar-hotel" placeholder="Buscar por nombre o dirección..." oninput="app.renderHotelesTable()">
+            <div class="filter-pills" id="filtro-hotel">
+                <div class="pill active" data-estado="TODOS" onclick="app.setFiltroHotel(this)">Todos</div>
+                <div class="pill" data-estado="ACTIVO" onclick="app.setFiltroHotel(this)">Activos</div>
+                <div class="pill" data-estado="EN_REVISION" onclick="app.setFiltroHotel(this)">En Revisión</div>
+                <div class="pill" data-estado="SUSPENDIDO" onclick="app.setFiltroHotel(this)">Suspendidos</div>
             </div>
             <button class="btn" id="btn-agregar-hotel" onclick="document.getElementById('modal-hotel').classList.add('show')">+ Agregar Hotel</button>
         </div>
@@ -34,9 +35,6 @@
         
         <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary);">
             <span id="hoteles-count">Cargando hoteles...</span>
-            <div style="display: flex; gap: 4px;">
-                <div style="width: 24px; height: 24px; background: var(--accent-dark); color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center;">1</div>
-            </div>
         </div>
     </div>
 

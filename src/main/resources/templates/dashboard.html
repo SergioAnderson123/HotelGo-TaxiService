@@ -6,40 +6,49 @@
 <div id="dashboard-content">
     <div class="dashboard-grid">
         <div class="card stat-card">
-            <h3>Conductores Activos</h3>
-            <div class="stat-value">23 / 31</div>
-            <div class="stat-desc">En servicio actualmente</div>
+            <h3>Conductores Habilitados</h3>
+            <div class="stat-value" id="dash-conductores">—</div>
+            <div class="stat-desc" id="dash-conductores-desc">Cargando...</div>
         </div>
         <div class="card stat-card">
-            <h3>Viajes Hoy</h3>
-            <div class="stat-value">47</div>
-            <div class="stat-desc neutral">+12% que ayer a esta hora</div>
+            <h3>Servicios Hoy</h3>
+            <div class="stat-value" id="dash-viajes-hoy">—</div>
+            <div class="stat-desc neutral" id="dash-viajes-hoy-desc">Cargando...</div>
         </div>
         <div class="card stat-card">
-            <h3>Ingresos Hoy</h3>
-            <div class="stat-value">S/ 2,840</div>
-            <div class="stat-desc">S/ 60.42 de tarifa promedio</div>
+            <h3>Esperando Taxista</h3>
+            <div class="stat-value" id="dash-solicitados">—</div>
+            <div class="stat-desc neutral">Servicios sin asignar</div>
         </div>
         <div class="card stat-card">
-            <h3>Tiempo Promedio</h3>
-            <div class="stat-value">22 min</div>
-            <div class="stat-desc neutral">Llegada y traslado promedio</div>
+            <h3>Servicios en Curso</h3>
+            <div class="stat-value" id="dash-en-curso">—</div>
+            <div class="stat-desc neutral">Asignados, en camino o en traslado</div>
         </div>
     </div>
 
     <div class="dashboard-bottom-grid">
-        <div class="card">
-            <h3 style="margin-bottom: 16px; font-size: 16px;">Monitoreo en Vivo — Cusco</h3>
-            <div class="map-container">
-                <!-- Mock Map Markers -->
-                <div class="map-marker" style="top: 40%; left: 30%;">Carlos Q.</div>
-                <div class="map-marker" style="top: 60%; left: 60%;">Miguel T.</div>
-                <div class="map-marker" style="top: 70%; left: 40%;">José M.</div>
+        <div class="card" style="overflow-y: auto; max-height: 470px;">
+            <div class="table-header">
+                <h3 style="font-size: 16px;">Servicios en Curso</h3>
             </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Conductor</th>
+                        <th>Pasajero</th>
+                        <th>Estado</th>
+                        <th>Ubicación</th>
+                    </tr>
+                </thead>
+                <tbody id="en-curso-tbody">
+                    <tr><td colspan="4" class="empty-row">Cargando...</td></tr>
+                </tbody>
+            </table>
         </div>
         <div class="card" style="overflow-y: auto; max-height: 470px;">
             <div class="table-header">
-                <h3 style="font-size: 16px;">Viajes Recientes</h3>
+                <h3 style="font-size: 16px;">Servicios Recientes</h3>
             </div>
             <table>
                 <thead>
@@ -47,47 +56,10 @@
                         <th>Conductor / Pasajero</th>
                         <th>Ruta</th>
                         <th>Estado</th>
-                        <th>Tarifa</th>
                     </tr>
                 </thead>
                 <tbody id="recent-viajes-tbody">
-                    <!-- Mock static content matching design -->
-                    <tr>
-                        <td>
-                            <div style="font-weight: 600;">Carlos Quispe</div>
-                            <div style="font-size: 11px; color: var(--text-secondary);">Rodrigo Huamán</div>
-                        </td>
-                        <td>Aeropuerto → Kuntur Wasi</td>
-                        <td><span class="badge completado">Completado</span></td>
-                        <td><b>S/ 30</b></td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div style="font-weight: 600;">Miguel Torres</div>
-                            <div style="font-size: 11px; color: var(--text-secondary);">Ana Castillo</div>
-                        </td>
-                        <td>Plaza Armas → Casa Andina</td>
-                        <td><span class="badge en-curso">En curso</span></td>
-                        <td><b>S/ 18</b></td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div style="font-weight: 600;">José Mamani</div>
-                            <div style="font-size: 11px; color: var(--text-secondary);">Luis Paredes</div>
-                        </td>
-                        <td>Terminal → Palacio del Inka</td>
-                        <td><span class="badge completado">Completado</span></td>
-                        <td><b>S/ 25</b></td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div style="font-weight: 600;">Pedro Vargas</div>
-                            <div style="font-size: 11px; color: var(--text-secondary);">María Gutiérrez</div>
-                        </td>
-                        <td>San Blas → Hotel Los Apus</td>
-                        <td><span class="badge pendiente">Pendiente</span></td>
-                        <td><b>S/ 15</b></td>
-                    </tr>
+                    <tr><td colspan="3" class="empty-row">Cargando...</td></tr>
                 </tbody>
             </table>
         </div>

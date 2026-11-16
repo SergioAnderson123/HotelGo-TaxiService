@@ -267,6 +267,11 @@
     </div>
 
     <script>
+        function setFoto(id, url) {
+            const img = document.getElementById(id);
+            if (url) { img.src = url; img.style.display = ''; }
+            else { img.removeAttribute('src'); img.style.display = 'none'; }
+        }
         let currentTaxista = null;
 
         function actualizarPreviewEnVivo(imgId, val) {
@@ -331,8 +336,8 @@
                 desc.textContent = 'Tu cuenta no tiene permisos para prestar servicios. Comunícate con la administración.';
             }
 
-            document.getElementById('img-taxista').src = t.fotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
-            document.getElementById('img-vehiculo').src = t.fotoAutoUrl || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80';
+            setFoto('img-taxista', t.fotoUrl);
+            setFoto('img-vehiculo', t.fotoAutoUrl);
 
             document.getElementById('edit-id').value = t.id;
             document.getElementById('edit-nombres').value = t.nombres;
