@@ -55,16 +55,27 @@ Acepta opcionalmente `?firebaseUid=<uid>` para vincular el UID de Firebase si el
 
 ## POST `/auth/firebase`
 
-Endpoint opcional para la app móvil: tras iniciar sesión en Firebase Authentication, envía el `firebaseUid` (y/o `correo`) y recibe en una sola llamada si está `habilitado`, su `estado`, su objeto `perfil` completo y un token JWT Bearer para las demás llamadas a la API.
+Para la app móvil tras iniciar sesión en Firebase Authentication. La identidad **sale del ID token de Firebase**, que el servidor verifica (firma de Google, emisor `https://securetoken.google.com/hotelgo-89e15`, audience y vigencia). El `firebaseUid` y el `correo` del body **ya no se aceptan como prueba de identidad**.
 
-**Request body**
+**Headers**: `Authorization: Bearer <ID token de Firebase>` (en Android: `FirebaseUser.getIdToken(false)`). Sin body.
 
-```json
-{
-  "firebaseUid": "f8K9mP2xQ7vL3nR5tY1wZ4cB6jH8",
-  "correo": "carlos.quispe@gmail.com"
-}
-```
+Devuelve en una sola llamada si el taxista está `habilitado`, su `estado`, su `perfil` y un token JWT propio.
+
+**Errores**: `401` si falta el ID token o es inválido/vencido; `404` si no hay un taxista registrado con esa cuenta (el correo solo cuenta si Firebase lo marcó como verificado).
+
+---
+
+## Autenticación de la app con el ID token de Firebase (todas las rutas `/api/**`)
+
+La app puede enviar el **ID token de Firebase** directamente en `Authorization: Bearer <idToken>` en cualquier llamada. El servidor decide el rol:
+
+| Rol | Cuándo |
+|---|---|
+| `TAXISTA` | El UID de Firebase está vinculado a un taxista, o su correo **verificado** coincide con un taxista registrado en la web (se vincula el UID). |
+| `SUPERADMIN` | Correo verificado de un superadmin de la web. |
+| `CLIENTE` | Cualquier otra cuenta de Firebase (huésped). |
+
+Un correo sin verificar nunca otorga privilegios. Si el token es inválido, la respuesta es `401`.
 
 ---
 

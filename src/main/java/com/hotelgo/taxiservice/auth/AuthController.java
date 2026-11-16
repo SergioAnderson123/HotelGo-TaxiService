@@ -5,6 +5,7 @@ import com.hotelgo.taxiservice.taxista.Taxista;
 import com.hotelgo.taxiservice.taxista.TaxistaRepository;
 import com.hotelgo.taxiservice.taxista.TaxistaService;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class AuthController {
     private final TaxistaService taxistaService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final FirebaseTokenService firebaseTokenService;
 
     /**
      * Acepta tanto "correo" como "correoElectronico" para máxima compatibilidad con la app móvil.
@@ -49,20 +51,24 @@ public class AuthController {
 
     /**
      * Endpoint para la App Móvil tras autenticar al taxista en Firebase Authentication.
-     * Recibe el {@code firebaseUid} (y/o {@code correo}), verifica si el taxista existe y si ya fue
-     * aprobado ({@code HABILITADO}) por el Superadmin, y devuelve su estado, perfil y token JWT Bearer.
+     * La identidad sale del ID token de Firebase enviado en {@code Authorization: Bearer <idToken>}, que se
+     * verifica en el servidor; el {@code firebaseUid} y el {@code correo} del body ya NO se aceptan como prueba
+     * de identidad. Devuelve el estado de aprobación ({@code HABILITADO}), el perfil y un token JWT Bearer.
      */
     @PostMapping("/firebase")
-    public ResponseEntity<?> loginFirebase(@RequestBody LoginRequest req, HttpSession session) {
-        String uid = req != null && req.firebaseUid() != null && !req.firebaseUid().isBlank()
-                ? req.firebaseUid().trim()
-                : null;
-        String email = req != null ? req.correoEfectivo() : null;
-
-        if (uid == null && email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("message", "Debes enviar firebaseUid o correo."));
+    public ResponseEntity<?> loginFirebase(@RequestBody(required = false) LoginRequest req,
+                                           HttpSession session, HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        String idToken = authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)
+                ? authHeader.substring(7).trim() : null;
+        Optional<FirebaseTokenService.FirebaseIdentity> identidad = firebaseTokenService.verificar(idToken);
+        if (identidad.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Envía un ID token de Firebase válido en Authorization: Bearer <idToken>."));
         }
+        String uid = identidad.get().uid();
+        // El correo solo vale como identificador si Firebase lo marcó como verificado
+        String email = identidad.get().emailVerified() ? identidad.get().email() : null;
 
         Taxista taxista = null;
         if (uid != null) {

@@ -27,9 +27,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String ATTR_JWT_CLAIMS = "jwtClaims";
 
     private final JwtService jwtService;
+    private final FirebaseTokenService firebaseTokenService;
+    private final FirebaseAuthService firebaseAuthService;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService,
+                                   FirebaseTokenService firebaseTokenService,
+                                   FirebaseAuthService firebaseAuthService) {
         this.jwtService = jwtService;
+        this.firebaseTokenService = firebaseTokenService;
+        this.firebaseAuthService = firebaseAuthService;
     }
 
     @Override
@@ -41,7 +47,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
             String token = authHeader.substring(7).trim();
+            // 1) Token propio (panel web / login por correo)  2) ID token de Firebase (app móvil)
             Optional<JwtService.JwtClaims> claimsOpt = jwtService.validarToken(token);
+            if (claimsOpt.isEmpty()) {
+                claimsOpt = firebaseTokenService.verificar(token).map(firebaseAuthService::resolver);
+            }
 
             if (claimsOpt.isEmpty()) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -66,7 +76,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
             request.setAttribute(ATTR_JWT_CLAIMS, claims);
-            request.setAttribute(AuthController.SESSION_USUARIO, claims.usuarioId());
+            if (claims.usuarioId() != null) {
+                request.setAttribute(AuthController.SESSION_USUARIO, claims.usuarioId());
+            }
             if (claims.taxistaId() != null) {
                 request.setAttribute(AuthController.SESSION_TAXISTA, claims.taxistaId());
             }

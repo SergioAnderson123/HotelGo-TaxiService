@@ -39,8 +39,14 @@ public class JwtService {
             Long taxistaId,
             String nombres,
             long iat,
-            long exp
-    ) {}
+            long exp,
+            /** UID de Firebase cuando el token proviene de Firebase Authentication; null en tokens propios. */
+            String firebaseUid
+    ) {
+        public JwtClaims(String correo, Long usuarioId, Rol rol, Long taxistaId, String nombres, long iat, long exp) {
+            this(correo, usuarioId, rol, taxistaId, nombres, iat, exp, null);
+        }
+    }
 
     private static final Logger LOG = LoggerFactory.getLogger(JwtService.class);
     private static final int MIN_SECRET_LENGTH = 32;

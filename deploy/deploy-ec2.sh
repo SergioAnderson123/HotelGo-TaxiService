@@ -12,7 +12,7 @@ set -euo pipefail
 EC2_HOST="${EC2_HOST:-35.173.39.26}"
 EC2_USER="${EC2_USER:-ec2-user}"
 KEY="${KEY:?Indica la llave: KEY=~/.ssh/iotpasswd.pem}"
-RDS_HOST="${RDS_HOST:-database-iot.cbao418q2eof.us-east-1.rds.amazonaws.com}"
+RDS_HOST="${RDS_HOST:-database-iot.cbao4i8q2eof.us-east-1.rds.amazonaws.com}"
 RDS_USER="${RDS_USER:-admin}"
 DB_NAME="${DB_NAME:-hotelgo_taxi}"
 JAR="${JAR:-target/taxi-service-0.0.1-SNAPSHOT.jar}"
@@ -50,7 +50,8 @@ REMOTE
 if $SSH 'test -f /etc/hotelgo.env'; then
   echo "==> /etc/hotelgo.env ya existe, se conserva"
 else
-  read -rsp "Contrasena del usuario '$RDS_USER' del RDS: " RDS_PASS; echo
+  # Si RDS_PASS viene en el entorno se usa; si no, se pide por teclado.
+  if [ -z "${RDS_PASS:-}" ]; then read -rsp "Contrasena del usuario '$RDS_USER' del RDS: " RDS_PASS; echo; fi
   # La contrasena viaja por stdin (no queda en el historial ni en la lista de procesos).
   ADMIN_PASS="$(openssl rand -base64 12 | tr -d '/+=')"
   {
@@ -64,7 +65,10 @@ else
     echo "SPRING_DATASOURCE_URL=jdbc:mysql://$RDS_HOST:3306/$DB_NAME?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
     echo "DB_USER=$RDS_USER"
     echo "DB_PASSWORD=$RDS_PASS"
-    echo "APP_URL=http://$EC2_HOST:8080"
+    echo "PUBLIC_URL=${PUBLIC_URL:-}"
+    echo "APP_URL=${PUBLIC_URL:-http://$EC2_HOST:8080}"
+    [ -n "${PUBLIC_URL:-}" ] && echo "SERVER_SERVLET_SESSION_COOKIE_SECURE=true"
+    echo "FIREBASE_PROJECT_ID=hotelgo-89e15"
     # Login/registro con Firebase: completar FIREBASE_API_KEY, FIREBASE_PROJECT_ID, etc.
     echo "# FIREBASE_API_KEY="
     echo "# FIREBASE_AUTH_DOMAIN="
@@ -75,5 +79,5 @@ else
 fi
 
 echo "==> Arrancando"
-$SSH 'sudo systemctl enable --now hotelgo-taxi && sleep 25 && sudo systemctl --no-pager --lines=15 status hotelgo-taxi'
+$SSH 'sudo systemctl enable hotelgo-taxi && sudo systemctl restart hotelgo-taxi && sleep 30 && sudo systemctl --no-pager --lines=15 status hotelgo-taxi'
 echo "==> Listo: http://$EC2_HOST:8080"

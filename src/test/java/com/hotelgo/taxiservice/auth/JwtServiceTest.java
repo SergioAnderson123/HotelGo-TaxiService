@@ -77,10 +77,40 @@ class JwtServiceTest {
         assertTrue(jwtService.validarToken(tokenExpirado).isEmpty());
     }
 
+    private static FirebaseTokenService firebaseApagado() {
+        return new FirebaseTokenService("", FirebaseTokenService.DEFAULT_JWK_URI);
+    }
+
+    @Test
+    void jwtAuthenticationFilter_DebeAutenticarConIdTokenDeFirebase() throws Exception {
+        JwtService jwtService = new JwtService("ClaveSecretaDePruebaHotelGo2026ConHS256", 3600);
+        FirebaseTokenService firebase = mock(FirebaseTokenService.class);
+        FirebaseAuthService firebaseAuth = mock(FirebaseAuthService.class);
+        FirebaseTokenService.FirebaseIdentity identidad =
+                new FirebaseTokenService.FirebaseIdentity("uid-9", "huesped@x.com", true, "Huesped", 1L, 9_999_999_999L);
+        when(firebase.verificar("id.token.firebase")).thenReturn(Optional.of(identidad));
+        when(firebaseAuth.resolver(identidad)).thenReturn(new JwtService.JwtClaims(
+                "huesped@x.com", null, Rol.CLIENTE, null, "Huesped", 1L, 9_999_999_999L, "uid-9"));
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, firebase, firebaseAuth);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/viajes");
+        request.addHeader("Authorization", "Bearer id.token.firebase");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        assertTrue(claims.isPresent());
+        assertEquals(Rol.CLIENTE, claims.get().rol());
+        assertEquals("uid-9", claims.get().firebaseUid());
+    }
+
     @Test
     void jwtAuthenticationFilter_DebeAutenticarConBearerValido() throws Exception {
         JwtService jwtService = new JwtService("ClaveSecretaDePruebaHotelGo2026ConHS256", 3600);
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, firebaseApagado(), mock(FirebaseAuthService.class));
 
         Usuario u = new Usuario();
         u.setId(2L);
@@ -107,7 +137,7 @@ class JwtServiceTest {
     @Test
     void jwtAuthenticationFilter_DebeResponder401ConBearerInvalido() throws Exception {
         JwtService jwtService = new JwtService("ClaveSecretaDePruebaHotelGo2026ConHS256", 3600);
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, firebaseApagado(), mock(FirebaseAuthService.class));
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/taxistas/me");
         request.addHeader("Authorization", "Bearer token.invalido.falso");
