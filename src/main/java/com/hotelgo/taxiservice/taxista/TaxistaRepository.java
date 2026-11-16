@@ -12,4 +12,6 @@ public interface TaxistaRepository extends JpaRepository<Taxista, Long> {
     Optional<Taxista> findByCorreoElectronico(String correoElectronico);
 
     Optional<Taxista> findByNumeroDocumento(String numeroDocumento);
+
+    Optional<Taxista> findByPlacaAuto(String placaAuto);
 }

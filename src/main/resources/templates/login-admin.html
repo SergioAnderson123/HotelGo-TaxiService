@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HotelGo - Iniciar Sesión Superadmin</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/index.css}">
+    <style>
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #F5F2EB 0%, #E8E2D5 100%);
+            padding: 24px;
+        }
+
+        .login-card {
+            background: #FFFFFF;
+            width: 100%;
+            max-width: 440px;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.08);
+            border: 1px solid var(--border-color);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-header .logo {
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .login-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--accent-dark);
+            margin-bottom: 8px;
+        }
+
+        .login-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .admin-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #EBF3FF;
+            color: #1A73E8;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body class="login-page">
+
+    <div class="login-card">
+        <div class="login-header">
+            <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
+                <div class="logo">
+                    <div class="logo-icon"></div>
+                    <div class="logo-text">
+                        <h1>HotelGo</h1>
+                        <span>TAXI SERVICE</span>
+                    </div>
+                </div>
+            </a>
+            <h2 class="login-title">Acceso Superadmin</h2>
+            <p class="login-subtitle">Ingresa tus credenciales para administrar el sistema de taxis</p>
+            <div class="admin-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Módulo de Aprobación y Gestión
+            </div>
+        </div>
+
+        <form class="login-form" id="form-login-admin" onsubmit="handleAdminLogin(event)">
+            <div class="form-group">
+                <label for="admin-email">Correo Electrónico Administrador</label>
+                <input type="email" id="admin-email" value="andrea.morales@hotelgo.com" required placeholder="admin@hotelgo.com">
+            </div>
+
+            <div class="form-group">
+                <label for="admin-password">Contraseña</label>
+                <input type="password" id="admin-password" value="admin123" required placeholder="••••••••">
+            </div>
+
+            <div id="login-error" class="form-error" style="display: none;"></div>
+
+            <button type="submit" class="btn" style="width: 100%; padding: 14px; font-size: 15px; margin-top: 8px;">
+                Ingresar al Dashboard →
+            </button>
+
+            <div style="text-align: center; margin-top: 16px;">
+                <a th:href="@{/landing}" style="font-size: 13px; color: var(--text-secondary); text-decoration: none;">
+                    ← Volver a la página principal
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('admin-email').value.trim();
+            const pass = document.getElementById('admin-password').value;
+            const errorEl = document.getElementById('login-error');
+
+            if (!email || !pass) {
+                errorEl.textContent = 'Por favor ingresa usuario y contraseña.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            // Simulación de autenticación exitosa
+            window.location.href = '/dashboard';
+        }
+    </script>
+</body>
+</html>

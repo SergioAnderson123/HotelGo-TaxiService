@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HotelGo - Autoregistro de Conductor</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/index.css}">
+    <style>
+        .registro-page {
+            background-color: var(--bg-main);
+            min-height: 100vh;
+            padding: 40px 20px 80px 20px;
+        }
+
+        .registro-header {
+            max-width: 800px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .registro-card {
+            background: #FFFFFF;
+            max-width: 840px;
+            margin: 0 auto;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 28px 0 16px 0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #F0EEE9;
+        }
+
+        .section-header:first-of-type {
+            margin-top: 0;
+        }
+
+        .section-number {
+            width: 28px;
+            height: 28px;
+            background: var(--accent-gold);
+            color: #FFFFFF;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .section-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--accent-dark);
+        }
+
+        .image-upload-box {
+            border: 2px dashed #D9D4CB;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            background: #FAF9F6;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .image-upload-box:hover {
+            border-color: var(--accent-gold);
+            background: #FFFDF9;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 180px;
+            border-radius: 8px;
+            margin-top: 12px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .info-callout {
+            background: #FFF9EE;
+            border-left: 4px solid var(--accent-gold);
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 28px;
+            font-size: 14px;
+            color: #634714;
+            line-height: 1.5;
+        }
+
+        .exito-box {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .exito-icon {
+            width: 70px;
+            height: 70px;
+            background: #E6F4EA;
+            color: #137333;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px auto;
+        }
+    </style>
+</head>
+<body class="registro-page">
+
+    <div class="registro-header">
+        <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <div class="logo-text">
+                    <h1>HotelGo</h1>
+                    <span>TAXI SERVICE</span>
+                </div>
+            </div>
+        </a>
+        <div>
+            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px;">← Volver al Inicio</a>
+            <a th:href="@{/perfil-taxista}" class="btn btn-outline" style="font-size: 13px; margin-left: 8px;">Ya tengo cuenta</a>
+        </div>
+    </div>
+
+    <div class="registro-card">
+        <!-- Formulario de Autoregistro -->
+        <div id="contenedor-formulario">
+            <h2 style="font-size: 26px; font-weight: 800; color: var(--accent-dark); margin-bottom: 8px;">
+                Autoregistro de Conductor
+            </h2>
+            <p style="color: var(--text-secondary); font-size: 15px; margin-bottom: 24px;">
+                Completa tus datos personales, información del vehículo y adjunta los documentos fotográficos requeridos.
+            </p>
+
+            <div class="info-callout">
+                <strong>Importante:</strong> Al enviar tu registro, tu cuenta quedará en estado <strong>PENDIENTE</strong>. El Superadministrador del sistema revisará tus datos e imágenes para <strong>habilitarte</strong> antes de que puedas conectarte en la app móvil.
+            </div>
+
+            <form id="form-autoregistro" onsubmit="enviarAutoregistro(event)">
+                
+                <!-- Sección 1: Datos Personales -->
+                <div class="section-header">
+                    <div class="section-number">1</div>
+                    <div class="section-title">Datos Personales del Conductor</div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-nombres">Nombres <span class="required">*</span></label>
+                        <input type="text" id="reg-nombres" required placeholder="Ej: Carlos Alberto">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-apellidos">Apellidos <span class="required">*</span></label>
+                        <input type="text" id="reg-apellidos" required placeholder="Ej: Quispe Torres">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-tipoDoc">Tipo de Documento de Identidad <span class="required">*</span></label>
+                        <select id="reg-tipoDoc" required>
+                            <option value="DNI">DNI (Documento Nacional de Identidad)</option>
+                            <option value="PASAPORTE">Pasaporte</option>
+                            <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-numDoc">Número de Documento <span class="required">*</span></label>
+                        <input type="text" id="reg-numDoc" required placeholder="Ej: 72345678">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-fechaNac">Fecha de Nacimiento <span class="required">*</span></label>
+                        <input type="date" id="reg-fechaNac" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-telefono">Teléfono / Celular <span class="required">*</span></label>
+                        <input type="tel" id="reg-telefono" required placeholder="Ej: +51 987 654 321">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-correo">Correo Electrónico <span class="required">*</span></label>
+                        <input type="email" id="reg-correo" required placeholder="carlos.quispe@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-domicilio">Domicilio / Dirección Actual <span class="required">*</span></label>
+                        <input type="text" id="reg-domicilio" required placeholder="Ej: Av. El Sol 450, Int. 3B, Cusco">
+                    </div>
+                </div>
+
+                <!-- Sección 2: Foto del Usuario / Conductor -->
+                <div class="section-header">
+                    <div class="section-number">2</div>
+                    <div class="section-title">Fotografía del Usuario (Perfil)</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Adjunta tu foto de rostro (o ingresa enlace URL)</label>
+                    <div class="image-upload-box" onclick="document.getElementById('file-foto-usuario').click()">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark);">Haz clic para seleccionar imagen de tu rostro</p>
+                        <p style="font-size: 12px; color: var(--text-secondary);">PNG, JPG o WEBP recomendados</p>
+                        <input type="file" id="file-foto-usuario" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'preview-foto-usuario', 'url-foto-usuario')">
+                        <img id="preview-foto-usuario" class="preview-img" alt="Vista previa de foto de perfil">
+                    </div>
+                    <input type="url" id="url-foto-usuario" placeholder="O pega aquí la URL de tu foto (opcional)" style="margin-top: 10px;" oninput="previewPorUrl('url-foto-usuario', 'preview-foto-usuario')">
+                </div>
+
+                <!-- Sección 3: Datos y Fotografía del Vehículo -->
+                <div class="section-header">
+                    <div class="section-number">3</div>
+                    <div class="section-title">Información y Fotografía del Vehículo</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-placa">Placa del Automóvil <span class="required">*</span></label>
+                    <input type="text" id="reg-placa" required placeholder="Ej: ABC-123" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px; max-width: 320px;">
+                </div>
+
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Fotografía del Vehículo (Frontal o lateral donde se aprecie el auto)</label>
+                    <div class="image-upload-box" onclick="document.getElementById('file-foto-auto').click()">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold); margin-bottom: 8px;"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                        <p style="font-size: 14px; font-weight: 600; color: var(--accent-dark);">Haz clic para seleccionar foto de tu automóvil</p>
+                        <p style="font-size: 12px; color: var(--text-secondary);">Captura clara del auto y placa</p>
+                        <input type="file" id="file-foto-auto" accept="image/*" style="display: none;" onchange="procesarImagen(this, 'preview-foto-auto', 'url-foto-auto')">
+                        <img id="preview-foto-auto" class="preview-img" alt="Vista previa de foto del auto">
+                    </div>
+                    <input type="url" id="url-foto-auto" placeholder="O pega aquí la URL de la foto de tu vehículo (opcional)" style="margin-top: 10px;" oninput="previewPorUrl('url-foto-auto', 'preview-foto-auto')">
+                </div>
+
+                <!-- Mensajes -->
+                <div id="reg-error" class="form-error" style="display: none; margin-top: 20px;"></div>
+
+                <div style="margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <a th:href="@{/landing}" class="btn btn-outline">Cancelar</a>
+                    <button type="submit" class="btn" id="btn-enviar-registro" style="padding: 14px 32px; font-size: 15px;">
+                        Completar y Enviar Solicitud →
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Pantalla de Éxito posterior al registro -->
+        <div id="pantalla-exito" class="exito-box">
+            <div class="exito-icon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <h2 style="font-size: 26px; font-weight: 800; color: var(--accent-dark); margin-bottom: 12px;">
+                ¡Solicitud de Registro Enviada con Éxito!
+            </h2>
+            <div style="display: inline-block; background: #FFF0E6; color: #FF8A00; padding: 6px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; margin-bottom: 20px;">
+                Estado: PENDIENTE DE APROBACIÓN
+            </div>
+            <p style="color: var(--text-secondary); max-width: 580px; margin: 0 auto 30px auto; line-height: 1.6; font-size: 15px;">
+                Gracias por registrarte en la red de taxis de HotelGo. Tu expediente ha sido recibido y el <strong>Superadministrador</strong> evaluará tus documentos y fotos. Una vez habilitado, podrás iniciar sesión en la aplicación móvil para recibir traslados.
+            </p>
+
+            <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; max-width: 480px; margin: 0 auto 30px auto; text-align: left;">
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">Documento registrado:</p>
+                <p style="font-size: 18px; font-weight: 700; color: var(--accent-dark);" id="resumen-documento">—</p>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px; margin-bottom: 4px;">Guarda este número para consultar tu estado o actualizar tus datos en cualquier momento.</p>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 16px;">
+                <a th:href="@{/landing}" class="btn btn-outline">Volver a la Página Principal</a>
+                <a th:href="@{/perfil-taxista}" class="btn">Consultar Mi Estado / Perfil →</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fotoUsuarioBase64 = '';
+        let fotoAutoBase64 = '';
+
+        function procesarImagen(input, previewId, urlInputId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById(previewId);
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    if (previewId === 'preview-foto-usuario') {
+                        fotoUsuarioBase64 = e.target.result;
+                    } else {
+                        fotoAutoBase64 = e.target.result;
+                    }
+                    document.getElementById(urlInputId).value = '';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function previewPorUrl(urlInputId, previewId) {
+            const url = document.getElementById(urlInputId).value.trim();
+            const preview = document.getElementById(previewId);
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+                if (previewId === 'preview-foto-usuario') fotoUsuarioBase64 = '';
+                if (previewId === 'preview-foto-auto') fotoAutoBase64 = '';
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+
+        async function enviarAutoregistro(event) {
+            event.preventDefault();
+            const errorEl = document.getElementById('reg-error');
+            const submitBtn = document.getElementById('btn-enviar-registro');
+            errorEl.style.display = 'none';
+
+            // Obtener foto de usuario (archivo o url o avatar por defecto)
+            const fotoUsuarioUrlInput = document.getElementById('url-foto-usuario').value.trim();
+            const fotoUsuario = fotoUsuarioBase64 || fotoUsuarioUrlInput || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+
+            // Obtener foto del auto (archivo o url o foto por defecto)
+            const fotoAutoUrlInput = document.getElementById('url-foto-auto').value.trim();
+            const fotoAuto = fotoAutoBase64 || fotoAutoUrlInput || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80';
+
+            const payload = {
+                nombres: document.getElementById('reg-nombres').value.trim(),
+                apellidos: document.getElementById('reg-apellidos').value.trim(),
+                tipoDocumento: document.getElementById('reg-tipoDoc').value,
+                numeroDocumento: document.getElementById('reg-numDoc').value.trim(),
+                fechaNacimiento: document.getElementById('reg-fechaNac').value,
+                correoElectronico: document.getElementById('reg-correo').value.trim(),
+                telefono: document.getElementById('reg-telefono').value.trim(),
+                domicilio: document.getElementById('reg-domicilio').value.trim(),
+                fotoUrl: fotoUsuario,
+                placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
+                fotoAutoUrl: fotoAuto
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Enviando solicitud...';
+
+            try {
+                const response = await fetch('/api/taxistas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    let msg = 'Ocurrió un error al registrar la cuenta.';
+                    try {
+                        const data = await response.json();
+                        if (data.message) msg = data.message;
+                        else if (data.errores) msg = Object.values(data.errores).join(', ');
+                        else if (data.errors) msg = Object.values(data.errors).join(', ');
+                    } catch (e) {}
+                    throw new Error(msg);
+                }
+
+                const taxista = await response.json();
+
+                // Mostrar pantalla de éxito
+                document.getElementById('resumen-documento').textContent = `${taxista.tipoDocumento}: ${taxista.numeroDocumento}`;
+                document.getElementById('contenedor-formulario').style.display = 'none';
+                document.getElementById('pantalla-exito').style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Completar y Enviar Solicitud →';
+            }
+        }
+    </script>
+</body>
+</html>

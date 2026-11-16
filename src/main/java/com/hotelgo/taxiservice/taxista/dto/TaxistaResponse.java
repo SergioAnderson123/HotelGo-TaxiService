@@ -2,12 +2,15 @@ package com.hotelgo.taxiservice.taxista.dto;
 
 import com.hotelgo.taxiservice.taxista.EstadoTaxista;
 import com.hotelgo.taxiservice.taxista.Taxista;
+import com.hotelgo.taxiservice.taxista.TipoDocumento;
 import lombok.Getter;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 /**
- * Lo que la API expone hacia la app móvil principal — nunca se expone la
- * entidad JPA directamente para no filtrar campos internos ni acoplar el
- * contrato REST a la estructura de la base de datos.
+ * DTO de respuesta con la información completa del taxista para
+ * la API REST, la aplicación móvil y el módulo de gestión/aprobación web.
  */
 @Getter
 public class TaxistaResponse {
@@ -15,22 +18,34 @@ public class TaxistaResponse {
     private final Long id;
     private final String nombres;
     private final String apellidos;
+    private final TipoDocumento tipoDocumento;
+    private final String numeroDocumento;
+    private final LocalDate fechaNacimiento;
+    private final String correoElectronico;
     private final String telefono;
+    private final String domicilio;
     private final String fotoUrl;
     private final String placaAuto;
     private final String fotoAutoUrl;
     private final EstadoTaxista estado;
+    private final LocalDateTime fechaRegistro;
     private final Double valoracionPromedio;
 
     public TaxistaResponse(Taxista taxista, Double valoracionPromedio) {
         this.id = taxista.getId();
         this.nombres = taxista.getNombres();
         this.apellidos = taxista.getApellidos();
+        this.tipoDocumento = taxista.getTipoDocumento();
+        this.numeroDocumento = taxista.getNumeroDocumento();
+        this.fechaNacimiento = taxista.getFechaNacimiento();
+        this.correoElectronico = taxista.getCorreoElectronico();
         this.telefono = taxista.getTelefono();
+        this.domicilio = taxista.getDomicilio();
         this.fotoUrl = taxista.getFotoUrl();
         this.placaAuto = taxista.getPlacaAuto();
         this.fotoAutoUrl = taxista.getFotoAutoUrl();
         this.estado = taxista.getEstado();
+        this.fechaRegistro = taxista.getFechaRegistro();
         this.valoracionPromedio = valoracionPromedio;
     }
 }

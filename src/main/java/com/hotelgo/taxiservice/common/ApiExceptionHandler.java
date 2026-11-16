@@ -1,7 +1,9 @@
 package com.hotelgo.taxiservice.common;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -38,9 +40,21 @@ public class ApiExceptionHandler {
         Map<String, String> errores = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(fe ->
                 errores.put(fe.getField(), fe.getDefaultMessage()));
-        Map<String, Object> response = body("Error de validación");
+        Map<String, Object> response = body("Error de validación: " + String.join(", ", errores.values()));
         response.put("errores", errores);
         return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(body("Ya existe un registro con esos datos (documento, correo o placa duplicada)."));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleNotReadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(body("Formato de datos no válido. Verifique la fecha u otros campos requeridos."));
     }
 
     private Map<String, Object> body(String message) {

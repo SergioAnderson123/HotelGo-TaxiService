@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HotelGo - Consulta y Gestión de Perfil de Taxista</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/index.css}">
+    <style>
+        .perfil-taxista-page {
+            background-color: var(--bg-main);
+            min-height: 100vh;
+            padding: 40px 20px 80px 20px;
+        }
+
+        .perfil-header {
+            max-width: 860px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .perfil-container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .card-buscar {
+            background: #FFFFFF;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+            border: 1px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .card-detalle {
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+            border: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .estado-banner {
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .estado-banner.PENDIENTE {
+            background: #FFF8E7;
+            border: 1px solid #F5C77A;
+            color: #8C5E13;
+        }
+
+        .estado-banner.HABILITADO {
+            background: #EAF7EE;
+            border: 1px solid #82D19B;
+            color: #12632C;
+        }
+
+        .estado-banner.DESHABILITADO {
+            background: #FDE8E8;
+            border: 1px solid #F89C9C;
+            color: #9E1C1C;
+        }
+
+        .fotos-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .foto-card {
+            background: #FAF9F6;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .foto-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-top: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-dark);
+            margin: 24px 0 16px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body class="perfil-taxista-page">
+
+    <div class="perfil-header">
+        <a th:href="@{/landing}" style="text-decoration: none; color: inherit;">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <div class="logo-text">
+                    <h1>HotelGo</h1>
+                    <span>TAXI SERVICE</span>
+                </div>
+            </div>
+        </a>
+        <div>
+            <a th:href="@{/landing}" class="btn btn-outline" style="font-size: 13px;">← Volver al Inicio</a>
+            <a th:href="@{/registro-taxista}" class="btn btn-outline" style="font-size: 13px; margin-left: 8px;">Nuevo Registro</a>
+        </div>
+    </div>
+
+    <div class="perfil-container">
+        
+        <!-- Tarjeta de Búsqueda de Expediente por Documento -->
+        <div class="card-buscar">
+            <h2 style="font-size: 20px; font-weight: 800; color: var(--accent-dark); margin-bottom: 6px;">
+                Consulta de Perfil y Verificación de Estado
+            </h2>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+                Ingresa tu número de documento de identidad registrado (DNI, Pasaporte o Carnet de Extranjería) para consultar tu expediente o actualizar tus datos.
+            </p>
+
+            <form onsubmit="buscarTaxista(event)" style="display: flex; gap: 12px; align-items: flex-end;">
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label for="buscar-doc">Número de Documento</label>
+                    <input type="text" id="buscar-doc" required placeholder="Ej: 72345678">
+                </div>
+                <button type="submit" class="btn" id="btn-buscar" style="padding: 12px 24px;">
+                    Buscar Expediente
+                </button>
+            </form>
+            <div id="buscar-error" class="form-error" style="display: none; margin-top: 14px;"></div>
+        </div>
+
+        <!-- Tarjeta de Detalle y Edición del Perfil -->
+        <div class="card-detalle" id="card-detalle">
+            
+            <!-- Banner de Estado en Vivo -->
+            <div id="estado-banner" class="estado-banner">
+                <div>
+                    <span style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Estado de la cuenta:</span>
+                    <h3 id="estado-titulo" style="font-size: 20px; font-weight: 800; margin-top: 2px;">—</h3>
+                    <p id="estado-descripcion" style="font-size: 13px; margin-top: 4px; opacity: 0.9;">—</p>
+                </div>
+                <div id="badge-estado" class="badge" style="font-size: 14px; padding: 6px 16px;">—</div>
+            </div>
+
+            <!-- Fotos del Conductor y su Auto -->
+            <div class="fotos-grid">
+                <div class="foto-card">
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Foto del Conductor</span>
+                    <img id="img-taxista" src="" alt="Foto de Conductor">
+                </div>
+                <div class="foto-card">
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Fotografía del Vehículo</span>
+                    <img id="img-vehiculo" src="" alt="Fotografía del Vehículo">
+                </div>
+            </div>
+
+            <!-- Formulario de Actualización -->
+            <form id="form-actualizar" onsubmit="guardarCambiosTaxista(event)">
+                <input type="hidden" id="edit-id">
+
+                <div class="section-label">Información Personal y Contacto</div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-nombres">Nombres <span class="required">*</span></label>
+                        <input type="text" id="edit-nombres" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-apellidos">Apellidos <span class="required">*</span></label>
+                        <input type="text" id="edit-apellidos" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-tipoDoc">Tipo de Documento</label>
+                        <select id="edit-tipoDoc" required>
+                            <option value="DNI">DNI</option>
+                            <option value="PASAPORTE">Pasaporte</option>
+                            <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-numDoc">Número de Documento</label>
+                        <input type="text" id="edit-numDoc" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-fechaNac">Fecha de Nacimiento</label>
+                        <input type="date" id="edit-fechaNac" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-telefono">Teléfono / Celular <span class="required">*</span></label>
+                        <input type="tel" id="edit-telefono" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-correo">Correo Electrónico <span class="required">*</span></label>
+                        <input type="email" id="edit-correo" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-domicilio">Domicilio <span class="required">*</span></label>
+                        <input type="text" id="edit-domicilio" required>
+                    </div>
+                </div>
+
+                <div class="section-label">Información y Documentos del Vehículo</div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-placa">Placa del Automóvil <span class="required">*</span></label>
+                        <input type="text" id="edit-placa" required style="text-transform: uppercase; font-weight: 700;">
+                    </div>
+                    <div class="form-group">
+                        <label>Valoración Promedio</label>
+                        <input type="text" id="edit-rating" readonly style="background: #F5F5F5; font-weight: 700;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-fotoUrl">URL Fotografía Personal</label>
+                    <input type="url" id="edit-fotoUrl" onchange="actualizarPreviewEnVivo('img-taxista', this.value)">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-fotoAutoUrl">URL Fotografía del Vehículo</label>
+                    <input type="url" id="edit-fotoAutoUrl" onchange="actualizarPreviewEnVivo('img-vehiculo', this.value)">
+                </div>
+
+                <!-- Mensajes -->
+                <div id="edit-error" class="form-error" style="display: none; margin-top: 16px;"></div>
+                <div id="edit-success" class="form-success" style="display: none; margin-top: 16px;"></div>
+
+                <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px;">
+                    <button type="submit" class="btn" id="btn-guardar-perfil" style="padding: 12px 28px;">
+                        Guardar y Actualizar Información
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+    <script>
+        let currentTaxista = null;
+
+        function actualizarPreviewEnVivo(imgId, val) {
+            if (val) document.getElementById(imgId).src = val;
+        }
+
+        async function buscarTaxista(event) {
+            if (event) event.preventDefault();
+            const doc = document.getElementById('buscar-doc').value.trim();
+            const errorEl = document.getElementById('buscar-error');
+            const cardDetalle = document.getElementById('card-detalle');
+            const btnBuscar = document.getElementById('btn-buscar');
+
+            errorEl.style.display = 'none';
+            cardDetalle.style.display = 'none';
+
+            if (!doc) return;
+
+            btnBuscar.disabled = true;
+            btnBuscar.textContent = 'Buscando...';
+
+            try {
+                const response = await fetch(`/api/taxistas/documento/${encodeURIComponent(doc)}`);
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error(`No se encontró ningún taxista registrado con documento: ${doc}`);
+                    }
+                    throw new Error('Error al consultar el expediente.');
+                }
+
+                currentTaxista = await response.json();
+                mostrarDetalle(currentTaxista);
+
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.style.display = 'block';
+            } finally {
+                btnBuscar.disabled = false;
+                btnBuscar.textContent = 'Buscar Expediente';
+            }
+        }
+
+        function mostrarDetalle(t) {
+            const cardDetalle = document.getElementById('card-detalle');
+            const banner = document.getElementById('estado-banner');
+            const titulo = document.getElementById('estado-titulo');
+            const desc = document.getElementById('estado-descripcion');
+            const badge = document.getElementById('badge-estado');
+
+            banner.className = `estado-banner ${t.estado}`;
+            badge.className = `badge ${t.estado === 'HABILITADO' ? 'active' : (t.estado === 'PENDIENTE' ? 'inactive' : 'suspended')}`;
+            badge.textContent = t.estado;
+
+            if (t.estado === 'PENDIENTE') {
+                titulo.textContent = 'En Espera de Aprobación';
+                desc.textContent = 'Tu solicitud está siendo evaluada por el Superadmin. Una vez habilitado, podrás iniciar sesión en la app móvil.';
+            } else if (t.estado === 'HABILITADO') {
+                titulo.textContent = 'Conductor Habilitado';
+                desc.textContent = '¡Tu cuenta está activa! Ya puedes conectarte a la aplicación móvil principal de HotelGo y tomar servicios.';
+            } else {
+                titulo.textContent = 'Conductor Deshabilitado';
+                desc.textContent = 'Tu cuenta no tiene permisos para prestar servicios. Comunícate con la administración.';
+            }
+
+            document.getElementById('img-taxista').src = t.fotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+            document.getElementById('img-vehiculo').src = t.fotoAutoUrl || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80';
+
+            document.getElementById('edit-id').value = t.id;
+            document.getElementById('edit-nombres').value = t.nombres;
+            document.getElementById('edit-apellidos').value = t.apellidos;
+            document.getElementById('edit-tipoDoc').value = t.tipoDocumento;
+            document.getElementById('edit-numDoc').value = t.numeroDocumento;
+            document.getElementById('edit-fechaNac').value = t.fechaNacimiento;
+            document.getElementById('edit-telefono').value = t.telefono;
+            document.getElementById('edit-correo').value = t.correoElectronico;
+            document.getElementById('edit-domicilio').value = t.domicilio;
+            document.getElementById('edit-placa').value = t.placaAuto;
+            document.getElementById('edit-rating').value = t.valoracionPromedio ? `${t.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún';
+            document.getElementById('edit-fotoUrl').value = t.fotoUrl || '';
+            document.getElementById('edit-fotoAutoUrl').value = t.fotoAutoUrl || '';
+
+            document.getElementById('edit-error').style.display = 'none';
+            document.getElementById('edit-success').style.display = 'none';
+
+            cardDetalle.style.display = 'block';
+        }
+
+        async function guardarCambiosTaxista(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const errorEl = document.getElementById('edit-error');
+            const successEl = document.getElementById('edit-success');
+            const submitBtn = document.getElementById('btn-guardar-perfil');
+
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            const payload = {
+                nombres: document.getElementById('edit-nombres').value.trim(),
+                apellidos: document.getElementById('edit-apellidos').value.trim(),
+                tipoDocumento: document.getElementById('edit-tipoDoc').value,
+                numeroDocumento: document.getElementById('edit-numDoc').value.trim(),
+                fechaNacimiento: document.getElementById('edit-fechaNac').value,
+                correoElectronico: document.getElementById('edit-correo').value.trim(),
+                telefono: document.getElementById('edit-telefono').value.trim(),
+                domicilio: document.getElementById('edit-domicilio').value.trim(),
+                placaAuto: document.getElementById('edit-placa').value.trim().toUpperCase(),
+                fotoUrl: document.getElementById('edit-fotoUrl').value.trim(),
+                fotoAutoUrl: document.getElementById('edit-fotoAutoUrl').value.trim()
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Guardando cambios...';
+
+            try {
+                const response = await fetch(`/api/taxistas/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    let msg = 'Error al actualizar el perfil.';
+                    try {
+                        const data = await response.json();
+                        if (data.message) msg = data.message;
+                    } catch (e) {}
+                    throw new Error(msg);
+                }
+
+                currentTaxista = await response.json();
+                mostrarDetalle(currentTaxista);
+
+                successEl.textContent = '✓ Tu perfil e información personal se han actualizado exitosamente.';
+                successEl.style.display = 'block';
+
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Guardar y Actualizar Información';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,45 +1,58 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Conductores', view_title='Conductores Registrados', active_menu='conductores', content=~{::#conductores-content})}">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Conductores y Aprobación', view_title='Gestión de Conductores y Aprobación', active_menu='conductores', content=~{::#conductores-content})}">
 <head>
 </head>
 <body>
 <div id="conductores-content">
     <div class="card">
         <div class="filters-bar">
-            <input type="text" class="search-input" id="buscar-conductor" placeholder="Buscar por nombre o placa..."
+            <input type="text" class="search-input" id="buscar-conductor" placeholder="Buscar por nombre, placa o documento..."
                    oninput="app.renderDriversTable()">
             <div class="filter-pills" id="filtro-estado">
                 <div class="pill active" data-estado="TODOS" onclick="app.setFiltroEstado(this)">Todos</div>
-                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroEstado(this)">Pendientes <span id="pendientes-count" class="pill-count"></span></div>
+                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroEstado(this)">
+                    Pendientes de Aprobación <span id="pendientes-count" class="pill-count"></span>
+                </div>
                 <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroEstado(this)">Habilitados</div>
                 <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroEstado(this)">Deshabilitados</div>
             </div>
-            <button class="btn" id="btn-agregar-conductor" onclick="document.getElementById('modal-conductor').classList.add('show')">+ Agregar Conductor</button>
+            <button class="btn" id="btn-agregar-conductor" onclick="app.abrirModalNuevoConductor()">+ Nuevo Conductor</button>
         </div>
 
         <table>
             <thead>
                 <tr>
-                    <th>Foto / Nombre</th>
-                    <th>Vehículo</th>
-                    <th>Placa</th>
+                    <th>Foto / Conductor</th>
+                    <th>Documento</th>
+                    <th>Placa / Auto</th>
                     <th>Estado</th>
                     <th>Rating</th>
-                    <th>Viajes</th>
-                    <th>Acciones</th>
+                    <th>Registro</th>
+                    <th>Acciones de Aprobación</th>
                 </tr>
             </thead>
             <tbody id="conductores-tbody">
-                <!-- Cargado por JS -->
+                <!-- Cargado dinámicamente por JS -->
             </tbody>
         </table>
         
         <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary);">
             <span id="conductores-count">Cargando conductores...</span>
-            <div style="display: flex; gap: 4px;">
-                <div style="width: 24px; height: 24px; background: var(--accent-dark); color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center;">1</div>
-                <div style="width: 24px; height: 24px; border: 1px solid var(--border-color); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;">2</div>
-                <div style="width: 24px; height: 24px; border: 1px solid var(--border-color); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;">3</div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Expediente y Evaluación del Taxista (Superadmin) ═══════════════ -->
+    <div class="modal-overlay" id="modal-evaluacion">
+        <div class="modal" style="max-width: 720px;">
+            <div class="modal-header">
+                <h3>Expediente de Taxista &bull; Evaluación Superadmin</h3>
+                <button class="modal-close" onclick="app.cerrarModalEvaluacion()">&times;</button>
+            </div>
+            <div class="modal-body" id="evaluacion-body">
+                <!-- Rellenado por app.evaluarConductor(id) -->
+            </div>
+            <div class="modal-footer" id="evaluacion-footer">
+                <!-- Botones de aprobar / rechazar / cerrar -->
             </div>
         </div>
     </div>
@@ -65,15 +78,16 @@
     <!-- Aviso breve tras aprobar / deshabilitar -->
     <div id="toast" class="toast"></div>
 
-    <!-- ═══════════════ MODAL: Agregar Conductor ═══════════════ -->
+    <!-- ═══════════════ MODAL: Agregar / Editar Conductor ═══════════════ -->
     <div class="modal-overlay" id="modal-conductor">
-        <div class="modal">
+        <div class="modal" style="max-width: 640px;">
             <div class="modal-header">
-                <h3>Registrar Nuevo Conductor</h3>
+                <h3 id="modal-conductor-titulo">Registrar Nuevo Conductor</h3>
                 <button class="modal-close" onclick="document.getElementById('modal-conductor').classList.remove('show')">&times;</button>
             </div>
 
             <form id="form-conductor" onsubmit="app.submitConductor(event)">
+                <input type="hidden" id="inp-id">
                 <div class="modal-body">
                     <!-- Fila 1: Nombres y Apellidos -->
                     <div class="form-row">
@@ -127,15 +141,21 @@
                         </div>
                     </div>
 
-                    <!-- Fila 5: Placa -->
+                    <!-- Fila 5: Placa y Fotos -->
                     <div class="form-row">
                         <div class="form-group">
                             <label for="inp-placa">Placa del Auto <span class="required">*</span></label>
                             <input type="text" id="inp-placa" name="placaAuto" required placeholder="Ej: ABC-123" style="text-transform: uppercase;">
                         </div>
                         <div class="form-group">
-                            <!-- Espacio reservado para futura foto del auto -->
+                            <label for="inp-fotoUrl">URL Foto del Conductor</label>
+                            <input type="url" id="inp-fotoUrl" name="fotoUrl" placeholder="https://...">
                         </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="inp-fotoAutoUrl">URL Foto del Vehículo</label>
+                        <input type="url" id="inp-fotoAutoUrl" name="fotoAutoUrl" placeholder="https://...">
                     </div>
 
                     <!-- Mensaje de error -->
@@ -146,7 +166,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="document.getElementById('modal-conductor').classList.remove('show')">Cancelar</button>
-                    <button type="submit" class="btn" id="btn-submit-conductor">Registrar Conductor</button>
+                    <button type="submit" class="btn" id="btn-submit-conductor">Guardar Conductor</button>
                 </div>
             </form>
         </div>

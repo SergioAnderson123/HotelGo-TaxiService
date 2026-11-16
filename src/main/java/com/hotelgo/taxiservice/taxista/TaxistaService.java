@@ -2,6 +2,7 @@ package com.hotelgo.taxiservice.taxista;
 
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
+import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
@@ -35,6 +36,9 @@ public class TaxistaService {
         taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento()).ifPresent(t -> {
             throw new IllegalArgumentException("Ya existe un taxista registrado con ese número de documento");
         });
+        taxistaRepository.findByPlacaAuto(request.getPlacaAuto()).ifPresent(t -> {
+            throw new IllegalArgumentException("Ya existe un taxista registrado con esa placa");
+        });
 
         Taxista taxista = new Taxista();
         taxista.setNombres(request.getNombres());
@@ -54,9 +58,57 @@ public class TaxistaService {
         return toResponse(taxista);
     }
 
+    @Transactional
+    public TaxistaResponse actualizar(Long id, TaxistaActualizarRequest request) {
+        Taxista taxista = buscarOFallar(id);
+
+        // Validar unicidad si cambian correo, documento o placa
+        taxistaRepository.findByCorreoElectronico(request.getCorreoElectronico()).ifPresent(t -> {
+            if (!t.getId().equals(id)) {
+                throw new IllegalArgumentException("Ya existe otro taxista registrado con ese correo electrónico");
+            }
+        });
+        taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento()).ifPresent(t -> {
+            if (!t.getId().equals(id)) {
+                throw new IllegalArgumentException("Ya existe otro taxista registrado con ese número de documento");
+            }
+        });
+        taxistaRepository.findByPlacaAuto(request.getPlacaAuto()).ifPresent(t -> {
+            if (!t.getId().equals(id)) {
+                throw new IllegalArgumentException("Ya existe otro taxista registrado con esa placa");
+            }
+        });
+
+        taxista.setNombres(request.getNombres());
+        taxista.setApellidos(request.getApellidos());
+        taxista.setTipoDocumento(request.getTipoDocumento());
+        taxista.setNumeroDocumento(request.getNumeroDocumento());
+        taxista.setFechaNacimiento(request.getFechaNacimiento());
+        taxista.setCorreoElectronico(request.getCorreoElectronico());
+        taxista.setTelefono(request.getTelefono());
+        taxista.setDomicilio(request.getDomicilio());
+        if (request.getFotoUrl() != null && !request.getFotoUrl().isBlank()) {
+            taxista.setFotoUrl(request.getFotoUrl());
+        }
+        taxista.setPlacaAuto(request.getPlacaAuto());
+        if (request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank()) {
+            taxista.setFotoAutoUrl(request.getFotoAutoUrl());
+        }
+
+        taxista = taxistaRepository.save(taxista);
+        return toResponse(taxista);
+    }
+
     @Transactional(readOnly = true)
     public TaxistaResponse obtener(Long id) {
         return toResponse(buscarOFallar(id));
+    }
+
+    @Transactional(readOnly = true)
+    public TaxistaResponse buscarPorDocumento(String numeroDocumento) {
+        Taxista taxista = taxistaRepository.findByNumeroDocumento(numeroDocumento)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró ningún taxista con documento: " + numeroDocumento));
+        return toResponse(taxista);
     }
 
     @Transactional(readOnly = true)
