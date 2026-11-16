@@ -20,6 +20,11 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
 
     List<Viaje> findByConductorIdOrderByFechaSolicitudDesc(Long taxistaId);
 
+    List<Viaje> findByClienteUidOrderByFechaSolicitudDesc(String clienteUid);
+
+    /** Servicio terminado de un huesped: valida que solo califique viajes que realmente hizo. */
+    java.util.Optional<Viaje> findFirstByCodigoReservaAndClienteUidAndEstado(String codigoReserva, String clienteUid, EstadoViaje estado);
+
     boolean existsByConductorIdAndEstadoIn(Long taxistaId, Collection<EstadoViaje> estados);
 
     boolean existsByCodigoReservaAndEstadoIn(String codigoReserva, Collection<EstadoViaje> estados);

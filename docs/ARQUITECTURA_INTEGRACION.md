@@ -1,18 +1,89 @@
 # Integración HotelGo (app Android) ↔ Web de gestión de taxistas
 
-Propuesta de arquitectura. Estado base verificado el 16-nov-2026.
+Propuesta de arquitectura y guía de continuación. Fases 0 y 1 hechas; fases 2 a 5 pendientes (ver sección 0).
 
-## 0. Estado de la Fase 0 (16-nov-2026)
+## 0. Estado actual y guía para continuar (Fases 2 a 5)
 
-| Entrega | Estado |
+Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe leer esta sección completa antes de tocar código.**
+
+### 0.1 Qué está hecho
+
+| Fase | Estado | Resumen |
+|---|---|---|
+| 0 | **Hecha** | HTTPS por API Gateway, app Web en Firebase, validación de ID tokens, capa de red en la app. |
+| 1 | **Hecha** | Flujo completo del huésped contra la API: pedir taxi, seguimiento, QR, cancelar y calificar. Probado de punta a punta en el emulador Pixel 4. |
+| 2 a 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
+
+**Fase 0 (detalle)**
+
+| Entrega | Detalle |
 |---|---|
-| HTTPS | **Hecho.** API Gateway `hotelgo-taxi-api` (HTTP API, etapa `$default`) → `http://35.173.39.26:8080/{proxy}`. URL: `https://amqhepkll7.execute-api.us-east-1.amazonaws.com`. El servidor usa `PUBLIC_URL`, cookies `Secure` y redirecciones relativas para no filtrar la IP interna. |
-| App Web en Firebase | **Hecho.** "HotelGo Taxi Web" en `hotelgo-89e15`; la configuración `FIREBASE_*` está en `/etc/hotelgo.env` de la EC2. |
-| Validar ID token de Firebase en el servidor | **Hecho.** `FirebaseTokenService` + `FirebaseAuthService` (rol `CLIENTE` nuevo); `/api/auth/firebase` ya no confía en el correo del body. 28 pruebas pasan. |
-| Capa de red en la app | **Hecho.** Paquete `network` (Retrofit + OkHttp + interceptor con el ID token y reintento tras 401), `BuildConfig.TAXI_API_BASE_URL`, HTTP bloqueado salvo emulador. 5 pruebas con servidor falso; las 86 pruebas unitarias pasan. Aún no se usa en pantallas (Fase 1). |
-| Pendiente de esta fase | Cabecera secreta `X-Origin-Verify` para que la EC2 solo atienda por el gateway (hoy el puerto 8080 sigue abierto), y cerrar RDS y puerto 22. |
+| HTTPS | API Gateway `hotelgo-taxi-api` (HTTP API, etapa `$default`, ruta `ANY /{proxy+}`) → `http://35.173.39.26:8080/{proxy}`. URL: `https://amqhepkll7.execute-api.us-east-1.amazonaws.com`. El servidor usa `PUBLIC_URL`, cookies `Secure` y redirecciones relativas (`server.tomcat.use-relative-redirects`) para no filtrar la IP interna. |
+| App Web en Firebase | "HotelGo Taxi Web" en `hotelgo-89e15`; la configuración `FIREBASE_*` está en `/etc/hotelgo.env` de la EC2. |
+| ID token de Firebase | `FirebaseTokenService` (firma, emisor, audience, vigencia) + `FirebaseAuthService` (rol: `TAXISTA`, `SUPERADMIN` o `CLIENTE`; los roles por correo exigen correo verificado). `/api/auth/firebase` exige `Authorization: Bearer <idToken>`. |
+| Capa de red (app) | Paquete `com.example.hotelgo.network`: `TaxiApi` (contrato de `API.md`), `ApiClient`, `AuthInterceptor` (agrega el ID token y reintenta una vez tras 401), DTOs. `BuildConfig.TAXI_API_BASE_URL`. |
 
-## 1. Punto de partida
+**Fase 1 (detalle)**
+
+| Pieza | Qué hace |
+|---|---|
+| Backend: dueño del viaje | `servicios_taxi.cliente_uid` guarda el UID de Firebase de quien pidió el taxi. Un huésped (`CLIENTE`) solo lista, ve y cancela **sus** viajes (404 si es ajeno). Un huésped no puede ejecutar acciones de taxista (`resolverTaxistaId` lanza 403 si el rol es `CLIENTE`). Un taxista no puede cancelar ni calificar. |
+| Backend: calificar | Un huésped solo califica a quien hizo **su** viaje ya `FINALIZADO` (identificado por `referenciaServicio` = `codigoReserva`) y una sola vez por viaje (409 si ya calificó). |
+| App: `ClientTaxiViewModel` | Pide el taxi con `POST /api/viajes`, consulta `GET /api/viajes/{id}` cada 5 s, cancela con `POST /{id}/cancelar` y califica con `POST /taxistas/{id}/calificaciones`. Ya no hay simulación. |
+| App: `ViajeMapper` | Traduce `ViajeDto` a `TaxiService`: estados (`EN_CAMINO` → `"EN CAMINO"`), datos del taxista, QR y ETA calculada con la ubicación real (haversine a 25 km/h). |
+| App: pantallas | Seguimiento (botón "Cancelar servicio" solo mientras se puede, mapa con la posición real del taxi, etiqueta "Ubicación en vivo"), QR (el código lo emite el servidor), calificación (con comentario) y notas para el conductor. |
+| Tests | Web: 37 (`ViajeHuespedTest`: propiedad y calificación). App: 93 (`TaxiApiTest`, `ViajeMapperTest`). |
+
+### 0.2 Cómo probar en local (lo que usamos en la Fase 1)
+
+1. **Backend local** (MySQL local y Java 17):
+   `./mvnw spring-boot:run` desde `HotelGo-TaxiService`. El seed (`db/seed.sql`) trae un superadmin y taxistas de prueba; las contraseñas de desarrollo están documentadas en ese archivo.
+2. **App contra tu PC:** instala con
+   `./gradlew :app:installDebug -PtaxiApiUrl=http://10.0.2.2:8080/`
+   (`10.0.2.2` es tu PC visto desde el emulador). Sin la propiedad, la app apunta al API Gateway de la nube.
+3. **Android 17 (API 37) bloquea la red local.** Sin el permiso `ACCESS_LOCAL_NETWORK` la app queda en *timeout* al hablar con `10.0.2.2`. Está declarado solo en `app/src/debug/AndroidManifest.xml`; concédelo tras instalar:
+   `adb shell pm grant com.example.hotelgo android.permission.ACCESS_LOCAL_NETWORK`
+4. **Hacer de taxista sin app de taxista:** inicia sesión por la API con la cuenta de un taxista del seed (`POST /api/auth/login`) y usa su token en `POST /api/viajes/{id}/aceptar`, `PATCH /{id}/estado`, `PUT /{id}/ubicacion` y `POST /{id}/finalizar` (con el `codigoQr` que ve el huésped).
+5. **Repetir el checkout:** el taxi solo se ofrece al hacer checkout de una reserva "hospedado". Tras un checkout la reserva queda "Completada" (también en Firestore). Para repetir la prueba sin cerrar sesión: `adb shell run-as com.example.hotelgo rm -f files/reservas_cliente.json files/checkouts_cache.json`, cierra la app y ábrela. Ojo: **cada prueba deja documentos de prueba en Firestore** (colección `viajes`, reseñas, notificaciones).
+
+### 0.3 Decisiones y trampas que conviene saber
+
+- **Doble escritura temporal.** Al pedir el taxi la app también guarda el pedido en la colección `viajes` de Firestore, porque la app del taxista actual lee de ahí. **Se retira en la Fase 2**, cuando el taxista use la API (ver `ViajeFirestore` y los `ViajeFirestore.guardar/actualizarEstado` en `ClientTaxiViewModel`).
+- **Marca y modelo del auto.** La API solo guarda `placaAuto` y `fotoAutoUrl`; la app muestra "Taxi HotelGo" + placa. Hay que agregar marca, modelo y color al registro web y a `TaxistaResponse`.
+- **Fotos del taxista** llegan como `data:image/...;base64` o URL; `util/ImageLoader` las decodifica. Migrar a S3 es la Fase 4.
+- **El admin de hotel** (`AdminTaxisFragment`, `TaxiRepository.getHotelServices()`) sigue con datos estáticos. Falta un rol `ADMIN_HOTEL` en `Rol` y filtrar `GET /api/viajes` por hotel (hoy el viaje guarda `hotelNombre`; conviene un `hotel_id` real).
+- **Hoteles.** La app los identifica por un id numérico local y la API por nombre y coordenadas. Alinear con `/api/hoteles` cuando se migre el admin.
+- **ETA.** La API no la calcula: la estima la app a partir de la ubicación. Si se quiere mejor precisión, calcularla en el servidor.
+- **Seguimiento por polling** (5 s). Es suficiente por ahora; ver la sección 5 para alternativas.
+- **Credenciales: nada de secretos en el repo.** `/etc/hotelgo.env` de la EC2 tiene `JWT_SECRET`, la base y la configuración de Firebase. La llave SSH y las contraseñas se piden al equipo.
+- **EC2 y RDS comparten cuenta con el proyecto IoT** (nombres `hotelgo-iot` y `database-iot`). El RDS y el puerto 22 siguen abiertos a `0.0.0.0/0`; cerrarlos es parte de la Fase 5 y lo hace una persona en la consola.
+- **Despliegue:** `KEY=<ruta a la llave> ./deploy/deploy-ec2.sh` (sube el `.jar`, reinicia el servicio y conserva `/etc/hotelgo.env`). El backend con los cambios de la Fase 1 **aún no está desplegado en la nube** al escribir esto.
+
+### 0.4 Guía por fase
+
+**Fase 2: flujo del taxista**
+- El login del taxista usa `TaxiApi.loginFirebase()` (`POST /api/auth/firebase`): devuelve `habilitado`, `estado` y `perfil`. Un taxista `PENDIENTE` debe ver "pendiente de aprobación". Hoy la app deja elegir "Soy taxista" sin validar nada.
+- Pedidos disponibles: `GET /api/viajes?estado=SOLICITADO`; aceptar: `POST /{id}/aceptar` (409 si otro lo tomó); estados y ubicación (cada ~5 s) con `PATCH /{id}/estado` y `PUT /{id}/ubicacion`; cerrar con el QR escaneado: `POST /{id}/finalizar`; historial: `GET /api/viajes?taxistaId=`.
+- Clases a reemplazar: `driver/` (`HomeFragment`, `ActiveTripFragment`, `NewTripWorker`), `DriverTripRepository` (hoy datos de ejemplo en Room) y `ViajeFirestore.obtenerDisponibles`. Cuando termine, borrar la doble escritura a Firestore.
+- El taxista autenticado con token no envía `taxistaId` en el body (el servidor lo deduce).
+
+**Fase 3: notificaciones push**
+- Tabla `dispositivos(firebase_uid, fcm_token, plataforma, actualizado)` y `POST /api/dispositivos`.
+- La API publica en SNS (`viaje.solicitado`, `viaje.asignado`, `viaje.estado`); una Lambda `notificar-fcm` llama a FCM HTTP v1. La credencial de la cuenta de servicio de Firebase va en SSM Parameter Store, nunca en el repo.
+- Las Lambdas del laboratorio deben usar el rol `LabRole`.
+
+**Fase 4: fotos en S3**
+- URLs prefirmadas para subir; la base guarda la clave S3. Lambda `procesar-foto` (valida y genera miniaturas).
+
+**Fase 5: endurecimiento**
+- Cabecera secreta `X-Origin-Verify` (API Gateway la agrega, Spring la exige) para que la EC2 solo atienda por el gateway.
+- Rol `ADMIN_HOTEL`, cerrar RDS y puerto 22 (solo el grupo de seguridad de la EC2 y la IP del equipo), límites de uso, tareas programadas, rotar contraseñas (Gmail y RDS).
+
+### 0.5 Pendientes conocidos de la Fase 0
+
+- Cabecera `X-Origin-Verify`, y cerrar RDS y puerto 22 (Fase 5).
+
+## 1. Punto de partida (antes de la Fase 0)
 
 | Pieza | Hoy |
 |---|---|
@@ -88,8 +159,8 @@ Nota de Learner Lab: las funciones deben usar el rol `LabRole` existente (no se 
 
 | Fase | Entrega | Dónde |
 |---|---|---|
-| 0 | API Gateway HTTPS; app Web en Firebase; validar ID token en el servidor; Retrofit/OkHttp + `BASE_URL` en la app | Web + AWS + App |
-| 1 | Flujo del huésped: pedir taxi, seguimiento, QR, calificación contra la API (se retira la simulación) | App |
+| 0 ✅ | API Gateway HTTPS; app Web en Firebase; validar ID token en el servidor; Retrofit/OkHttp + `BASE_URL` en la app | Web + AWS + App |
+| 1 ✅ | Flujo del huésped: pedir taxi, seguimiento, QR, calificación contra la API (se retira la simulación) | App |
 | 2 | Flujo del taxista: login con estado de aprobación, lista de pedidos, aceptar, ubicación, finalizar; historial real | App |
 | 3 | Push: tabla `dispositivos`, SNS + Lambda `notificar-fcm` | Web + AWS + App |
 | 4 | Fotos en S3 + Lambda `procesar-foto` | Web + AWS |

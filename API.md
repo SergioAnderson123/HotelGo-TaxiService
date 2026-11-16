@@ -373,6 +373,16 @@ Sin body. Solo en `SOLICITADO` o `ASIGNADO`; **`409`** en cualquier otro estado.
 
 ---
 
+## Permisos por rol en los viajes (Fase 1)
+
+| Operación | `CLIENTE` (huésped) | `TAXISTA` | `SUPERADMIN` / panel web |
+|---|---|---|---|
+| `POST /viajes` | Sí (queda a su nombre: `cliente_uid`) | Sí | Sí |
+| `GET /viajes`, `GET /viajes/{id}` | Solo **sus** viajes (404 si es ajeno; ignora los filtros) | Todos | Todos |
+| `POST /viajes/{id}/cancelar` | Solo el suyo | 403 | Sí |
+| `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo (el `taxistaId` sale del token) | Con `taxistaId` en el body |
+| `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | 403 | Sí |
+
 ## Pendiente
 
 - Subida real de fotos (hoy `fotoUrl`/`fotoAutoUrl` son campos de texto/URL o base64 — falta decidir dónde alojar archivos binarios en producción, ej. un bucket S3/Cloud Storage).

@@ -42,7 +42,8 @@ public class ViajeController {
     /** La app móvil solicita el taxi gratuito al aeropuerto (queda SOLICITADO). */
     @PostMapping
     public ResponseEntity<ViajeResponse> solicitar(@Valid @RequestBody SolicitarViajeRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(viajeService.solicitar(request));
+        String uid = JwtAuthenticationFilter.obtenerClaimsActuales().map(JwtService.JwtClaims::firebaseUid).orElse(null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(viajeService.solicitar(request, uid));
     }
 
     /**
@@ -52,6 +53,11 @@ public class ViajeController {
     @GetMapping
     public List<ViajeResponse> listar(@RequestParam(required = false) EstadoViaje estado,
                                       @RequestParam(required = false) Long taxistaId) {
+        Optional<String> clienteUid = uidDeHuesped();
+        if (clienteUid.isPresent()) {
+            // Un huesped solo ve sus propios servicios, sin importar los filtros que envie
+            return viajeService.listarDeCliente(clienteUid.get(), estado);
+        }
         return viajeService.listar(estado, taxistaId);
     }
 
@@ -76,6 +82,7 @@ public class ViajeController {
     /** Estado del servicio, datos del taxista asignado y su última ubicación. */
     @GetMapping("/{id}")
     public ViajeResponse obtener(@PathVariable Long id) {
+        uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
         return viajeService.obtener(id);
     }
 
@@ -114,7 +121,19 @@ public class ViajeController {
 
     @PostMapping("/{id}/cancelar")
     public ViajeResponse cancelar(@PathVariable Long id) {
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claims.isPresent() && claims.get().rol() == Rol.TAXISTA) {
+            throw new ForbiddenException("Un taxista no puede cancelar el servicio del huesped");
+        }
+        uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
         return viajeService.cancelar(id);
+    }
+
+    /** UID de Firebase si quien llama es un huesped (rol CLIENTE); vacio para taxistas, superadmin y panel web. */
+    private Optional<String> uidDeHuesped() {
+        return JwtAuthenticationFilter.obtenerClaimsActuales()
+                .filter(c -> c.rol() == Rol.CLIENTE)
+                .map(c -> c.firebaseUid() != null ? c.firebaseUid() : "");
     }
 
     /**
@@ -125,6 +144,10 @@ public class ViajeController {
         Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
         if (claimsOpt.isPresent()) {
             JwtService.JwtClaims claims = claimsOpt.get();
+            if (claims.rol() == Rol.CLIENTE) {
+                // Sin esto, un huesped podria aceptar o finalizar viajes enviando el taxistaId de otro en el body
+                throw new ForbiddenException("Solo un taxista puede realizar esta accion");
+            }
             if (claims.rol() == Rol.TAXISTA && claims.taxistaId() != null) {
                 if (bodyTaxistaId != null && !bodyTaxistaId.equals(claims.taxistaId())) {
                     throw new ForbiddenException("El taxistaId enviado no coincide con el taxista autenticado en el token JWT");

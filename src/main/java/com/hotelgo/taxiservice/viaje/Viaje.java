@@ -77,6 +77,10 @@ public class Viaje {
     @Column(nullable = false, unique = true, length = 20)
     private String codigoQr;
 
+    /** UID de Firebase del huesped que pidio el taxi; solo el (y el staff) puede ver y cancelar este servicio. */
+    @Column(length = 128)
+    private String clienteUid;
+
     // Última ubicación reportada por el taxista durante el servicio
     private Double ubicacionLatitud;
     private Double ubicacionLongitud;

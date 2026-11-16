@@ -3,6 +3,8 @@ package com.hotelgo.taxiservice.taxista;
 import com.hotelgo.taxiservice.auth.Rol;
 import com.hotelgo.taxiservice.auth.Usuario;
 import com.hotelgo.taxiservice.auth.UsuarioRepository;
+import com.hotelgo.taxiservice.common.ConflictException;
+import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
 import com.hotelgo.taxiservice.email.EmailService;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
@@ -10,6 +12,7 @@ import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
+import com.hotelgo.taxiservice.viaje.Viaje;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -230,7 +233,30 @@ public class TaxistaService {
 
     @Transactional
     public void calificar(Long taxistaId, CalificacionRequest request) {
+        calificar(taxistaId, request, null);
+    }
+
+    /**
+     * clienteUid != null (huesped de la app): solo puede calificar al taxista de un servicio SUYO ya
+     * FINALIZADO, identificado por referenciaServicio, y una sola vez por servicio.
+     */
+    public void calificar(Long taxistaId, CalificacionRequest request, String clienteUid) {
         Taxista taxista = buscarOFallar(taxistaId);
+        if (clienteUid != null) {
+            String ref = request.getReferenciaServicio();
+            if (ref == null || ref.isBlank()) {
+                throw new IllegalArgumentException("Indica la referencia del servicio que quieres calificar");
+            }
+            Viaje viaje = viajeRepository
+                    .findFirstByCodigoReservaAndClienteUidAndEstado(ref, clienteUid, EstadoViaje.FINALIZADO)
+                    .orElseThrow(() -> new ForbiddenException("Solo puedes calificar un servicio tuyo ya finalizado"));
+            if (viaje.getConductor() == null || !viaje.getConductor().getId().equals(taxistaId)) {
+                throw new ForbiddenException("Ese taxista no realizo el servicio indicado");
+            }
+            if (calificacionRepository.existsByReferenciaServicio(ref)) {
+                throw new ConflictException("Este servicio ya fue calificado");
+            }
+        }
 
         Calificacion calificacion = new Calificacion();
         calificacion.setTaxista(taxista);

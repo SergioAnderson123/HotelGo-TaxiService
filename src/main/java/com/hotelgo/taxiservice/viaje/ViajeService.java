@@ -40,6 +40,12 @@ public class ViajeService {
     /** La app móvil pide el taxi; la respuesta incluye el código QR para el hotel. */
     @Transactional
     public ViajeResponse solicitar(SolicitarViajeRequest request) {
+        return solicitar(request, null);
+    }
+
+    /** clienteUid es el UID de Firebase del huesped (null cuando lo pide el panel web). */
+    @Transactional
+    public ViajeResponse solicitar(SolicitarViajeRequest request, String clienteUid) {
         if (viajeRepository.existsByCodigoReservaAndEstadoIn(request.getCodigoReserva(), EstadoViaje.ABIERTOS)) {
             throw new ConflictException("La reserva " + request.getCodigoReserva() + " ya tiene un servicio de taxi en curso");
         }
@@ -57,6 +63,7 @@ public class ViajeService {
         viaje.setEstado(EstadoViaje.SOLICITADO);
         viaje.setFechaSolicitud(LocalDateTime.now());
         viaje.setCodigoQr(generarCodigoQr());
+        viaje.setClienteUid(clienteUid);
         return toResponse(viajeRepository.save(viaje), true);
     }
 
@@ -72,6 +79,23 @@ public class ViajeService {
             viajes = viajeRepository.findAllByOrderByFechaSolicitudDesc();
         }
         return viajes.stream().map(v -> toResponse(v, false)).toList();
+    }
+
+    /** Servicios de un huesped (los mas recientes primero), con filtro opcional por estado. */
+    @Transactional(readOnly = true)
+    public List<ViajeResponse> listarDeCliente(String clienteUid, EstadoViaje estado) {
+        List<Viaje> viajes = viajeRepository.findByClienteUidOrderByFechaSolicitudDesc(clienteUid);
+        if (estado != null) viajes = viajes.stream().filter(v -> v.getEstado() == estado).toList();
+        return viajes.stream().map(v -> toResponse(v, false)).toList();
+    }
+
+    /** Falla con 404 (no revela que existe) si el servicio no pertenece a ese huesped. */
+    @Transactional(readOnly = true)
+    public void verificarDueno(Long id, String clienteUid) {
+        Viaje viaje = buscarOFallar(id);
+        if (clienteUid == null || !clienteUid.equals(viaje.getClienteUid())) {
+            throw new ResourceNotFoundException("Servicio de taxi no encontrado: " + id);
+        }
     }
 
     @Transactional(readOnly = true)

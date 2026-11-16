@@ -144,7 +144,13 @@ public class TaxistaController {
     /** La app móvil registra la calificación que el cliente dejó al taxista. */
     @PostMapping("/{id}/calificaciones")
     public ResponseEntity<Void> calificar(@PathVariable Long id, @Valid @RequestBody CalificacionRequest request) {
-        taxistaService.calificar(id, request);
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claims.isPresent() && claims.get().rol() == Rol.TAXISTA) {
+            throw new ForbiddenException("Un taxista no puede calificar");
+        }
+        String uidHuesped = claims.filter(c -> c.rol() == Rol.CLIENTE)
+                .map(c -> c.firebaseUid() != null ? c.firebaseUid() : "").orElse(null);
+        taxistaService.calificar(id, request, uidHuesped);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }
