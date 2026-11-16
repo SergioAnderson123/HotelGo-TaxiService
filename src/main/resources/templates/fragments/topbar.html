@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+            <header class="top-header" th:fragment="topbar(view_title)">
+                <h2 th:text="${view_title}">Título</h2>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <a th:href="@{/perfil}" class="user-profile" style="text-decoration: none; color: inherit;" th:if="${adminActual != null}">
+                        <div class="user-info">
+                            <span class="user-name" th:text="${adminActual.nombres + ' ' + adminActual.apellidos}">Nombre</span>
+                            <span class="user-role">Superadministrador</span>
+                        </div>
+                        <span class="avatar-initials" th:text="${#strings.substring(adminActual.nombres, 0, 1) + #strings.substring(adminActual.apellidos, 0, 1)}">SA</span>
+                    </a>
+                    <a th:href="@{/logout}" class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;" title="Cerrar sesión">Salir</a>
+                </div>
+            </header>
+</body>
+</html>
