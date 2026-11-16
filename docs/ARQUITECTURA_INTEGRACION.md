@@ -57,7 +57,7 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 - **Seguimiento por polling** (5 s). Es suficiente por ahora; ver la sección 5 para alternativas.
 - **Credenciales: nada de secretos en el repo.** `/etc/hotelgo.env` de la EC2 tiene `JWT_SECRET`, la base y la configuración de Firebase. La llave SSH y las contraseñas se piden al equipo.
 - **EC2 y RDS comparten cuenta con el proyecto IoT** (nombres `hotelgo-iot` y `database-iot`). El RDS y el puerto 22 siguen abiertos a `0.0.0.0/0`; cerrarlos es parte de la Fase 5 y lo hace una persona en la consola.
-- **Despliegue:** `KEY=<ruta a la llave> ./deploy/deploy-ec2.sh` (sube el `.jar`, reinicia el servicio y conserva `/etc/hotelgo.env`). El backend con los cambios de la Fase 1 **aún no está desplegado en la nube** al escribir esto.
+- **Despliegue:** `KEY=<ruta a la llave> ./deploy/deploy-ec2.sh` (sube el `.jar`, reinicia el servicio y conserva `/etc/hotelgo.env`). El backend con los cambios de la Fase 1 **ya está desplegado** en la EC2 (16-nov-2026, 22:24 UTC; la columna `cliente_uid` se creó sola en el RDS).
 
 ### 0.4 Guía por fase
 
