@@ -34,7 +34,7 @@ public class WebSecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
 
-    @Value("${hotelgo.jwt.protect-all-api:false}")
+    @Value("${hotelgo.jwt.protect-all-api:true}")
     private boolean protectAllApi;
 
     public WebSecurityConfig(DataSource dataSource,
@@ -160,7 +160,7 @@ public class WebSecurityConfig {
         // Proteccion de rutas segun rol y token JWT
         http.authorizeHttpRequests(auth -> {
             // Recursos estaticos web
-            auth.requestMatchers("/index.css", "/js/**", "/images/**", "/css/**", "/favicon.ico").permitAll();
+            auth.requestMatchers("/index.css", "/js/**", "/images/**", "/img/**", "/css/**", "/rb/**", "/favicon.ico").permitAll();
             // Rutas web publicas
             auth.requestMatchers("/", "/landing", "/login", "/login-admin", "/processLogin", "/registro-taxista", "/email-preview/**").permitAll();
             // Endpoints de autenticacion y autoregistro en la API (siempre publicos)
@@ -174,6 +174,11 @@ public class WebSecurityConfig {
 
             // Si hotelgo.jwt.protect-all-api=true, exigir autenticacion en todo el resto de /api/**
             if (protectAllApi) {
+                // Operaciones de administracion: solo el Superadmin (sesion web o JWT de superadmin)
+                auth.requestMatchers(HttpMethod.GET, "/api/taxistas", "/api/taxistas/documento/**").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.PATCH, "/api/taxistas/*/estado", "/api/hoteles/*/estado").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.PUT, "/api/taxistas/*", "/api/configuracion").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.POST, "/api/hoteles").hasAuthority("SUPERADMIN");
                 auth.requestMatchers("/api/**").authenticated();
             } else {
                 auth.requestMatchers("/api/**").permitAll();

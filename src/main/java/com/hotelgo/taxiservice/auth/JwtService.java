@@ -1,5 +1,7 @@
 package com.hotelgo.taxiservice.auth;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -7,6 +9,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
@@ -39,10 +42,26 @@ public class JwtService {
             long exp
     ) {}
 
+    private static final Logger LOG = LoggerFactory.getLogger(JwtService.class);
+    private static final int MIN_SECRET_LENGTH = 32;
+
+    /**
+     * El secreto se lee de la variable de entorno {@code JWT_SECRET}; nunca va en el código.
+     * Si falta o es demasiado corto se genera uno aleatorio: es seguro, pero los tokens
+     * emitidos dejan de ser válidos cada vez que la app se reinicia.
+     */
     public JwtService(
-            @Value("${hotelgo.jwt.secret:HotelGoTaxiServiceSecretKey2026ParaFirmaDeTokensJWTConHS256Seguro}") String secret,
+            @Value("${hotelgo.jwt.secret:}") String secret,
             @Value("${hotelgo.jwt.expiration-seconds:86400}") long expirationSeconds) {
-        this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secret == null || secret.trim().length() < MIN_SECRET_LENGTH) {
+            byte[] random = new byte[48];
+            new SecureRandom().nextBytes(random);
+            this.secretBytes = random;
+            LOG.warn("JWT_SECRET no esta definido (o tiene menos de {} caracteres): se genero un secreto "
+                    + "aleatorio temporal. Define JWT_SECRET en produccion.", MIN_SECRET_LENGTH);
+        } else {
+            this.secretBytes = secret.trim().getBytes(StandardCharsets.UTF_8);
+        }
         this.expirationSeconds = expirationSeconds;
     }
 

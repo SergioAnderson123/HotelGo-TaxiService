@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Despliega HotelGo Taxi Service en la EC2 y lo conecta al RDS MySQL.
+#
+# Uso (desde la raiz del proyecto, con el .jar ya compilado: ./mvnw -DskipTests package):
+#   KEY=~/.ssh/iotpasswd.pem ./deploy/deploy-ec2.sh
+#
+# La contrasena del RDS NO se guarda en el repo ni en este script: se pide por
+# teclado y queda solo en /etc/hotelgo.env del servidor (permisos 600).
+
+set -euo pipefail
+
+EC2_HOST="${EC2_HOST:-35.173.39.26}"
+EC2_USER="${EC2_USER:-ec2-user}"
+KEY="${KEY:?Indica la llave: KEY=~/.ssh/iotpasswd.pem}"
+RDS_HOST="${RDS_HOST:-database-iot.cbao418q2eof.us-east-1.rds.amazonaws.com}"
+RDS_USER="${RDS_USER:-admin}"
+DB_NAME="${DB_NAME:-hotelgo_taxi}"
+JAR="${JAR:-target/taxi-service-0.0.1-SNAPSHOT.jar}"
+
+SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new $EC2_USER@$EC2_HOST"
+
+echo "==> Subiendo $JAR"
+scp -i "$KEY" -o StrictHostKeyChecking=accept-new "$JAR" "$EC2_USER@$EC2_HOST:/tmp/hotelgo-taxi.jar"
+
+echo "==> Instalando Java 17 y preparando el servicio"
+$SSH 'bash -s' <<'REMOTE'
+set -e
+command -v java >/dev/null 2>&1 || sudo dnf install -y java-17-amazon-corretto-headless
+sudo mkdir -p /opt/hotelgo
+sudo mv /tmp/hotelgo-taxi.jar /opt/hotelgo/hotelgo-taxi.jar
+sudo chown -R ec2-user:ec2-user /opt/hotelgo
+sudo tee /etc/systemd/system/hotelgo-taxi.service >/dev/null <<'UNIT'
+[Unit]
+Description=HotelGo Taxi Service
+After=network-online.target
+
+[Service]
+User=ec2-user
+EnvironmentFile=/etc/hotelgo.env
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/hotelgo/hotelgo-taxi.jar
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+REMOTE
+
+if $SSH 'test -f /etc/hotelgo.env'; then
+  echo "==> /etc/hotelgo.env ya existe, se conserva"
+else
+  read -rsp "Contrasena del usuario '$RDS_USER' del RDS: " RDS_PASS; echo
+  # La contrasena viaja por stdin (no queda en el historial ni en la lista de procesos).
+  ADMIN_PASS="$(openssl rand -base64 12 | tr -d '/+=')"
+  {
+    echo "SERVER_PORT=8080"
+    echo "JWT_SECRET=$(openssl rand -hex 32)"
+    echo "JWT_PROTECT_ALL_API=true"
+    echo "ADMIN_EMAIL=superadmin@hotelgo.com"
+    echo "ADMIN_PASSWORD=$ADMIN_PASS"
+    echo "# MAIL_USERNAME="
+    echo "# MAIL_PASSWORD="
+    echo "SPRING_DATASOURCE_URL=jdbc:mysql://$RDS_HOST:3306/$DB_NAME?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+    echo "DB_USER=$RDS_USER"
+    echo "DB_PASSWORD=$RDS_PASS"
+    echo "APP_URL=http://$EC2_HOST:8080"
+    # Login/registro con Firebase: completar FIREBASE_API_KEY, FIREBASE_PROJECT_ID, etc.
+    echo "# FIREBASE_API_KEY="
+    echo "# FIREBASE_AUTH_DOMAIN="
+    echo "# FIREBASE_PROJECT_ID="
+  } | $SSH 'sudo tee /etc/hotelgo.env >/dev/null && sudo chmod 600 /etc/hotelgo.env && sudo chown ec2-user:ec2-user /etc/hotelgo.env'
+  unset RDS_PASS
+  echo "==> Superadmin inicial: superadmin@hotelgo.com / $ADMIN_PASS  (anotala y cambiala)"
+fi
+
+echo "==> Arrancando"
+$SSH 'sudo systemctl enable --now hotelgo-taxi && sleep 25 && sudo systemctl --no-pager --lines=15 status hotelgo-taxi'
+echo "==> Listo: http://$EC2_HOST:8080"
