@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class TaxistaService {
@@ -42,50 +43,62 @@ public class TaxistaService {
 
     @Transactional
     public TaxistaResponse registrar(TaxistaRegistroRequest request) {
-        taxistaRepository.findByCorreoElectronico(request.getCorreoElectronico()).ifPresent(t -> {
+        String firebaseUid = request.getFirebaseUid() != null && !request.getFirebaseUid().isBlank()
+                ? request.getFirebaseUid().trim()
+                : null;
+
+        if (firebaseUid != null) {
+            taxistaRepository.findByFirebaseUid(firebaseUid).ifPresent(t -> {
+                throw new IllegalArgumentException("Ya existe un taxista registrado con ese UID de Firebase");
+            });
+        }
+        taxistaRepository.findByCorreoElectronicoIgnoreCase(request.getCorreoElectronico().trim()).ifPresent(t -> {
             throw new IllegalArgumentException("Ya existe un taxista registrado con ese correo");
         });
-        taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento()).ifPresent(t -> {
+        taxistaRepository.findByNumeroDocumento(request.getNumeroDocumento().trim()).ifPresent(t -> {
             throw new IllegalArgumentException("Ya existe un taxista registrado con ese número de documento");
         });
-        taxistaRepository.findByPlacaAuto(request.getPlacaAuto()).ifPresent(t -> {
+        taxistaRepository.findByPlacaAuto(request.getPlacaAuto().trim().toUpperCase()).ifPresent(t -> {
             throw new IllegalArgumentException("Ya existe un taxista registrado con esa placa");
         });
-        usuarioRepository.findByCorreoIgnoreCase(request.getCorreoElectronico()).ifPresent(u -> {
+        usuarioRepository.findByCorreoIgnoreCase(request.getCorreoElectronico().trim()).ifPresent(u -> {
             throw new IllegalArgumentException("Ya existe una cuenta de usuario con ese correo electrónico");
         });
 
         Taxista taxista = new Taxista();
-        taxista.setNombres(request.getNombres());
-        taxista.setApellidos(request.getApellidos());
+        taxista.setFirebaseUid(firebaseUid);
+        taxista.setNombres(request.getNombres().trim());
+        taxista.setApellidos(request.getApellidos().trim());
         taxista.setTipoDocumento(request.getTipoDocumento());
-        taxista.setNumeroDocumento(request.getNumeroDocumento());
+        taxista.setNumeroDocumento(request.getNumeroDocumento().trim());
         taxista.setFechaNacimiento(request.getFechaNacimiento());
-        taxista.setCorreoElectronico(request.getCorreoElectronico());
+        taxista.setCorreoElectronico(request.getCorreoElectronico().trim());
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             taxista.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         }
-        taxista.setTelefono(request.getTelefono());
-        taxista.setDomicilio(request.getDomicilio());
+        taxista.setTelefono(request.getTelefono().trim());
+        taxista.setDomicilio(request.getDomicilio().trim());
         taxista.setFotoUrl(request.getFotoUrl());
-        taxista.setPlacaAuto(request.getPlacaAuto());
+        taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
         taxista.setFotoAutoUrl(request.getFotoAutoUrl());
         taxista.setEstado(EstadoTaxista.PENDIENTE);
 
         taxista = taxistaRepository.save(taxista);
 
-        if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            Usuario usuario = new Usuario();
-            usuario.setNombres(taxista.getNombres());
-            usuario.setApellidos(taxista.getApellidos());
-            usuario.setCorreo(taxista.getCorreoElectronico());
-            usuario.setTelefono(taxista.getTelefono());
-            usuario.setPasswordHash(taxista.getPasswordHash());
-            usuario.setRol(Rol.TAXISTA);
-            usuario.setTaxistaId(taxista.getId());
-            usuario.setActivo(true);
-            usuarioRepository.save(usuario);
-        }
+        String hashParaUsuario = taxista.getPasswordHash() != null
+                ? taxista.getPasswordHash()
+                : passwordEncoder.encode(UUID.randomUUID().toString());
+
+        Usuario usuario = new Usuario();
+        usuario.setNombres(taxista.getNombres());
+        usuario.setApellidos(taxista.getApellidos());
+        usuario.setCorreo(taxista.getCorreoElectronico());
+        usuario.setTelefono(taxista.getTelefono());
+        usuario.setPasswordHash(hashParaUsuario);
+        usuario.setRol(Rol.TAXISTA);
+        usuario.setTaxistaId(taxista.getId());
+        usuario.setActivo(true);
+        usuarioRepository.save(usuario);
 
         return toResponse(taxista);
     }
@@ -151,6 +164,33 @@ public class TaxistaService {
     public TaxistaResponse buscarPorDocumento(String numeroDocumento) {
         Taxista taxista = taxistaRepository.findByNumeroDocumento(numeroDocumento)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró ningún taxista con documento: " + numeroDocumento));
+        return toResponse(taxista);
+    }
+
+    /**
+     * Consulta un taxista a partir del UID único generado por Firebase Authentication.
+     * Usado por la aplicación móvil tras validar correo y contraseña en Firebase Auth
+     * para comprobar si el Superadmin ya lo aprobó (estado == HABILITADO).
+     */
+    @Transactional(readOnly = true)
+    public TaxistaResponse buscarPorFirebaseUid(String firebaseUid) {
+        Taxista taxista = taxistaRepository.findByFirebaseUid(firebaseUid != null ? firebaseUid.trim() : "")
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró ningún taxista con Firebase UID: " + firebaseUid));
+        return toResponse(taxista);
+    }
+
+    /**
+     * Consulta un taxista por su correo electrónico (y opcionalmente vincula su firebaseUid si aún no lo tenía).
+     */
+    @Transactional
+    public TaxistaResponse buscarPorCorreo(String correo, String firebaseUidOpcional) {
+        Taxista taxista = taxistaRepository.findByCorreoElectronicoIgnoreCase(correo != null ? correo.trim() : "")
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró ningún taxista con correo: " + correo));
+        if (firebaseUidOpcional != null && !firebaseUidOpcional.isBlank()
+                && (taxista.getFirebaseUid() == null || taxista.getFirebaseUid().isBlank())) {
+            taxista.setFirebaseUid(firebaseUidOpcional.trim());
+            taxista = taxistaRepository.save(taxista);
+        }
         return toResponse(taxista);
     }
 

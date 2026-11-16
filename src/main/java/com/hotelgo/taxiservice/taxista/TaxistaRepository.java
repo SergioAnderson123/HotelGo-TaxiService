@@ -9,7 +9,11 @@ public interface TaxistaRepository extends JpaRepository<Taxista, Long> {
 
     List<Taxista> findByEstado(EstadoTaxista estado);
 
+    Optional<Taxista> findByFirebaseUid(String firebaseUid);
+
     Optional<Taxista> findByCorreoElectronico(String correoElectronico);
+
+    Optional<Taxista> findByCorreoElectronicoIgnoreCase(String correoElectronico);
 
     Optional<Taxista> findByNumeroDocumento(String numeroDocumento);
 

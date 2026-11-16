@@ -19,6 +19,7 @@ USE hotelgo_taxi;
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS taxistas (
     id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+    firebase_uid      VARCHAR(128)  NULL UNIQUE, -- UID único generado por Firebase Authentication
     nombres           VARCHAR(150)  NOT NULL,
     apellidos         VARCHAR(150)  NOT NULL,
     tipo_documento    VARCHAR(30)   NOT NULL,   -- DNI | PASAPORTE | CARNET_EXTRANJERIA

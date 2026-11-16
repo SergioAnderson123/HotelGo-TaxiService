@@ -85,6 +85,26 @@ class TaxistaServiceTest {
         TaxistaResponse response = taxistaService.cambiarEstado(2L, EstadoTaxista.DESHABILITADO);
 
         assertEquals(EstadoTaxista.DESHABILITADO, response.getEstado());
+        assertFalse(response.isHabilitado());
         verify(emailService, never()).enviarNotificacionAprobacion(any(Taxista.class));
+    }
+
+    @Test
+    void buscarPorFirebaseUid_DebeRetornarTaxistaConEstadoYHabilitado() {
+        Taxista taxista = new Taxista();
+        taxista.setId(5L);
+        taxista.setFirebaseUid("uid_firebase_12345");
+        taxista.setNombres("Carlos");
+        taxista.setApellidos("Quispe");
+        taxista.setCorreoElectronico("carlos@test.com");
+        taxista.setEstado(EstadoTaxista.HABILITADO);
+
+        when(taxistaRepository.findByFirebaseUid("uid_firebase_12345")).thenReturn(Optional.of(taxista));
+
+        TaxistaResponse response = taxistaService.buscarPorFirebaseUid("uid_firebase_12345");
+
+        assertEquals("uid_firebase_12345", response.getFirebaseUid());
+        assertEquals(EstadoTaxista.HABILITADO, response.getEstado());
+        assertTrue(response.isHabilitado());
     }
 }

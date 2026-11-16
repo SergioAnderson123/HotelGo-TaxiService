@@ -15,6 +15,9 @@ import java.time.LocalDate;
 @Setter
 public class TaxistaRegistroRequest {
 
+    /** UID único generado por Firebase Authentication al crear la cuenta. */
+    private String firebaseUid;
+
     @NotBlank
     private String nombres;
 
@@ -34,7 +37,6 @@ public class TaxistaRegistroRequest {
     @Email
     private String correoElectronico;
 
-    @NotBlank
     @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
     private String password;
 

@@ -1,5 +1,10 @@
 package com.hotelgo.taxiservice.auth;
 
+import com.hotelgo.taxiservice.taxista.EstadoTaxista;
+import com.hotelgo.taxiservice.taxista.Taxista;
+import com.hotelgo.taxiservice.taxista.TaxistaRepository;
+import com.hotelgo.taxiservice.taxista.TaxistaService;
+import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -7,8 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -20,11 +27,109 @@ public class AuthController {
     public static final String SESSION_USUARIO = "usuarioId";
 
     private final UsuarioRepository usuarioRepository;
+    private final TaxistaRepository taxistaRepository;
+    private final TaxistaService taxistaService;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public record LoginRequest(String correo, String password) {}
+    /**
+     * Acepta tanto "correo" como "correoElectronico" para máxima compatibilidad con la app móvil.
+     */
+    public record LoginRequest(String correo, String correoElectronico, String password, String firebaseUid) {
+        public String correoEfectivo() {
+            if (correo != null && !correo.isBlank()) {
+                return correo.trim();
+            }
+            if (correoElectronico != null && !correoElectronico.isBlank()) {
+                return correoElectronico.trim();
+            }
+            return null;
+        }
+    }
 
-    /** Login general: valida correo y contraseña tanto para Superadmin como para Taxistas. */
+    /**
+     * Endpoint para la App Móvil tras autenticar al taxista en Firebase Authentication.
+     * Recibe el {@code firebaseUid} (y/o {@code correo}), verifica si el taxista existe y si ya fue
+     * aprobado ({@code HABILITADO}) por el Superadmin, y devuelve su estado, perfil y token JWT Bearer.
+     */
+    @PostMapping("/firebase")
+    public ResponseEntity<?> loginFirebase(@RequestBody LoginRequest req, HttpSession session) {
+        String uid = req != null && req.firebaseUid() != null && !req.firebaseUid().isBlank()
+                ? req.firebaseUid().trim()
+                : null;
+        String email = req != null ? req.correoEfectivo() : null;
+
+        if (uid == null && email == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Debes enviar firebaseUid o correo."));
+        }
+
+        Taxista taxista = null;
+        if (uid != null) {
+            taxista = taxistaRepository.findByFirebaseUid(uid).orElse(null);
+        }
+        if (taxista == null && email != null) {
+            taxista = taxistaRepository.findByCorreoElectronicoIgnoreCase(email).orElse(null);
+            if (taxista != null && uid != null && (taxista.getFirebaseUid() == null || taxista.getFirebaseUid().isBlank())) {
+                taxista.setFirebaseUid(uid);
+                taxista = taxistaRepository.save(taxista);
+            }
+        }
+
+        if (taxista == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No se encontró ningún taxista registrado con esa cuenta de Firebase."));
+        }
+
+        final String correoTaxista = taxista.getCorreoElectronico();
+        Usuario u = usuarioRepository.findByTaxistaId(taxista.getId())
+                .or(() -> usuarioRepository.findByCorreoIgnoreCase(correoTaxista))
+                .orElse(null);
+
+        if (u == null) {
+            u = new Usuario();
+            u.setNombres(taxista.getNombres());
+            u.setApellidos(taxista.getApellidos());
+            u.setCorreo(taxista.getCorreoElectronico());
+            u.setTelefono(taxista.getTelefono());
+            u.setPasswordHash(taxista.getPasswordHash() != null
+                    ? taxista.getPasswordHash()
+                    : passwordEncoder.encode(UUID.randomUUID().toString()));
+            u.setRol(Rol.TAXISTA);
+            u.setTaxistaId(taxista.getId());
+            u.setActivo(true);
+            u = usuarioRepository.save(u);
+        }
+
+        TaxistaResponse perfil = taxistaService.toResponse(taxista);
+        boolean habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;
+
+        session.setAttribute(SESSION_USUARIO, u.getId());
+        session.setAttribute(SESSION_TAXISTA, taxista.getId());
+        session.setAttribute("usuario", u);
+
+        String token = jwtService.generarToken(u);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("message", habilitado ? "ok" : "Taxista aún no habilitado por el Superadmin");
+        res.put("habilitado", habilitado);
+        res.put("estado", taxista.getEstado().name());
+        res.put("firebaseUid", taxista.getFirebaseUid());
+        res.put("taxistaId", taxista.getId());
+        res.put("usuarioId", u.getId());
+        res.put("rol", u.getRol().name());
+        res.put("nombres", taxista.getNombres());
+        res.put("apellidos", taxista.getApellidos());
+        res.put("correo", taxista.getCorreoElectronico());
+        res.put("token", token);
+        res.put("tokenType", "Bearer");
+        res.put("expiresIn", jwtService.getExpirationSeconds());
+        res.put("perfil", perfil);
+
+        return ResponseEntity.ok(res);
+    }
+
+    /** Login general: valida correo y contraseña y devuelve un token JWT Bearer además de iniciar sesión. */
     @PostMapping("/login-admin")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest req, HttpSession session) {
         return procesarLogin(req, session);
@@ -36,12 +141,36 @@ public class AuthController {
     }
 
     private ResponseEntity<?> procesarLogin(LoginRequest req, HttpSession session) {
-        if (req.correo() == null || req.correo().isBlank() || req.password() == null || req.password().isBlank()) {
+        String email = req != null ? req.correoEfectivo() : null;
+        if (email == null || req.password() == null || req.password().isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Por favor ingresa correo y contraseña."));
         }
 
-        Usuario u = usuarioRepository.findByCorreoIgnoreCase(req.correo().trim()).orElse(null);
+        Usuario u = usuarioRepository.findByCorreoIgnoreCase(email).orElse(null);
+
+        // Si el taxista fue insertado en la tabla 'taxistas' con password_hash pero aún no tiene fila en 'usuarios', sincronizarlo
+        if (u == null) {
+            Taxista t = taxistaRepository.findByCorreoElectronico(email).orElse(null);
+            if (t != null && t.getPasswordHash() != null && passwordEncoder.matches(req.password(), t.getPasswordHash())) {
+                u = new Usuario();
+                u.setNombres(t.getNombres());
+                u.setApellidos(t.getApellidos());
+                u.setCorreo(t.getCorreoElectronico());
+                u.setTelefono(t.getTelefono());
+                u.setPasswordHash(t.getPasswordHash());
+                u.setRol(Rol.TAXISTA);
+                u.setTaxistaId(t.getId());
+                u.setActivo(true);
+                u = usuarioRepository.save(u);
+            }
+        } else if (u.getRol() == Rol.TAXISTA && u.getTaxistaId() == null) {
+            Taxista t = taxistaRepository.findByCorreoElectronico(email).orElse(null);
+            if (t != null) {
+                u.setTaxistaId(t.getId());
+                u = usuarioRepository.save(u);
+            }
+        }
 
         boolean ok = u != null
                 && Boolean.TRUE.equals(u.getActivo())
@@ -53,11 +182,20 @@ public class AuthController {
         }
 
         session.setAttribute(SESSION_USUARIO, u.getId());
+        session.setAttribute("usuario", u);
 
-        Map<String, Object> res = new HashMap<>();
+        String token = jwtService.generarToken(u);
+
+        Map<String, Object> res = new LinkedHashMap<>();
         res.put("message", "ok");
+        res.put("token", token);
+        res.put("tokenType", "Bearer");
+        res.put("expiresIn", jwtService.getExpirationSeconds());
+        res.put("usuarioId", u.getId());
         res.put("rol", u.getRol().name());
         res.put("nombres", u.getNombres());
+        res.put("apellidos", u.getApellidos());
+        res.put("correo", u.getCorreo());
 
         if (u.getRol() == Rol.SUPERADMIN) {
             session.setAttribute(SESSION_ADMIN, u.getId());
@@ -71,6 +209,51 @@ public class AuthController {
         }
 
         return ResponseEntity.ok(res);
+    }
+
+    /**
+     * Devuelve la información del usuario actualmente autenticado (mediante header Authorization: Bearer <token>
+     * o sesión web). Si es un taxista, incluye también su objeto de perfil completo.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<?> me(HttpSession session) {
+        Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claimsOpt.isPresent()) {
+            JwtService.JwtClaims claims = claimsOpt.get();
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("usuarioId", claims.usuarioId());
+            data.put("correo", claims.correo());
+            data.put("nombres", claims.nombres());
+            data.put("rol", claims.rol().name());
+            data.put("taxistaId", claims.taxistaId());
+            if (claims.taxistaId() != null) {
+                data.put("perfil", taxistaService.obtener(claims.taxistaId()));
+            }
+            return ResponseEntity.ok(data);
+        }
+
+        if (session != null && session.getAttribute(SESSION_USUARIO) instanceof Long usuarioId) {
+            Usuario u = usuarioRepository.findById(usuarioId).orElse(null);
+            if (u != null) {
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("usuarioId", u.getId());
+                data.put("correo", u.getCorreo());
+                data.put("nombres", u.getNombres());
+                data.put("rol", u.getRol().name());
+                data.put("taxistaId", u.getTaxistaId());
+                if (u.getTaxistaId() != null) {
+                    data.put("perfil", taxistaService.obtener(u.getTaxistaId()));
+                }
+                return ResponseEntity.ok(data);
+            }
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "status", 401,
+                        "error", "Unauthorized",
+                        "message", "Token Bearer inválido, expirado o no proporcionado"
+                ));
     }
 
     @PostMapping("/logout")

@@ -1,8 +1,13 @@
 package com.hotelgo.taxiservice.viaje;
 
+import com.hotelgo.taxiservice.auth.JwtAuthenticationFilter;
+import com.hotelgo.taxiservice.auth.JwtService;
+import com.hotelgo.taxiservice.auth.Rol;
+import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.viaje.dto.AccionTaxistaRequest;
 import com.hotelgo.taxiservice.viaje.dto.SolicitarViajeRequest;
 import com.hotelgo.taxiservice.viaje.dto.ViajeResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * API REST del servicio de taxi consumida por la app móvil (hotel/cliente y taxista)
@@ -48,6 +55,24 @@ public class ViajeController {
         return viajeService.listar(estado, taxistaId);
     }
 
+    /**
+     * Lista los viajes del taxista actualmente autenticado mediante Bearer JWT token o sesión web.
+     */
+    @GetMapping("/mis-viajes")
+    public ResponseEntity<?> misViajes(@RequestParam(required = false) EstadoViaje estado,
+                                       HttpSession session) {
+        Optional<Long> taxistaIdOpt = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        if (taxistaIdOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "status", 401,
+                            "error", "Unauthorized",
+                            "message", "Autenticación requerida. Envía el header Authorization: Bearer <token>"
+                    ));
+        }
+        return ResponseEntity.ok(viajeService.listar(estado, taxistaIdOpt.get()));
+    }
+
     /** Estado del servicio, datos del taxista asignado y su última ubicación. */
     @GetMapping("/{id}")
     public ViajeResponse obtener(@PathVariable Long id) {
@@ -55,29 +80,65 @@ public class ViajeController {
     }
 
     @PostMapping("/{id}/aceptar")
-    public ViajeResponse aceptar(@PathVariable Long id, @Valid @RequestBody AccionTaxistaRequest.Aceptar request) {
-        return viajeService.aceptar(id, request);
+    public ViajeResponse aceptar(@PathVariable Long id,
+                                 @Valid @RequestBody(required = false) AccionTaxistaRequest.Aceptar request,
+                                 HttpSession session) {
+        AccionTaxistaRequest.Aceptar req = request != null ? request : new AccionTaxistaRequest.Aceptar();
+        req.setTaxistaId(resolverTaxistaId(req.getTaxistaId(), session));
+        return viajeService.aceptar(id, req);
     }
 
     @PatchMapping("/{id}/estado")
     public ViajeResponse cambiarEstado(@PathVariable Long id,
-                                       @Valid @RequestBody AccionTaxistaRequest.CambiarEstado request) {
+                                       @Valid @RequestBody AccionTaxistaRequest.CambiarEstado request,
+                                       HttpSession session) {
+        request.setTaxistaId(resolverTaxistaId(request.getTaxistaId(), session));
         return viajeService.cambiarEstado(id, request);
     }
 
     @PutMapping("/{id}/ubicacion")
     public ViajeResponse actualizarUbicacion(@PathVariable Long id,
-                                             @Valid @RequestBody AccionTaxistaRequest.Ubicacion request) {
+                                             @Valid @RequestBody AccionTaxistaRequest.Ubicacion request,
+                                             HttpSession session) {
+        request.setTaxistaId(resolverTaxistaId(request.getTaxistaId(), session));
         return viajeService.actualizarUbicacion(id, request);
     }
 
     @PostMapping("/{id}/finalizar")
-    public ViajeResponse finalizar(@PathVariable Long id, @Valid @RequestBody AccionTaxistaRequest.Finalizar request) {
+    public ViajeResponse finalizar(@PathVariable Long id,
+                                   @Valid @RequestBody AccionTaxistaRequest.Finalizar request,
+                                   HttpSession session) {
+        request.setTaxistaId(resolverTaxistaId(request.getTaxistaId(), session));
         return viajeService.finalizar(id, request);
     }
 
     @PostMapping("/{id}/cancelar")
     public ViajeResponse cancelar(@PathVariable Long id) {
         return viajeService.cancelar(id);
+    }
+
+    /**
+     * Resuelve el {@code taxistaId} a partir del token JWT Bearer (o sesión) y valida que,
+     * si también se envió en el body, coincida con el conductor autenticado.
+     */
+    private Long resolverTaxistaId(Long bodyTaxistaId, HttpSession session) {
+        Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claimsOpt.isPresent()) {
+            JwtService.JwtClaims claims = claimsOpt.get();
+            if (claims.rol() == Rol.TAXISTA && claims.taxistaId() != null) {
+                if (bodyTaxistaId != null && !bodyTaxistaId.equals(claims.taxistaId())) {
+                    throw new ForbiddenException("El taxistaId enviado no coincide con el taxista autenticado en el token JWT");
+                }
+                return claims.taxistaId();
+            }
+        }
+        Optional<Long> authTaxistaId = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        if (bodyTaxistaId != null) {
+            return bodyTaxistaId;
+        }
+        if (authTaxistaId.isPresent()) {
+            return authTaxistaId.get();
+        }
+        throw new IllegalArgumentException("Se requiere autenticación con token Bearer o indicar taxistaId en la solicitud");
     }
 }

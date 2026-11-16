@@ -1,8 +1,11 @@
 package com.hotelgo.taxiservice.auth;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.GrantedAuthority;
@@ -12,13 +15,15 @@ import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.RedirectStrategy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.savedrequest.DefaultSavedRequest;
 
 import javax.sql.DataSource;
 
 /**
- * Configuracion personalizada de Spring Security y gestion de sesiones (Spring Session JDBC).
- * Basada en los estandares de autenticacion por JDBC, roles y redireccion segun perfil.
+ * Configuracion personalizada de Spring Security:
+ * - Autenticacion mediante JWT Bearer token (Authorization: Bearer <token>) para la app movil.
+ * - Gestion de sesiones (Spring Session JDBC) y formulario de login para el portal web.
  */
 @Configuration
 @EnableWebSecurity
@@ -26,11 +31,18 @@ public class WebSecurityConfig {
 
     private final DataSource dataSource;
     private final UsuarioRepository usuarioRepository;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
 
-    public WebSecurityConfig(DataSource dataSource, UsuarioRepository usuarioRepository) {
+    @Value("${hotelgo.jwt.protect-all-api:false}")
+    private boolean protectAllApi;
+
+    public WebSecurityConfig(DataSource dataSource,
+                             UsuarioRepository usuarioRepository,
+                             JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.dataSource = dataSource;
         this.usuarioRepository = usuarioRepository;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
     /**
@@ -43,8 +55,6 @@ public class WebSecurityConfig {
 
     /**
      * Autenticacion por roles usando la base de datos MySQL (tabla usuarios).
-     * sql1: obtiene usuario (correo), password_hash y estado activo.
-     * sql2: obtiene el rol (SUPERADMIN o TAXISTA) asociado al correo.
      */
     @Bean
     public UserDetailsManager users(DataSource dataSource) {
@@ -57,8 +67,9 @@ public class WebSecurityConfig {
     }
 
     /**
-     * Definicion del filtro de seguridad, rutas protegidas por rol, formulario de login propio
-     * y cierre de sesion con invalidacion en Spring Session.
+     * Definicion del filtro de seguridad con soporte dual:
+     * 1. JWT Bearer Token para consumo desde la aplicacion movil Android.
+     * 2. Sesiones HTTP (Spring Session JDBC) para el panel web.
      */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -66,7 +77,34 @@ public class WebSecurityConfig {
         // Permitir solicitudes a la API REST (consumidas por la app movil) sin validar token CSRF web
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"));
 
-        // Configuracion del formulario de Login propio
+        // Registrar el filtro JWT antes del filtro de usuario/contraseña tradicional
+        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+
+        // Respuestas JSON 401/403 para clientes de la API REST (/api/**) en lugar de redirecciones HTML
+        http.exceptionHandling(ex -> ex
+            .defaultAuthenticationEntryPointFor(
+                (request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Autenticación requerida. Envía el header Authorization: Bearer <token>\"}"
+                    );
+                },
+                request -> request.getRequestURI() != null && request.getRequestURI().startsWith("/api/")
+            )
+            .defaultAccessDeniedHandlerFor(
+                (request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"No tienes permisos para realizar esta operación\"}"
+                    );
+                },
+                request -> request.getRequestURI() != null && request.getRequestURI().startsWith("/api/")
+            )
+        );
+
+        // Configuracion del formulario de Login propio (Portal Web)
         http.formLogin(form -> form
             .loginPage("/login-admin")
             .loginProcessingUrl("/processLogin")
@@ -77,7 +115,6 @@ public class WebSecurityConfig {
                         (DefaultSavedRequest) request.getSession().getAttribute("SPRING_SECURITY_SAVED_REQUEST");
                 HttpSession session = request.getSession();
 
-                // Guardar la entidad Usuario en sesion
                 Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(authentication.getName()).orElse(null);
                 if (usuario != null) {
                     session.setAttribute("usuario", usuario);
@@ -89,7 +126,6 @@ public class WebSecurityConfig {
                     session.setAttribute(AuthController.SESSION_USUARIO, usuario.getId());
                 }
 
-                // Redireccion inteligente: si venia de una pagina protegida o segun rol
                 if (defaultSavedRequest != null) {
                     String targetURL = defaultSavedRequest.getRedirectUrl();
                     redirectStrategy.sendRedirect(request, response, targetURL);
@@ -112,7 +148,7 @@ public class WebSecurityConfig {
             .permitAll()
         );
 
-        // Configuracion del Logout integrado con Spring Session (borra JSESSIONID e invalida sesion en BD)
+        // Configuracion del Logout integrado con Spring Session
         http.logout(logout -> logout
             .logoutUrl("/logout")
             .logoutSuccessUrl("/")
@@ -121,21 +157,36 @@ public class WebSecurityConfig {
             .permitAll()
         );
 
-        // Proteccion de rutas segun rol
-        http.authorizeHttpRequests(auth -> auth
+        // Proteccion de rutas segun rol y token JWT
+        http.authorizeHttpRequests(auth -> {
             // Recursos estaticos web
-            .requestMatchers("/index.css", "/js/**", "/images/**", "/css/**", "/favicon.ico").permitAll()
-            // Rutas publicas
-            .requestMatchers("/", "/landing", "/login", "/login-admin", "/processLogin", "/registro-taxista", "/email-preview/**").permitAll()
-            // Endpoints API REST (abiertos para integracion con la app movil Android)
-            .requestMatchers("/api/**").permitAll()
-            // Rutas exclusivas para el Superadministrador
-            .requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/viajes", "/hoteles", "/configuracion", "/perfil").hasAuthority("SUPERADMIN")
-            // Rutas para el Conductor
-            .requestMatchers("/perfil-taxista").hasAnyAuthority("TAXISTA", "SUPERADMIN")
+            auth.requestMatchers("/index.css", "/js/**", "/images/**", "/css/**", "/favicon.ico").permitAll();
+            // Rutas web publicas
+            auth.requestMatchers("/", "/landing", "/login", "/login-admin", "/processLogin", "/registro-taxista", "/email-preview/**").permitAll();
+            // Endpoints de autenticacion y autoregistro en la API (siempre publicos)
+            auth.requestMatchers("/api/auth/login", "/api/auth/login-admin", "/api/auth/firebase", "/api/auth/logout").permitAll();
+            auth.requestMatchers(HttpMethod.POST, "/api/taxistas").permitAll();
+            auth.requestMatchers(HttpMethod.GET, "/api/taxistas/uid/**", "/api/taxistas/firebase/**", "/api/taxistas/correo/**", "/api/taxistas/email/**").permitAll();
+
+            // Endpoints de perfil propio del conductor/usuario autenticado (requieren Bearer JWT o sesion activa)
+            auth.requestMatchers("/api/auth/me", "/api/taxistas/me", "/api/taxistas/mi-perfil", "/api/viajes/mis-viajes")
+                .authenticated();
+
+            // Si hotelgo.jwt.protect-all-api=true, exigir autenticacion en todo el resto de /api/**
+            if (protectAllApi) {
+                auth.requestMatchers("/api/**").authenticated();
+            } else {
+                auth.requestMatchers("/api/**").permitAll();
+            }
+
+            // Rutas web exclusivas para el Superadministrador
+            auth.requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/viajes", "/hoteles", "/configuracion", "/perfil")
+                .hasAuthority("SUPERADMIN");
+            // Rutas web para el Conductor
+            auth.requestMatchers("/perfil-taxista").hasAnyAuthority("TAXISTA", "SUPERADMIN");
             // Cualquier otra solicitud
-            .anyRequest().permitAll()
-        );
+            auth.anyRequest().permitAll();
+        });
 
         return http.build();
     }

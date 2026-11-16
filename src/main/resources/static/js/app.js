@@ -580,6 +580,10 @@ const app = {
                     <span style="color: var(--text-secondary); font-size: 12px;">Calificación Promedio:</span>
                     <div style="font-weight: 700; color: #D4A35B;">${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + ' ★' : 'Sin viajes aún'}</div>
                 </div>
+                <div style="grid-column: span 2;">
+                    <span style="color: var(--text-secondary); font-size: 12px;">UID de Firebase Authentication:</span>
+                    <div style="font-weight: 600; font-family: monospace; font-size: 12.5px; color: var(--accent-dark);">${this.escapeHtml(d.firebaseUid || 'No vinculado aún (se vinculará al iniciar sesión)')}</div>
+                </div>
             </div>
         `;
 
@@ -659,6 +663,22 @@ const app = {
                 throw new Error(msg);
             }
             const actualizado = await response.json();
+
+            // Sincronizar también el estado en Firebase Realtime Database si el taxista tiene firebaseUid
+            if (actualizado.firebaseUid && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.FIREBASE_CONFIG.databaseURL && typeof firebase !== 'undefined') {
+                try {
+                    if (!firebase.apps || firebase.apps.length === 0) {
+                        firebase.initializeApp(window.FIREBASE_CONFIG);
+                    }
+                    await firebase.database().ref('taxistas/' + actualizado.firebaseUid).update({
+                        estado: actualizado.estado,
+                        habilitado: actualizado.estado === 'HABILITADO'
+                    });
+                } catch (fbErr) {
+                    console.warn('No se pudo actualizar estado en Firebase Database:', fbErr);
+                }
+            }
+
             this.drivers = this.drivers.map(d => d.id === id ? { ...d, ...actualizado } : d);
             this.cerrarModalEstado();
             const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;

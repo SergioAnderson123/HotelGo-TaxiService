@@ -25,6 +25,11 @@
         </main>
     </div>
 
-    <script th:src="@{/js/app.js(v=2.8)}"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script th:inline="javascript">
+        window.FIREBASE_CONFIG = /*[[${firebaseConfig}]]*/ {};
+    </script>
+    <script th:src="@{/js/app.js(v=2.9)}"></script>
 </body>
 </html>

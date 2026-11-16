@@ -9,8 +9,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Cuerpos de las acciones que hace el taxista desde la app móvil. Por ahora el taxista
- * se identifica con su id; cuando haya autenticación saldrá del token.
+ * Cuerpos de las acciones que hace el taxista desde la app móvil.
+ * Si la petición incluye un token JWT ({@code Authorization: Bearer <token>}),
+ * {@code taxistaId} se extrae automáticamente del token y es opcional en el body.
  */
 public final class AccionTaxistaRequest {
 
@@ -20,14 +21,12 @@ public final class AccionTaxistaRequest {
     @Getter
     @Setter
     public static class Aceptar {
-        @NotNull
         private Long taxistaId;
     }
 
     @Getter
     @Setter
     public static class CambiarEstado {
-        @NotNull
         private Long taxistaId;
 
         @NotNull
@@ -37,7 +36,6 @@ public final class AccionTaxistaRequest {
     @Getter
     @Setter
     public static class Ubicacion {
-        @NotNull
         private Long taxistaId;
 
         @NotNull
@@ -52,7 +50,6 @@ public final class AccionTaxistaRequest {
     @Getter
     @Setter
     public static class Finalizar {
-        @NotNull
         private Long taxistaId;
 
         @NotBlank

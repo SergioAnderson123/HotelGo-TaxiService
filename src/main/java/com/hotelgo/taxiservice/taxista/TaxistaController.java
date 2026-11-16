@@ -1,5 +1,9 @@
 package com.hotelgo.taxiservice.taxista;
 
+import com.hotelgo.taxiservice.auth.JwtAuthenticationFilter;
+import com.hotelgo.taxiservice.auth.JwtService;
+import com.hotelgo.taxiservice.auth.Rol;
+import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
 import com.hotelgo.taxiservice.taxista.dto.CambiarEstadoRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
@@ -12,10 +16,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * API REST para la gestión de taxistas, consumida por la aplicación web
- * y por la aplicación móvil principal.
+ * y por la aplicación móvil principal (autenticada con JWT Bearer token).
  */
 @RestController
 @RequestMapping("/api/taxistas")
@@ -27,20 +33,48 @@ public class TaxistaController {
         this.taxistaService = taxistaService;
     }
 
-    /** Autoregistro del taxista desde la aplicación web. Queda en estado PENDIENTE. */
+    /** Autoregistro del taxista desde la aplicación web o móvil. Queda en estado PENDIENTE. */
     @PostMapping
     public ResponseEntity<TaxistaResponse> registrar(@Valid @RequestBody TaxistaRegistroRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(taxistaService.registrar(request));
     }
 
-    /** Obtiene los datos del taxista actualmente autenticado en la sesión. */
-    @GetMapping("/mi-perfil")
-    public ResponseEntity<TaxistaResponse> miPerfil(HttpSession session) {
-        Object taxistaId = session.getAttribute(com.hotelgo.taxiservice.auth.AuthController.SESSION_TAXISTA);
-        if (taxistaId instanceof Long id) {
-            return ResponseEntity.ok(taxistaService.obtener(id));
+    /**
+     * Obtiene los datos del taxista actualmente autenticado mediante
+     * {@code Authorization: Bearer <token>} (app móvil) o {@link HttpSession} (web).
+     * Soporta tanto {@code GET /api/taxistas/me} como {@code GET /api/taxistas/mi-perfil}.
+     */
+    @GetMapping({"/mi-perfil", "/me"})
+    public ResponseEntity<?> miPerfil(HttpSession session) {
+        Optional<Long> taxistaIdOpt = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        if (taxistaIdOpt.isPresent()) {
+            return ResponseEntity.ok(taxistaService.obtener(taxistaIdOpt.get()));
         }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "status", 401,
+                        "error", "Unauthorized",
+                        "message", "Autenticación requerida. Envía el header Authorization: Bearer <token>"
+                ));
+    }
+
+    /**
+     * Actualiza los datos personales y del vehículo del taxista actualmente autenticado
+     * mediante {@code Authorization: Bearer <token>} o sesión web.
+     */
+    @PutMapping({"/mi-perfil", "/me"})
+    public ResponseEntity<?> actualizarMiPerfil(@Valid @RequestBody TaxistaActualizarRequest request,
+                                                HttpSession session) {
+        Optional<Long> taxistaIdOpt = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        if (taxistaIdOpt.isPresent()) {
+            return ResponseEntity.ok(taxistaService.actualizar(taxistaIdOpt.get(), request));
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "status", 401,
+                        "error", "Unauthorized",
+                        "message", "Autenticación requerida. Envía el header Authorization: Bearer <token>"
+                ));
     }
 
     /** Obtiene los datos completos de un taxista por su ID. */
@@ -55,9 +89,33 @@ public class TaxistaController {
         return taxistaService.buscarPorDocumento(numeroDocumento);
     }
 
+    /**
+     * Consulta el perfil y estado de aprobación ({@code HABILITADO}, {@code PENDIENTE} o {@code DESHABILITADO})
+     * de un taxista a partir de su UID de Firebase Authentication.
+     * Usado por la aplicación móvil inmediatamente después de iniciar sesión en Firebase Auth.
+     */
+    @GetMapping({"/uid/{firebaseUid}", "/firebase/{firebaseUid}"})
+    public TaxistaResponse buscarPorFirebaseUid(@PathVariable String firebaseUid) {
+        return taxistaService.buscarPorFirebaseUid(firebaseUid);
+    }
+
+    /**
+     * Consulta el perfil y estado de aprobación de un taxista por su correo electrónico.
+     * Si se envía el parámetro opcional {@code ?firebaseUid=...}, vincula el UID al taxista si aún no lo tenía.
+     */
+    @GetMapping({"/correo/{correo}", "/email/{correo}"})
+    public TaxistaResponse buscarPorCorreo(@PathVariable String correo,
+                                           @RequestParam(required = false) String firebaseUid) {
+        return taxistaService.buscarPorCorreo(correo, firebaseUid);
+    }
+
     /** Actualización de información personal y del vehículo del taxista. */
     @PutMapping("/{id}")
     public TaxistaResponse actualizar(@PathVariable Long id, @Valid @RequestBody TaxistaActualizarRequest request) {
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claims.isPresent() && claims.get().rol() == Rol.TAXISTA && !id.equals(claims.get().taxistaId())) {
+            throw new ForbiddenException("Un taxista solo puede modificar su propio perfil");
+        }
         return taxistaService.actualizar(id, request);
     }
 
@@ -76,6 +134,10 @@ public class TaxistaController {
     /** El Superadmin evalúa y habilita o deshabilita a un taxista. */
     @PatchMapping("/{id}/estado")
     public TaxistaResponse cambiarEstado(@PathVariable Long id, @Valid @RequestBody CambiarEstadoRequest request) {
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claims.isPresent() && claims.get().rol() != Rol.SUPERADMIN) {
+            throw new ForbiddenException("Solo el Superadmin puede habilitar o deshabilitar taxistas");
+        }
         return taxistaService.cambiarEstado(id, request.getEstado());
     }
 

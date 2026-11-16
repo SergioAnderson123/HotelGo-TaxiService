@@ -6,6 +6,143 @@ Todas las respuestas son JSON. Las fechas van en formato ISO-8601 (`YYYY-MM-DD` 
 
 ---
 
+# Autenticación Firebase + API REST (Flujo Web y App Móvil)
+
+1. **Creación (Web - `/registro-taxista`)**: El sistema web crea la cuenta (correo y contraseña) directamente en **Firebase Authentication** mediante el SDK de Firebase y registra los datos personales, fotos y vehículo vinculados al identificador único **`firebaseUid`** en estado `PENDIENTE`.
+2. **Aprobación (Web - `/aprobaciones`)**: El Superadmin revisa el expediente y cambia su estado a `HABILITADO` (`PATCH /api/taxistas/{id}/estado`).
+3. **Ingreso (App Móvil)**: La app móvil autentica al conductor en **Firebase Authentication** y consulta a esta API REST usando su `firebaseUid` (o su `correo`) para verificar si ya fue aprobado (`"estado": "HABILITADO"` / `"habilitado": true`).
+
+---
+
+## GET `/taxistas/uid/{firebaseUid}` (o `/taxistas/firebase/{firebaseUid}`)
+
+Consulta el perfil y el estado de aprobación de un taxista a partir del **UID único** generado por Firebase Authentication.
+
+**Respuesta `200 OK`**
+
+```json
+{
+  "id": 1,
+  "firebaseUid": "f8K9mP2xQ7vL3nR5tY1wZ4cB6jH8",
+  "nombres": "Carlos",
+  "apellidos": "Quispe Mamani",
+  "tipoDocumento": "DNI",
+  "numeroDocumento": "72845190",
+  "fechaNacimiento": "1990-05-12",
+  "correoElectronico": "carlos.quispe@gmail.com",
+  "telefono": "+51987654321",
+  "domicilio": "Av. Los Álamos 123, Cusco",
+  "fotoUrl": "https://example.com/fotos/carlos.jpg",
+  "placaAuto": "V2C-452",
+  "fotoAutoUrl": "https://example.com/fotos/auto1.jpg",
+  "estado": "HABILITADO",
+  "habilitado": true,
+  "fechaRegistro": "2026-09-14T23:30:00",
+  "valoracionPromedio": 4.5
+}
+```
+
+**Errores**: `404 Not Found` si no existe un taxista con ese `firebaseUid`.
+
+---
+
+## GET `/taxistas/correo/{correo}` (o `/taxistas/email/{correo}`)
+
+Consulta el perfil y el estado de aprobación (`estado` / `habilitado`) de un taxista por su correo electrónico.
+Acepta opcionalmente `?firebaseUid=<uid>` para vincular el UID de Firebase si el taxista fue creado previamente sin UID.
+
+---
+
+## POST `/auth/firebase`
+
+Endpoint opcional para la app móvil: tras iniciar sesión en Firebase Authentication, envía el `firebaseUid` (y/o `correo`) y recibe en una sola llamada si está `habilitado`, su `estado`, su objeto `perfil` completo y un token JWT Bearer para las demás llamadas a la API.
+
+**Request body**
+
+```json
+{
+  "firebaseUid": "f8K9mP2xQ7vL3nR5tY1wZ4cB6jH8",
+  "correo": "carlos.quispe@gmail.com"
+}
+```
+
+---
+
+# Autenticación JWT (Bearer Token)
+
+La API soporta autenticación mediante **JSON Web Token (JWT - HS256)** para la aplicación móvil.
+
+## POST `/auth/login`
+
+Valida las credenciales del taxista (o superadmin) y devuelve el token JWT para incluirlo en las peticiones subsiguientes como header:
+`Authorization: Bearer <token>`
+
+**Request body**
+
+```json
+{
+  "correo": "carlos.quispe@gmail.com",
+  "password": "Taxista123!"
+}
+```
+*(También acepta `"correoElectronico"` en lugar de `"correo"`).*
+
+**Respuesta `200 OK`**
+
+```json
+{
+  "message": "ok",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 86400,
+  "usuarioId": 2,
+  "rol": "TAXISTA",
+  "nombres": "Carlos",
+  "apellidos": "Quispe Mamani",
+  "correo": "carlos.quispe@gmail.com",
+  "taxistaId": 1,
+  "redirect": "/perfil-taxista"
+}
+```
+
+---
+
+## GET `/taxistas/me` (o `/taxistas/mi-perfil`)
+
+Obtiene el perfil completo del taxista autenticado a partir del header `Authorization: Bearer <token>`.
+
+**Respuesta `200 OK`**
+
+```json
+{
+  "id": 1,
+  "nombres": "Carlos",
+  "apellidos": "Quispe Mamani",
+  "tipoDocumento": "DNI",
+  "numeroDocumento": "72845190",
+  "fechaNacimiento": "1990-05-12",
+  "correoElectronico": "carlos.quispe@gmail.com",
+  "telefono": "+51987654321",
+  "domicilio": "Av. Los Álamos 123, Cusco",
+  "fotoUrl": "https://example.com/fotos/carlos.jpg",
+  "placaAuto": "V2C-452",
+  "fotoAutoUrl": "https://example.com/fotos/auto1.jpg",
+  "estado": "HABILITADO",
+  "fechaRegistro": "2026-09-14T23:30:00",
+  "valoracionPromedio": 4.5
+}
+```
+
+**Errores**: `401 Unauthorized` si no se envía el token Bearer o si expiró.
+
+---
+
+## PUT `/taxistas/me` (o `/taxistas/mi-perfil`)
+
+Actualiza los datos personales y del vehículo del taxista autenticado con `Authorization: Bearer <token>`.
+
+---
+
 ## POST `/taxistas`
 
 Autoregistro de un taxista desde la aplicación web. Queda en estado `PENDIENTE` hasta que el Superadmin lo aprueba.
@@ -227,5 +364,4 @@ Sin body. Solo en `SOLICITADO` o `ASIGNADO`; **`409`** en cualquier otro estado.
 
 ## Pendiente
 
-- Autenticación/autorización de los endpoints (por ahora abiertos — falta definir si se protege con JWT o similar antes de producción).
-- Subida real de fotos (hoy `fotoUrl`/`fotoAutoUrl` son solo campos de texto — falta decidir dónde se van a alojar las imágenes, ej. un bucket S3/Cloud Storage).
+- Subida real de fotos (hoy `fotoUrl`/`fotoAutoUrl` son campos de texto/URL o base64 — falta decidir dónde alojar archivos binarios en producción, ej. un bucket S3/Cloud Storage).

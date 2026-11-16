@@ -22,6 +22,10 @@ public class Taxista {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Identificador único (UID) generado por Firebase Authentication al registrarse. */
+    @Column(name = "firebase_uid", unique = true, length = 128)
+    private String firebaseUid;
+
     @NotBlank
     private String nombres;
 

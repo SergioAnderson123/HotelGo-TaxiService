@@ -449,6 +449,10 @@
             <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; max-width: 480px; margin: 0 auto 30px auto; text-align: left;">
                 <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">Documento registrado:</p>
                 <p style="font-size: 18px; font-weight: 700; color: var(--accent-dark);" id="resumen-documento">—</p>
+                <div id="resumen-uid-container" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">UID de Firebase Authentication:</p>
+                    <p style="font-size: 13px; font-weight: 700; font-family: monospace; color: var(--accent-dark); word-break: break-all;" id="resumen-firebase-uid">—</p>
+                </div>
                 <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px; margin-bottom: 4px;">El Superadministrador evaluará tu información para habilitar tu cuenta en el sistema.</p>
             </div>
 
@@ -484,6 +488,10 @@
                 <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 18px; text-align: left; margin-bottom: 26px;">
                     <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Documento de identificación registrado:</div>
                     <div id="modal-resumen-doc" style="font-size: 17px; font-weight: 700; color: var(--accent-dark);">—</div>
+                    <div id="modal-resumen-uid-box" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color);">
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 2px;">Identificador Único (Firebase UID):</div>
+                        <div id="modal-resumen-uid" style="font-size: 12.5px; font-weight: 700; font-family: monospace; color: var(--accent-dark); word-break: break-all;">—</div>
+                    </div>
                 </div>
 
                 <div style="display: flex; justify-content: center;">
@@ -494,6 +502,49 @@
             </div>
         </div>
     </div>
+
+    <!-- Firebase SDK (Authentication y Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script th:inline="javascript">
+        window.FIREBASE_CONFIG = /*[[${firebaseConfig}]]*/ {};
+    </script>
+
+    <script>
+        let firebaseAppInitialized = false;
+
+        function inicializarFirebaseSiConfigurado() {
+            const cfg = window.FIREBASE_CONFIG || {};
+            if (!cfg.apiKey || !cfg.projectId) {
+                return false;
+            }
+            if (!firebaseAppInitialized && typeof firebase !== 'undefined') {
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    firebase.initializeApp(cfg);
+                }
+                firebaseAppInitialized = true;
+            }
+            return firebaseAppInitialized;
+        }
+
+        function traducirErrorFirebase(err) {
+            const code = err && err.code ? err.code : '';
+            switch (code) {
+                case 'auth/email-already-in-use':
+                    return 'Ya existe una cuenta en Firebase Authentication con ese correo electrónico.';
+                case 'auth/invalid-email':
+                    return 'El formato del correo electrónico no es válido.';
+                case 'auth/weak-password':
+                    return 'La contraseña es muy débil. Debe tener al menos 6 caracteres.';
+                case 'auth/operation-not-allowed':
+                    return 'El proveedor Correo/Contraseña no está habilitado en la consola de Firebase Authentication.';
+                default:
+                    return (err && err.message) ? err.message : 'Error al registrar la cuenta en Firebase Authentication.';
+            }
+        }
+    </script>
 
     <script>
         let fotoUsuarioBase64 = '';
@@ -618,25 +669,45 @@
                 return;
             }
 
-            const payload = {
-                nombres: document.getElementById('reg-nombres').value.trim(),
-                apellidos: document.getElementById('reg-apellidos').value.trim(),
-                tipoDocumento: document.getElementById('reg-tipoDoc').value,
-                numeroDocumento: document.getElementById('reg-numDoc').value.trim(),
-                fechaNacimiento: document.getElementById('reg-fechaNac').value,
-                correoElectronico: document.getElementById('reg-correo').value.trim(),
-                password: password,
-                telefono: document.getElementById('reg-telefono').value.trim(),
-                domicilio: document.getElementById('reg-domicilio').value.trim(),
-                fotoUrl: fotoUsuarioBase64 || null,
-                placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
-                fotoAutoUrl: fotoAutoBase64 || null
-            };
+            const correo = document.getElementById('reg-correo').value.trim();
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Enviando solicitud...';
+            submitBtn.textContent = 'Creando cuenta en Firebase...';
+
+            let firebaseUser = null;
+            let firebaseUid = null;
 
             try {
+                // 1. Si Firebase está configurado, crear la cuenta en Firebase Authentication y obtener el UID
+                if (inicializarFirebaseSiConfigurado()) {
+                    try {
+                        const userCredential = await firebase.auth().createUserWithEmailAndPassword(correo, password);
+                        firebaseUser = userCredential.user;
+                        firebaseUid = firebaseUser.uid;
+                    } catch (fbErr) {
+                        throw new Error(traducirErrorFirebase(fbErr));
+                    }
+                }
+
+                submitBtn.textContent = 'Guardando expediente del conductor...';
+
+                const payload = {
+                    firebaseUid: firebaseUid,
+                    nombres: document.getElementById('reg-nombres').value.trim(),
+                    apellidos: document.getElementById('reg-apellidos').value.trim(),
+                    tipoDocumento: document.getElementById('reg-tipoDoc').value,
+                    numeroDocumento: document.getElementById('reg-numDoc').value.trim(),
+                    fechaNacimiento: document.getElementById('reg-fechaNac').value,
+                    correoElectronico: correo,
+                    password: password,
+                    telefono: document.getElementById('reg-telefono').value.trim(),
+                    domicilio: document.getElementById('reg-domicilio').value.trim(),
+                    fotoUrl: fotoUsuarioBase64 || null,
+                    placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
+                    fotoAutoUrl: fotoAutoBase64 || null
+                };
+
+                // 2. Registrar datos personales, fotos y vehículo en la base de datos vinculados al UID en estado PENDIENTE
                 const response = await fetch('/api/taxistas', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -644,6 +715,10 @@
                 });
 
                 if (!response.ok) {
+                    // Revertir cuenta recién creada en Firebase Auth si la validación del backend falla (ej. DNI o placa duplicada)
+                    if (firebaseUser) {
+                        try { await firebaseUser.delete(); } catch (delErr) { console.warn(delErr); }
+                    }
                     let msg = 'Ocurrió un error al registrar la cuenta.';
                     try {
                         const data = await response.json();
@@ -656,10 +731,46 @@
 
                 const taxista = await response.json();
 
+                // 3. Si Firebase Realtime Database está configurado, guardar también el nodo taxistas/{uid} en estado PENDIENTE
+                if (firebaseUid && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.databaseURL) {
+                    try {
+                        await firebase.database().ref('taxistas/' + firebaseUid).set({
+                            id: taxista.id,
+                            firebaseUid: firebaseUid,
+                            nombres: taxista.nombres,
+                            apellidos: taxista.apellidos,
+                            tipoDocumento: taxista.tipoDocumento,
+                            numeroDocumento: taxista.numeroDocumento,
+                            correoElectronico: taxista.correoElectronico,
+                            telefono: taxista.telefono,
+                            domicilio: taxista.domicilio,
+                            placaAuto: taxista.placaAuto,
+                            estado: 'PENDIENTE',
+                            habilitado: false,
+                            fechaRegistro: taxista.fechaRegistro || new Date().toISOString()
+                        });
+                    } catch (dbErr) {
+                        console.warn('No se pudo sincronizar nodo en Firebase Database:', dbErr);
+                    }
+                }
+
+                // Cerrar sesión temporal de Firebase en el navegador tras el autoregistro
+                if (firebaseUser && typeof firebase !== 'undefined' && firebase.auth) {
+                    try { await firebase.auth().signOut(); } catch (e) {}
+                }
+
                 // Actualizar datos del registro
                 const docText = `${taxista.tipoDocumento}: ${taxista.numeroDocumento}`;
                 document.getElementById('resumen-documento').textContent = docText;
                 document.getElementById('modal-resumen-doc').textContent = docText;
+
+                if (taxista.firebaseUid) {
+                    document.getElementById('resumen-firebase-uid').textContent = taxista.firebaseUid;
+                    document.getElementById('resumen-uid-container').style.display = 'block';
+                    document.getElementById('modal-resumen-uid').textContent = taxista.firebaseUid;
+                    document.getElementById('modal-resumen-uid-box').style.display = 'block';
+                }
+
                 document.getElementById('contenedor-formulario').style.display = 'none';
                 document.getElementById('pantalla-exito').style.display = 'block';
 

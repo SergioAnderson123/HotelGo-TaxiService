@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 public class TaxistaResponse {
 
     private final Long id;
+    private final String firebaseUid;
     private final String nombres;
     private final String apellidos;
     private final TipoDocumento tipoDocumento;
@@ -28,11 +29,13 @@ public class TaxistaResponse {
     private final String placaAuto;
     private final String fotoAutoUrl;
     private final EstadoTaxista estado;
+    private final boolean habilitado;
     private final LocalDateTime fechaRegistro;
     private final Double valoracionPromedio;
 
     public TaxistaResponse(Taxista taxista, Double valoracionPromedio) {
         this.id = taxista.getId();
+        this.firebaseUid = taxista.getFirebaseUid();
         this.nombres = taxista.getNombres();
         this.apellidos = taxista.getApellidos();
         this.tipoDocumento = taxista.getTipoDocumento();
@@ -45,6 +48,7 @@ public class TaxistaResponse {
         this.placaAuto = taxista.getPlacaAuto();
         this.fotoAutoUrl = taxista.getFotoAutoUrl();
         this.estado = taxista.getEstado();
+        this.habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;
         this.fechaRegistro = taxista.getFechaRegistro();
         this.valoracionPromedio = valoracionPromedio;
     }
