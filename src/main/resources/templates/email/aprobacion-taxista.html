@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Tu cuenta ha sido aprobada - HotelGo Taxi Service</title>
+    <!-- Prevenir que clientes móviles modifiquen tamaños de texto -->
+    <style type="text/css">
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+        body { margin: 0; padding: 0; width: 100% !important; background-color: #F7F5F0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        
+        @media only screen and (max-width: 600px) {
+            .email-container { width: 100% !important; margin: 0 auto !important; }
+            .content-padding { padding: 24px 18px !important; }
+            .header-padding { padding: 24px 18px !important; }
+            .cta-btn { display: block !important; width: 100% !important; text-align: center !important; }
+            .responsive-col { display: block !important; width: 100% !important; }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
+
+    <!-- Texto de vista previa oculto (Preheader) -->
+    <div style="display: none; font-size: 1px; color: #F7F5F0; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
+        ¡Buenas noticias! Tu cuenta de conductor en HotelGo Taxi Service ha sido revisada y habilitada para operar.
+        &#847; &zwnj; &nbsp; &#8199; &shy; &#847; &zwnj; &nbsp; &#8199; &shy;
+    </div>
+
+    <!-- Contenedor Maestro -->
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F7F5F0; padding: 36px 12px 48px 12px;">
+        <tr>
+            <td align="center">
+                
+                <!-- Tarjeta Principal del Correo -->
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="600" class="email-container" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 1px solid #EBE5D9;">
+                    
+                    <!-- ══ HEADER SUPERIOR (Estética Luxury / Minimalista HotelGo) ══ -->
+                    <tr>
+                        <td align="center" style="background-color: #1F1C18; padding: 32px 30px; border-bottom: 3px solid #D4A35B;">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+                                <tr>
+                                    <!-- Icono HotelGo -->
+                                    <td valign="middle" style="padding-right: 14px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="38" height="38" style="background-color: #2D2924; border-radius: 10px; border: 1px solid rgba(212, 163, 91, 0.4);">
+                                            <tr>
+                                                <td align="center" valign="middle">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="16" height="16" style="background-color: #D4A35B; border-radius: 4px;">
+                                                        <tr><td></td></tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <!-- Texto Marca -->
+                                    <td valign="middle">
+                                        <div style="font-size: 22px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.5px; line-height: 1.1;">
+                                            Hotel<span style="color: #D4A35B;">Go</span>
+                                        </div>
+                                        <div style="font-size: 10px; font-weight: 700; color: #D4A35B; letter-spacing: 2.2px; text-transform: uppercase; margin-top: 3px;">
+                                            TAXI SERVICE
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- ══ CUERPO DEL CORREO ══ -->
+                    <tr>
+                        <td class="content-padding" style="padding: 40px 38px 32px 38px;">
+                            
+                            <!-- Badge de Estado Habilitado -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+                                <tr>
+                                    <td style="background-color: #E3F2E1; color: #2E7D32; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; padding: 6px 14px; border-radius: 9999px; text-transform: uppercase;">
+                                        <span style="display: inline-block; width: 7px; height: 7px; background-color: #34A853; border-radius: 50%; margin-right: 6px; vertical-align: middle;"></span>
+                                        SOLICITUD APROBADA &bull; CUENTA HABILITADA
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Título Principal -->
+                            <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #1F1C18; line-height: 1.3;">
+                                ¡Bienvenido a bordo, <span th:text="${taxista.nombres}">Conductor</span>!
+                            </h1>
+
+                            <p style="margin: 0 0 18px 0; font-size: 15px; line-height: 1.6; color: #4A4A4A;">
+                                Nos complace informarte que tu expediente de solicitud y documentación vehicular han sido 
+                                revisados satisfactoriamente por la administración de <strong style="color: #1F1C18;">HotelGo</strong>.
+                            </p>
+
+                            <p style="margin: 0 0 28px 0; font-size: 15px; line-height: 1.6; color: #4A4A4A;">
+                                Tu cuenta ahora se encuentra <strong style="color: #34A853;">HABILITADA</strong> en el sistema. 
+                                A partir de este momento puedes comenzar a recibir solicitudes de traslado de huéspedes de los 
+                                prestigiosos hoteles afiliados a nuestra red.
+                            </p>
+
+                            <!-- ══ CUADRO DE DETALLES DEL CONDUCTOR ══ -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FAF8F5; border: 1px solid #EBE5D9; border-radius: 12px; margin-bottom: 28px; overflow: hidden;">
+                                <tr>
+                                    <td style="padding: 16px 20px; background-color: #F2EDE4; border-bottom: 1px solid #E5DFD4;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <tr>
+                                                <td style="font-size: 12px; font-weight: 700; color: #1F1C18; text-transform: uppercase; letter-spacing: 0.8px;">
+                                                    Resumen de Credenciales Aprobadas
+                                                </td>
+                                                <td align="right" style="font-size: 11px; color: #8C8275;" th:text="${fechaAprobacion}">
+                                                    Hoy
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 20px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <!-- Fila Conductor -->
+                                            <tr>
+                                                <td width="38%" style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Conductor:
+                                                </td>
+                                                <td width="62%" style="padding: 7px 0; font-size: 14px; color: #1F1C18; font-weight: 700;" th:text="${taxista.nombres + ' ' + taxista.apellidos}">
+                                                    Nombre Apellido
+                                                </td>
+                                            </tr>
+                                            <!-- Fila Documento -->
+                                            <tr>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Documento:
+                                                </td>
+                                                <td style="padding: 7px 0; font-size: 14px; color: #1F1C18; font-weight: 600;" th:text="${taxista.tipoDocumento + ': ' + taxista.numeroDocumento}">
+                                                    DNI: 00000000
+                                                </td>
+                                            </tr>
+                                            <!-- Fila Placa -->
+                                            <tr>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Placa de Auto:
+                                                </td>
+                                                <td style="padding: 7px 0;">
+                                                    <span style="display: inline-block; background-color: #FFFFFF; border: 2px solid #1F1C18; border-radius: 6px; padding: 2px 10px; font-family: monospace; font-size: 13px; font-weight: 800; color: #1F1C18; letter-spacing: 1.5px;" th:text="${taxista.placaAuto}">
+                                                        ABC-123
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                            <!-- Fila Correo -->
+                                            <tr>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Correo Registrado:
+                                                </td>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #1F1C18; font-weight: 600;" th:text="${taxista.correoElectronico}">
+                                                    correo@ejemplo.com
+                                                </td>
+                                            </tr>
+                                            <!-- Fila Teléfono -->
+                                            <tr>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Teléfono de Contacto:
+                                                </td>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #1F1C18; font-weight: 600;" th:text="${taxista.telefono}">
+                                                    +51 999 888 777
+                                                </td>
+                                            </tr>
+                                            <!-- Fila Estado -->
+                                            <tr>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #736E66; font-weight: 500;">
+                                                    Estado Actual:
+                                                </td>
+                                                <td style="padding: 7px 0; font-size: 13px; color: #2E7D32; font-weight: 700;">
+                                                    HABILITADO &bull; ACTIVO
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- ══ BOTÓN CTA (Acceder al Portal) ══ -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 34px;">
+                                <tr>
+                                    <td align="center">
+                                        <a th:href="${loginUrl}" target="_blank" class="cta-btn" style="display: inline-block; background-color: #1F1C18; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 34px; border-radius: 8px; border-bottom: 3px solid #D4A35B; box-shadow: 0 4px 12px rgba(31, 28, 24, 0.15);">
+                                            Acceder a Mi Cuenta &rarr;
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- ══ SECCIÓN PASOS SIGUIENTES ══ -->
+                            <div style="border-top: 1px solid #EBE5D9; padding-top: 24px; margin-bottom: 8px;">
+                                <div style="font-size: 14px; font-weight: 700; color: #1F1C18; margin-bottom: 14px; letter-spacing: -0.2px;">
+                                    ¿Qué debes hacer ahora para comenzar?
+                                </div>
+
+                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 10px;">
+                                    <tr>
+                                        <td valign="top" width="28" style="padding-top: 2px;">
+                                            <div style="width: 20px; height: 20px; border-radius: 50%; background-color: #D4A35B; color: #FFFFFF; font-size: 11px; font-weight: 800; text-align: center; line-height: 20px;">
+                                                1
+                                            </div>
+                                        </td>
+                                        <td style="font-size: 13.5px; color: #4A4A4A; line-height: 1.5; padding-left: 8px;">
+                                            <strong>Inicia sesión en la plataforma</strong> con tu correo electrónico y la contraseña asignada en tu autoregistro.
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 10px;">
+                                    <tr>
+                                        <td valign="top" width="28" style="padding-top: 2px;">
+                                            <div style="width: 20px; height: 20px; border-radius: 50%; background-color: #D4A35B; color: #FFFFFF; font-size: 11px; font-weight: 800; text-align: center; line-height: 20px;">
+                                                2
+                                            </div>
+                                        </td>
+                                        <td style="font-size: 13.5px; color: #4A4A4A; line-height: 1.5; padding-left: 8px;">
+                                            <strong>Revisa tu perfil</strong> y mantén tus datos de contacto y vehículo siempre actualizados.
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 10px;">
+                                    <tr>
+                                        <td valign="top" width="28" style="padding-top: 2px;">
+                                            <div style="width: 20px; height: 20px; border-radius: 50%; background-color: #D4A35B; color: #FFFFFF; font-size: 11px; font-weight: 800; text-align: center; line-height: 20px;">
+                                                3
+                                            </div>
+                                        </td>
+                                        <td style="font-size: 13.5px; color: #4A4A4A; line-height: 1.5; padding-left: 8px;">
+                                            <strong>Brinda la mejor experiencia</strong> a los pasajeros de los hoteles para mantener una calificación alta de 5 estrellas.
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                        </td>
+                    </tr>
+
+                    <!-- ══ PIE DE PÁGINA (Footer) ══ -->
+                    <tr>
+                        <td class="header-padding" style="background-color: #F7F5F0; padding: 26px 38px; border-top: 1px solid #EBE5D9;">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td align="center" style="font-size: 12px; color: #7A756D; line-height: 1.6;">
+                                        <div style="font-weight: 700; color: #1F1C18; margin-bottom: 4px;">
+                                            HotelGo Taxi Service &bull; Conectando Hoteles con el Mejor Transporte
+                                        </div>
+                                        <div>
+                                            Este es un correo automático del sistema. Si tienes dudas o inconvenientes, 
+                                            comunícate con soporte técnico a 
+                                            <a href="mailto:soporte@hotelgo.com" style="color: #D4A35B; font-weight: 600; text-decoration: none;">soporte@hotelgo.com</a>.
+                                        </div>
+                                        <div style="margin-top: 10px; font-size: 11px; color: #A09A8F;">
+                                            &copy; 2026 HotelGo. Todos los derechos reservados.
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- Fin Tarjeta Principal -->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

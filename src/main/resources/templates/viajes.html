@@ -15,7 +15,7 @@
     <div class="card">
         <div class="filters-bar">
             <input type="text" class="search-input" id="buscar-viaje" placeholder="Buscar por pasajero, reserva o conductor..."
-                   oninput="app.renderViajesTable()">
+                   oninput="app.onSearchInput('viajes')">
             <div class="filter-pills" id="filtro-viaje">
                 <div class="pill active" data-grupo="TODOS" onclick="app.setFiltroViaje(this)">Todos</div>
                 <div class="pill" data-grupo="SOLICITADO" onclick="app.setFiltroViaje(this)">Solicitados</div>
@@ -26,26 +26,31 @@
             <button class="btn btn-outline" onclick="app.loadViajesData()">Actualizar</button>
         </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Solicitado</th>
-                    <th>Pasajero / Reserva</th>
-                    <th>Ruta (Hotel → Aeropuerto)</th>
-                    <th>Conductor</th>
-                    <th>Estado</th>
-                    <th>Última ubicación</th>
-                </tr>
-            </thead>
-            <tbody id="viajes-tbody">
-                <!-- Cargado por JS -->
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="min-width: 50px;" class="text-center">#</th>
+                        <th style="min-width: 140px;">Solicitado</th>
+                        <th style="min-width: 180px;">Pasajero / Reserva</th>
+                        <th style="min-width: 220px;">Ruta (Hotel → Aeropuerto)</th>
+                        <th style="min-width: 180px;">Conductor</th>
+                        <th style="min-width: 130px;">Estado</th>
+                        <th style="min-width: 150px;">Última ubicación</th>
+                    </tr>
+                </thead>
+                <tbody id="viajes-tbody">
+                    <!-- Cargado por JS -->
+                </tbody>
+            </table>
+        </div>
 
-        <div class="viajes-footer">
-            <span id="viajes-count">Cargando servicios...</span>
-            <span class="auto-refresh">● Se actualiza cada 10 s</span>
+        <div class="table-pagination" id="viajes-pagination">
+            <div class="pagination-info">
+                <span id="viajes-count">Cargando servicios...</span>
+                <span class="auto-refresh" style="margin-left: 10px;">● Se actualiza cada 10 s</span>
+            </div>
+            <div class="pagination-controls" id="viajes-pagination-controls"></div>
         </div>
     </div>
 </div>

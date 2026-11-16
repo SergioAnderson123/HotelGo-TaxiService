@@ -4,6 +4,7 @@ import com.hotelgo.taxiservice.auth.Rol;
 import com.hotelgo.taxiservice.auth.Usuario;
 import com.hotelgo.taxiservice.auth.UsuarioRepository;
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
+import com.hotelgo.taxiservice.email.EmailService;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
@@ -26,15 +27,17 @@ public class TaxistaService {
     private final ViajeRepository viajeRepository;
     private final UsuarioRepository usuarioRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     public TaxistaService(TaxistaRepository taxistaRepository, CalificacionRepository calificacionRepository,
                           ViajeRepository viajeRepository, UsuarioRepository usuarioRepository,
-                          BCryptPasswordEncoder passwordEncoder) {
+                          BCryptPasswordEncoder passwordEncoder, EmailService emailService) {
         this.taxistaRepository = taxistaRepository;
         this.calificacionRepository = calificacionRepository;
         this.viajeRepository = viajeRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -173,8 +176,16 @@ public class TaxistaService {
             throw new IllegalArgumentException("Un taxista no puede volver al estado PENDIENTE");
         }
         Taxista taxista = buscarOFallar(id);
+        EstadoTaxista estadoAnterior = taxista.getEstado();
         taxista.setEstado(nuevoEstado);
-        return toResponse(taxistaRepository.save(taxista));
+        Taxista guardado = taxistaRepository.save(taxista);
+
+        // Notificar por correo con diseño institucional si fue aprobado / habilitado
+        if (nuevoEstado == EstadoTaxista.HABILITADO && estadoAnterior != EstadoTaxista.HABILITADO) {
+            emailService.enviarNotificacionAprobacion(guardado);
+        }
+
+        return toResponse(guardado);
     }
 
     @Transactional

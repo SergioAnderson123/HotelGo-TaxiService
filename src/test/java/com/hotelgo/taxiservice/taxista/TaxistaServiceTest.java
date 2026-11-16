@@ -1,0 +1,90 @@
+package com.hotelgo.taxiservice.taxista;
+
+import com.hotelgo.taxiservice.auth.UsuarioRepository;
+import com.hotelgo.taxiservice.email.EmailService;
+import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
+import com.hotelgo.taxiservice.viaje.ViajeRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TaxistaServiceTest {
+
+    @Mock
+    private TaxistaRepository taxistaRepository;
+
+    @Mock
+    private CalificacionRepository calificacionRepository;
+
+    @Mock
+    private ViajeRepository viajeRepository;
+
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private BCryptPasswordEncoder passwordEncoder;
+
+    @Mock
+    private EmailService emailService;
+
+    private TaxistaService taxistaService;
+
+    @BeforeEach
+    void setUp() {
+        taxistaService = new TaxistaService(
+                taxistaRepository,
+                calificacionRepository,
+                viajeRepository,
+                usuarioRepository,
+                passwordEncoder,
+                emailService
+        );
+    }
+
+    @Test
+    void cambiarEstado_DebeEnviarCorreoCuandoPasaDePendienteAHabilitado() {
+        Taxista taxista = new Taxista();
+        taxista.setId(1L);
+        taxista.setNombres("Mario");
+        taxista.setApellidos("Vargas");
+        taxista.setCorreoElectronico("mario.vargas@test.com");
+        taxista.setEstado(EstadoTaxista.PENDIENTE);
+
+        when(taxistaRepository.findById(1L)).thenReturn(Optional.of(taxista));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaxistaResponse response = taxistaService.cambiarEstado(1L, EstadoTaxista.HABILITADO);
+
+        assertEquals(EstadoTaxista.HABILITADO, response.getEstado());
+        verify(emailService, times(1)).enviarNotificacionAprobacion(any(Taxista.class));
+    }
+
+    @Test
+    void cambiarEstado_NoDebeEnviarCorreoCuandoSeDeshabilita() {
+        Taxista taxista = new Taxista();
+        taxista.setId(2L);
+        taxista.setNombres("Luis");
+        taxista.setApellidos("Castro");
+        taxista.setCorreoElectronico("luis.castro@test.com");
+        taxista.setEstado(EstadoTaxista.HABILITADO);
+
+        when(taxistaRepository.findById(2L)).thenReturn(Optional.of(taxista));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaxistaResponse response = taxistaService.cambiarEstado(2L, EstadoTaxista.DESHABILITADO);
+
+        assertEquals(EstadoTaxista.DESHABILITADO, response.getEstado());
+        verify(emailService, never()).enviarNotificacionAprobacion(any(Taxista.class));
+    }
+}

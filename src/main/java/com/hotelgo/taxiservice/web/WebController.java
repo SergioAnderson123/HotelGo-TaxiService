@@ -1,19 +1,26 @@
 package com.hotelgo.taxiservice.web;
 
 import com.hotelgo.taxiservice.auth.AuthController;
+import com.hotelgo.taxiservice.email.EmailService;
+import com.hotelgo.taxiservice.taxista.EstadoTaxista;
+import com.hotelgo.taxiservice.taxista.Taxista;
 import com.hotelgo.taxiservice.taxista.TaxistaService;
+import com.hotelgo.taxiservice.taxista.TipoDocumento;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 @RequiredArgsConstructor
 public class WebController {
 
     private final TaxistaService taxistaService;
+    private final EmailService emailService;
 
     /** Landing page pública con opciones para Iniciar Sesión como Superadmin y Registrarse como Taxista. */
     @GetMapping("/")
@@ -87,7 +94,7 @@ public class WebController {
 
     @GetMapping("/hoteles")
     public String hoteles() {
-        return "hoteles";
+        return "redirect:/dashboard";
     }
 
     @GetMapping("/configuracion")
@@ -98,5 +105,23 @@ public class WebController {
     @GetMapping("/perfil")
     public String perfil() {
         return "perfil";
+    }
+
+    /** Vista previa directa del diseño del correo de aprobación/habilitación en el navegador. */
+    @GetMapping(value = "/email-preview/aprobacion", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public String previewEmailAprobacion() {
+        Taxista mock = new Taxista();
+        mock.setId(1L);
+        mock.setNombres("Carlos");
+        mock.setApellidos("Mendoza Rivera");
+        mock.setTipoDocumento(TipoDocumento.DNI);
+        mock.setNumeroDocumento("72849102");
+        mock.setCorreoElectronico("carlos.mendoza@email.com");
+        mock.setTelefono("+51 987 654 321");
+        mock.setDomicilio("Av. Larco 456, Miraflores, Lima");
+        mock.setPlacaAuto("ABC-123");
+        mock.setEstado(EstadoTaxista.HABILITADO);
+        return emailService.generarHtmlAprobacion(mock);
     }
 }

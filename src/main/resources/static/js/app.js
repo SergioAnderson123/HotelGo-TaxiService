@@ -35,6 +35,144 @@ const app = {
         }
     },
 
+    formatearDocumento(tipo, numero) {
+        const e = t => this.escapeHtml(t);
+        if (!tipo && !numero) return '<span class="muted">—</span>';
+        let tipoLabel = (tipo || 'DOC').toUpperCase();
+        if (tipoLabel === 'CARNET_EXTRANJERIA') tipoLabel = 'C. Extranjería';
+        else if (tipoLabel === 'PASAPORTE') tipoLabel = 'Pasaporte';
+        else if (tipoLabel === 'DNI') tipoLabel = 'DNI';
+
+        return `
+            <div class="doc-cell">
+                <span class="doc-pill">${e(tipoLabel)}</span>
+                <span class="doc-number">${e(numero || '—')}</span>
+            </div>
+        `;
+    },
+
+    pagination: {
+        conductores: { page: 1, pageSize: 8 },
+        aprobaciones: { page: 1, pageSize: 8 },
+        viajes: { page: 1, pageSize: 8 }
+    },
+
+    onSearchInput(modulo) {
+        if (this.pagination[modulo]) this.pagination[modulo].page = 1;
+        if (modulo === 'conductores') this.renderConductoresTable();
+        else if (modulo === 'aprobaciones') this.renderAprobacionesTable();
+        else if (modulo === 'viajes') this.renderViajesTable();
+    },
+
+    cambiarPagina(modulo, nuevaPagina) {
+        if (!this.pagination[modulo]) return;
+        this.pagination[modulo].page = Math.max(1, nuevaPagina);
+        if (modulo === 'conductores') this.renderConductoresTable();
+        else if (modulo === 'aprobaciones') this.renderAprobacionesTable();
+        else if (modulo === 'viajes') this.renderViajesTable();
+    },
+
+    cambiarPageSize(modulo, nuevoSize) {
+        if (!this.pagination[modulo]) return;
+        this.pagination[modulo].pageSize = parseInt(nuevoSize, 10) || 8;
+        this.pagination[modulo].page = 1;
+        if (modulo === 'conductores') this.renderConductoresTable();
+        else if (modulo === 'aprobaciones') this.renderAprobacionesTable();
+        else if (modulo === 'viajes') this.renderViajesTable();
+    },
+
+    ejecutarAccion(selectEl) {
+        if (!selectEl) return;
+        const val = selectEl.value;
+        selectEl.selectedIndex = 0;
+        if (!val) return;
+
+        const partes = val.split(':');
+        const comando = partes[0];
+        const id = Number(partes[1]);
+
+        if (comando === 'evaluar') {
+            this.evaluarConductor(id);
+        } else if (comando === 'estado') {
+            const nuevoEstado = partes[2];
+            this.pedirCambioEstado(null, id, nuevoEstado);
+        } else if (comando === 'editar') {
+            this.editarConductor(null, id);
+        }
+    },
+
+    renderPaginationControls(modulo, totalItems, countElId, controlsElId, labelSingular, labelPlural) {
+        const pag = this.pagination[modulo] || { page: 1, pageSize: 8 };
+        const totalPages = Math.max(1, Math.ceil(totalItems / pag.pageSize));
+        if (pag.page > totalPages) pag.page = totalPages;
+        const page = pag.page;
+        const pageSize = pag.pageSize;
+
+        const startItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+        const endItem = Math.min(page * pageSize, totalItems);
+
+        const countEl = document.getElementById(countElId);
+        if (countEl) {
+            if (totalItems === 0) {
+                countEl.textContent = `0 ${labelPlural}`;
+            } else {
+                countEl.innerHTML = `Mostrando <b>${startItem}</b> &ndash; <b>${endItem}</b> de <b>${totalItems}</b> ${totalItems === 1 ? labelSingular : labelPlural}`;
+            }
+        }
+
+        const controlsEl = document.getElementById(controlsElId);
+        if (!controlsEl) return;
+
+        if (totalItems === 0) {
+            controlsEl.innerHTML = '';
+            return;
+        }
+
+        let buttonsHtml = '';
+
+        const prevDisabled = page <= 1 ? 'disabled' : '';
+        buttonsHtml += `<button type="button" class="page-btn nav-btn" ${prevDisabled} onclick="app.cambiarPagina('${modulo}', ${page - 1})" title="Página anterior">&lsaquo; Anterior</button>`;
+
+        let pages = [];
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            if (page <= 4) {
+                pages = [1, 2, 3, 4, 5, '...', totalPages];
+            } else if (page >= totalPages - 3) {
+                pages = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+            } else {
+                pages = [1, '...', page - 1, page, page + 1, '...', totalPages];
+            }
+        }
+
+        pages.forEach(p => {
+            if (p === '...') {
+                buttonsHtml += `<span class="page-dots">&hellip;</span>`;
+            } else {
+                const isActive = p === page ? 'active' : '';
+                buttonsHtml += `<button type="button" class="page-btn ${isActive}" onclick="app.cambiarPagina('${modulo}', ${p})">${p}</button>`;
+            }
+        });
+
+        const nextDisabled = page >= totalPages ? 'disabled' : '';
+        buttonsHtml += `<button type="button" class="page-btn nav-btn" ${nextDisabled} onclick="app.cambiarPagina('${modulo}', ${page + 1})" title="Página siguiente">Siguiente &rsaquo;</button>`;
+
+        const sizeSelect = `
+            <div class="pagination-size">
+                <label for="${modulo}-page-size">Por pág:</label>
+                <select id="${modulo}-page-size" onchange="app.cambiarPageSize('${modulo}', this.value)">
+                    <option value="5" ${pageSize === 5 ? 'selected' : ''}>5</option>
+                    <option value="8" ${pageSize === 8 ? 'selected' : ''}>8</option>
+                    <option value="15" ${pageSize === 15 ? 'selected' : ''}>15</option>
+                    <option value="25" ${pageSize === 25 ? 'selected' : ''}>25</option>
+                </select>
+            </div>
+        `;
+
+        controlsEl.innerHTML = buttonsHtml + sizeSelect;
+    },
+
     init() {
         if (document.getElementById('dashboard-content')) {
             this.loadDashboardData();
@@ -46,8 +184,6 @@ const app = {
             this.loadViajesData();
         } else if (document.getElementById('configuracion-content')) {
             this.loadConfiguracionData();
-        } else if (document.getElementById('hoteles-content')) {
-            this.loadHotelesData();
         }
         this.syncSidebarPendientes();
     },
@@ -176,6 +312,7 @@ const app = {
         document.querySelectorAll('#filtro-estado-aprobaciones .pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         this.filtroEstadoAprobaciones = pill.dataset.estado;
+        this.pagination.aprobaciones.page = 1;
         this.renderAprobacionesTable();
     },
 
@@ -203,62 +340,41 @@ const app = {
 
         const busqueda = (document.getElementById('buscar-aprobacion')?.value || '').trim().toLowerCase();
         const todosDrivers = this.drivers || [];
-        const filtro = this.filtroEstadoAprobaciones || 'PENDIENTE';
 
-        const filtrados = todosDrivers.filter(d => {
-            const estado = (d.estado || '').toUpperCase();
-            if (filtro === 'TODOS') return true;
-            return estado === filtro;
-        });
+        // En la tabla Aprobaciones SOLO deben estar los nuevos taxistas esperando aprobación (PENDIENTE)
+        const pendientes = todosDrivers.filter(d => (d.estado || '').toUpperCase() === 'PENDIENTE');
 
-        const visibles = filtrados.filter(d => {
+        const visibles = pendientes.filter(d => {
             const doc = d.numeroDocumento || '';
             const texto = `${d.nombres || ''} ${d.apellidos || ''} ${d.placaAuto || ''} ${doc} ${d.correoElectronico || ''}`.toLowerCase();
             return !busqueda || texto.includes(busqueda);
         });
 
-        const totalPendientes = todosDrivers.filter(d => (d.estado || '').toUpperCase() === 'PENDIENTE').length;
-
         if (visibles.length === 0) {
-            let mensaje = 'Ninguna solicitud coincide con la búsqueda.';
-            if (!busqueda) {
-                if (filtro === 'PENDIENTE') {
-                    mensaje = '✓ No hay solicitudes pendientes de evaluación en este momento (puedes ver solicitudes anteriores en la pestaña "Aprobados" o "Todas").';
-                } else {
-                    mensaje = `No hay solicitudes registradas con estado ${filtro}.`;
-                }
-            }
+            const mensaje = busqueda
+                ? 'Ninguna solicitud pendiente coincide con la búsqueda.'
+                : '✓ No hay solicitudes de nuevos taxistas pendientes de aprobación en este momento.';
             tbody.innerHTML = `<tr><td colspan="6" class="empty-row">${mensaje}</td></tr>`;
         } else {
-            tbody.innerHTML = visibles.map(d => {
-                const fechaReg = this.formatearFechaRegistro(d.fechaRegistro);
-                const docTexto = d.tipoDocumento ? `${d.tipoDocumento}: <b>${this.escapeHtml(d.numeroDocumento)}</b>` : (d.numeroDocumento || '—');
-                const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: 'inactive' };
+            const pag = this.pagination.aprobaciones;
+            const totalPages = Math.max(1, Math.ceil(visibles.length / pag.pageSize));
+            if (pag.page > totalPages) pag.page = totalPages;
+            const inicio = (pag.page - 1) * pag.pageSize;
+            const paginaItems = visibles.slice(inicio, inicio + pag.pageSize);
 
-                let acciones = '';
-                if (d.estado === 'PENDIENTE') {
-                    acciones = `
-                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
-                            Evaluar Expediente
-                        </button>
-                        <a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Aprobar</a>
-                        <a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Rechazar</a>
-                    `;
-                } else if (d.estado === 'HABILITADO') {
-                    acciones = `
-                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
-                            Ver Expediente
-                        </button>
-                        <a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Deshabilitar</a>
-                    `;
-                } else {
-                    acciones = `
-                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
-                            Ver Expediente
-                        </button>
-                        <a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Habilitar</a>
-                    `;
-                }
+            tbody.innerHTML = paginaItems.map(d => {
+                const fechaReg = this.formatearFechaRegistro(d.fechaRegistro);
+                const docHtml = this.formatearDocumento(d.tipoDocumento, d.numeroDocumento);
+                const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: 'Pendiente de aprobación', clase: 'inactive' };
+
+                const acciones = `
+                    <select class="action-select" onchange="app.ejecutarAccion(this)">
+                        <option value="" disabled selected>Acciones ▾</option>
+                        <option value="evaluar:${d.id}">📋 Evaluar Expediente</option>
+                        <option value="estado:${d.id}:HABILITADO">✓ Aprobar Solicitud</option>
+                        <option value="estado:${d.id}:DESHABILITADO">✕ Rechazar Solicitud</option>
+                    </select>
+                `;
 
                 return `
                     <tr>
@@ -266,19 +382,19 @@ const app = {
                             <div class="driver-info">
                                 ${this.avatarHtml(d)}
                                 <div>
-                                    <b>${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</b>
-                                    <div style="font-size: 11px; color: var(--text-secondary);">${this.escapeHtml(d.telefono || '')}</div>
+                                    <div style="font-weight: 700; color: var(--text-primary);">${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</div>
+                                    <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${this.escapeHtml(d.telefono || '—')}</div>
                                 </div>
                             </div>
                         </td>
-                        <td><small>${docTexto}</small></td>
+                        <td>${docHtml}</td>
                         <td>
-                            <span style="font-weight: 700; letter-spacing: 0.5px;">${this.escapeHtml(d.placaAuto)}</span>
+                            <span class="placa-badge">${this.escapeHtml(d.placaAuto || '—')}</span>
                         </td>
-                        <td><small style="color: var(--text-secondary);">${fechaReg}</small></td>
+                        <td><span style="color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums;">${fechaReg}</span></td>
                         <td><span class="badge ${etiqueta.clase}">${etiqueta.texto}</span></td>
-                        <td>
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <td class="text-right">
+                            <div class="table-actions">
                                 ${acciones}
                             </div>
                         </td>
@@ -286,10 +402,7 @@ const app = {
             }).join('');
         }
 
-        const countEl = document.getElementById('aprobaciones-count');
-        if (countEl) {
-            countEl.textContent = `Mostrando ${visibles.length} de ${filtrados.length} solicitud${filtrados.length === 1 ? '' : 'es'} (${totalPendientes} pendiente${totalPendientes === 1 ? '' : 's'})`;
-        }
+        this.renderPaginationControls('aprobaciones', visibles.length, 'aprobaciones-count', 'aprobaciones-pagination-controls', 'solicitud pendiente', 'solicitudes pendientes');
     },
 
     // ═══════════════ Subsección 2: Conductores (Los que ya fueron aprobados) ═══════════════
@@ -299,6 +412,7 @@ const app = {
         document.querySelectorAll('#filtro-estado-aprobados .pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         this.filtroEstadoAprobados = pill.dataset.estado;
+        this.pagination.conductores.page = 1;
         this.renderConductoresTable();
     },
 
@@ -324,11 +438,12 @@ const app = {
         const tbody = document.getElementById('conductores-tbody');
         if (!tbody) return;
 
-        // Lista de todos los conductores registrados en el sistema
+        // En la tabla Conductores SOLO deben estar los aprobados (HABILITADO o DESHABILITADO), NUNCA pendientes
         const todos = this.drivers || [];
+        const aprobados = todos.filter(d => (d.estado || '').toUpperCase() !== 'PENDIENTE');
 
         const busqueda = (document.getElementById('buscar-conductor')?.value || '').trim().toLowerCase();
-        const visibles = todos.filter(d => {
+        const visibles = aprobados.filter(d => {
             const pasaEstado = this.filtroEstadoAprobados === 'TODOS' || d.estado === this.filtroEstadoAprobados;
             const doc = d.numeroDocumento || '';
             const texto = `${d.nombres} ${d.apellidos} ${d.placaAuto} ${doc}`.toLowerCase();
@@ -336,23 +451,27 @@ const app = {
         });
 
         if (visibles.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${todos.length === 0
-                ? 'Aún no hay conductores registrados.'
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${aprobados.length === 0
+                ? 'Aún no hay conductores aprobados registrados.'
                 : 'Ningún conductor coincide con el filtro.'}</td></tr>`;
         } else {
-            tbody.innerHTML = visibles.map(d => {
+            const pag = this.pagination.conductores;
+            const totalPages = Math.max(1, Math.ceil(visibles.length / pag.pageSize));
+            if (pag.page > totalPages) pag.page = totalPages;
+            const inicio = (pag.page - 1) * pag.pageSize;
+            const paginaItems = visibles.slice(inicio, inicio + pag.pageSize);
+
+            tbody.innerHTML = paginaItems.map(d => {
                 const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
-                let accionCambio = '';
-                if (d.estado === 'HABILITADO') {
-                    accionCambio = `<a href="#" class="action-link danger" onclick="app.pedirCambioEstado(event, ${d.id}, 'DESHABILITADO')">Deshabilitar</a>`;
-                } else if (d.estado === 'PENDIENTE') {
-                    accionCambio = `<a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Aprobar</a>`;
-                } else {
-                    accionCambio = `<a href="#" class="action-link success" onclick="app.pedirCambioEstado(event, ${d.id}, 'HABILITADO')">Habilitar</a>`;
-                }
+                const accionCambio = d.estado === 'HABILITADO'
+                    ? `<option value="estado:${d.id}:DESHABILITADO">⛔ Deshabilitar</option>`
+                    : `<option value="estado:${d.id}:HABILITADO">✓ Habilitar</option>`;
 
                 const fechaReg = this.formatearFechaRegistro(d.fechaRegistro);
-                const docTexto = d.tipoDocumento ? `${d.tipoDocumento}: <b>${this.escapeHtml(d.numeroDocumento)}</b>` : (d.numeroDocumento || '—');
+                const docHtml = this.formatearDocumento(d.tipoDocumento, d.numeroDocumento);
+                const ratingHtml = d.valoracionPromedio
+                    ? `<span class="rating-pill"><span class="star">★</span> ${d.valoracionPromedio.toFixed(1)}</span>`
+                    : `<span class="rating-pill new">Nuevo</span>`;
 
                 return `
                     <tr>
@@ -360,33 +479,33 @@ const app = {
                             <div class="driver-info">
                                 ${this.avatarHtml(d)}
                                 <div>
-                                    <b>${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</b>
-                                    <div style="font-size: 11px; color: var(--text-secondary);">${this.escapeHtml(d.telefono || '')}</div>
+                                    <div style="font-weight: 700; color: var(--text-primary);">${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</div>
+                                    <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${this.escapeHtml(d.telefono || '—')}</div>
                                 </div>
                             </div>
                         </td>
-                        <td><small>${docTexto}</small></td>
+                        <td>${docHtml}</td>
                         <td>
-                            <span style="font-weight: 700; letter-spacing: 0.5px;">${this.escapeHtml(d.placaAuto)}</span>
+                            <span class="placa-badge">${this.escapeHtml(d.placaAuto || '—')}</span>
                         </td>
                         <td><span class="badge ${etiqueta.clase}">${etiqueta.texto}</span></td>
-                        <td>${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + ' ★' : '<span style="color: #999;">Nuevo</span>'}</td>
-                        <td><small style="color: var(--text-secondary);">${fechaReg}</small></td>
-                        <td>
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="app.evaluarConductor(${d.id})">
-                                    Ver Expediente
-                                </button>
-                                ${accionCambio}
-                                <a href="#" class="action-link" onclick="app.editarConductor(event, ${d.id})">Editar</a>
+                        <td class="text-center">${ratingHtml}</td>
+                        <td><span style="color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums;">${fechaReg}</span></td>
+                        <td class="text-right">
+                            <div class="table-actions">
+                                <select class="action-select" onchange="app.ejecutarAccion(this)">
+                                    <option value="" disabled selected>Acciones ▾</option>
+                                    <option value="evaluar:${d.id}">📄 Ver Expediente</option>
+                                    ${accionCambio}
+                                    <option value="editar:${d.id}">✏️ Editar Conductor</option>
+                                </select>
                             </div>
                         </td>
                     </tr>`;
             }).join('');
         }
 
-        const countEl = document.getElementById('conductores-count');
-        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${todos.length} conductores`;
+        this.renderPaginationControls('conductores', visibles.length, 'conductores-count', 'conductores-pagination-controls', 'conductor aprobado', 'conductores aprobados');
     },
 
     renderDriversTable() {
@@ -709,6 +828,7 @@ const app = {
         document.querySelectorAll('#filtro-viaje .pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         this.filtroViaje = pill.dataset.grupo;
+        this.pagination.viajes.page = 1;
         this.renderViajesTable();
     },
 
@@ -754,23 +874,32 @@ const app = {
                 ? 'Aún no hay servicios de taxi solicitados.'
                 : 'Ningún servicio coincide con el filtro.'}</td></tr>`;
         } else {
+            const pag = this.pagination.viajes;
+            const totalPages = Math.max(1, Math.ceil(visibles.length / pag.pageSize));
+            if (pag.page > totalPages) pag.page = totalPages;
+            const inicio = (pag.page - 1) * pag.pageSize;
+            const paginaItems = visibles.slice(inicio, inicio + pag.pageSize);
+
             const e = t => this.escapeHtml(t);
-            tbody.innerHTML = visibles.map(v => {
+            tbody.innerHTML = paginaItems.map(v => {
                 const estado = this.ESTADOS_VIAJE[v.estado] || { texto: v.estado, clase: '' };
                 const conductor = v.conductor
-                    ? `<b>${e(v.conductor.nombres)} ${e(v.conductor.apellidos)}</b><br><small>${e(v.conductor.placaAuto)}</small>`
+                    ? `<div><b>${e(v.conductor.nombres)} ${e(v.conductor.apellidos)}</b></div><div style="margin-top: 3px;"><span class="placa-badge">${e(v.conductor.placaAuto)}</span></div>`
                     : '<span class="muted">Sin asignar</span>';
                 const ubicacion = v.ubicacion && this.EN_CURSO.includes(v.estado)
                     ? `<a class="action-link" target="_blank" rel="noopener"
                           href="https://www.google.com/maps/search/?api=1&query=${v.ubicacion.latitud},${v.ubicacion.longitud}">Ver en mapa</a>
-                       <br><small>${this.haceCuanto(v.ubicacion.actualizada)}</small>`
+                       <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${this.haceCuanto(v.ubicacion.actualizada)}</div>`
                     : '<span class="muted">—</span>';
                 return `
                     <tr>
-                        <td><b>${v.id}</b></td>
-                        <td>${this.formatearFecha(v.fechaSolicitud)}</td>
-                        <td>${e(v.pasajero)}<br><small>${e(v.codigoReserva)}</small></td>
-                        <td>${e(v.hotelNombre)} → ${e(v.aeropuerto)}</td>
+                        <td class="text-center"><b>${v.id}</b></td>
+                        <td><span style="color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums;">${this.formatearFecha(v.fechaSolicitud)}</span></td>
+                        <td>
+                            <div style="font-weight: 700;">${e(v.pasajero)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-secondary); font-family: monospace;">${e(v.codigoReserva)}</div>
+                        </td>
+                        <td><span style="font-size: 13px;">${e(v.hotelNombre)} &rarr; ${e(v.aeropuerto)}</span></td>
                         <td>${conductor}</td>
                         <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
                         <td>${ubicacion}</td>
@@ -778,8 +907,7 @@ const app = {
             }).join('');
         }
 
-        const countEl = document.getElementById('viajes-count');
-        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.viajes.length} servicios`;
+        this.renderPaginationControls('viajes', visibles.length, 'viajes-count', 'viajes-pagination-controls', 'servicio', 'servicios');
     },
 
     config: null,
@@ -845,138 +973,6 @@ const app = {
             estadoEl.textContent = 'No se pudo guardar la configuración.';
         } finally {
             btn.disabled = false;
-        }
-    },
-
-    // ═══════════════ Hoteles ═══════════════
-    hoteles: [],
-    filtroHotel: 'TODOS',
-
-    ETIQUETAS_HOTEL: {
-        ACTIVO: { texto: 'Activo', clase: 'active' },
-        EN_REVISION: { texto: 'En Revisión', clase: 'inactive' },
-        SUSPENDIDO: { texto: 'Suspendido', clase: 'suspended' }
-    },
-
-    async loadHotelesData() {
-        const tbody = document.getElementById('hoteles-tbody');
-        if (!tbody) return;
-        try {
-            const response = await fetch('/api/hoteles');
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            this.hoteles = await response.json();
-        } catch (e) {
-            console.error(e);
-            tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No se pudo cargar la lista de hoteles.</td></tr>';
-            return;
-        }
-        this.renderHotelesTable();
-    },
-
-    setFiltroHotel(pill) {
-        document.querySelectorAll('#filtro-hotel .pill').forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        this.filtroHotel = pill.dataset.estado;
-        this.renderHotelesTable();
-    },
-
-    renderHotelesTable() {
-        const tbody = document.getElementById('hoteles-tbody');
-        if (!tbody) return;
-        const e = t => this.escapeHtml(t);
-        const busqueda = (document.getElementById('buscar-hotel')?.value || '').trim().toLowerCase();
-        const visibles = this.hoteles.filter(h =>
-            (this.filtroHotel === 'TODOS' || h.estado === this.filtroHotel)
-            && (!busqueda || `${h.nombre} ${h.direccion}`.toLowerCase().includes(busqueda)));
-
-        tbody.innerHTML = visibles.length === 0
-            ? `<tr><td colspan="7" class="empty-row">${this.hoteles.length === 0
-                ? 'Aún no hay hoteles registrados.' : 'Ningún hotel coincide con el filtro.'}</td></tr>`
-            : visibles.map(h => {
-                const et = this.ETIQUETAS_HOTEL[h.estado] || { texto: h.estado, clase: '' };
-                const accion = h.estado === 'SUSPENDIDO'
-                    ? `<a href="#" class="action-link success" onclick="app.cambiarEstadoHotel(event, ${h.id}, 'ACTIVO')">Activar</a>`
-                    : `<a href="#" class="action-link danger" onclick="app.cambiarEstadoHotel(event, ${h.id}, 'SUSPENDIDO')">Suspender</a>`;
-                return `
-                    <tr>
-                        <td><b>${e(h.nombre)}</b></td>
-                        <td>${e(h.direccion)}</td>
-                        <td>${e(h.telefono)}${h.encargado ? `<br><small>${e(h.encargado)}</small>` : ''}</td>
-                        <td>${'★'.repeat(h.estrellas)}</td>
-                        <td><span class="badge ${et.clase}">${et.texto}</span></td>
-                        <td>${h.viajes} servicio${h.viajes === 1 ? '' : 's'}</td>
-                        <td>${accion}</td>
-                    </tr>`;
-            }).join('');
-
-        const countEl = document.getElementById('hoteles-count');
-        if (countEl) countEl.textContent = `Mostrando ${visibles.length} de ${this.hoteles.length} hoteles aliados`;
-    },
-
-    async cambiarEstadoHotel(event, id, estado) {
-        if (event) event.preventDefault();
-        try {
-            const response = await fetch(`/api/hoteles/${id}/estado`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ estado })
-            });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            const actualizado = await response.json();
-            this.hoteles = this.hoteles.map(h => h.id === id ? actualizado : h);
-            this.renderHotelesTable();
-        } catch (e) {
-            console.error(e);
-        }
-    },
-
-    async submitHotel(event) {
-        event.preventDefault();
-
-        const errorEl = document.getElementById('form-hotel-error');
-        const successEl = document.getElementById('form-hotel-success');
-        const submitBtn = document.getElementById('btn-submit-hotel');
-
-        errorEl.style.display = 'none';
-        successEl.style.display = 'none';
-
-        const payload = {
-            nombre: document.getElementById('inp-hotel-nombre').value.trim(),
-            estrellas: parseInt(document.getElementById('inp-hotel-estrellas').value, 10),
-            direccion: document.getElementById('inp-hotel-direccion').value.trim(),
-            telefono: document.getElementById('inp-hotel-telefono').value.trim(),
-            encargado: document.getElementById('inp-hotel-encargado').value.trim(),
-            correo: document.getElementById('inp-hotel-correo').value.trim()
-        };
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Registrando...';
-
-        try {
-            const response = await fetch('/api/hoteles', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (!response.ok) {
-                let msg = 'No se pudo registrar el hotel.';
-                try { msg = (await response.json()).message || msg; } catch (e) { }
-                throw new Error(msg);
-            }
-            successEl.textContent = '✓ Hotel registrado exitosamente.';
-            successEl.style.display = 'block';
-            document.getElementById('form-hotel').reset();
-            await this.loadHotelesData();
-            setTimeout(() => {
-                document.getElementById('modal-hotel').classList.remove('show');
-                successEl.style.display = 'none';
-            }, 1200);
-        } catch (e) {
-            errorEl.textContent = e.message;
-            errorEl.style.display = 'block';
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Registrar Hotel';
         }
     }
 };
