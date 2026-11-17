@@ -184,6 +184,21 @@
                     </div>
                 </div>
 
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label for="edit-marca">Marca del Vehículo</label>
+                        <input type="text" id="edit-marca" placeholder="Ej: Toyota">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-modelo">Modelo del Vehículo</label>
+                        <input type="text" id="edit-modelo" placeholder="Ej: Corolla">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-color">Color del Vehículo</label>
+                        <input type="text" id="edit-color" placeholder="Ej: Blanco">
+                    </div>
+                </div>
+
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label for="edit-fotoUrl">URL Fotografía Personal del Conductor</label>
@@ -317,6 +332,9 @@
             document.getElementById('edit-correo').value = t.correoElectronico || '';
             document.getElementById('edit-domicilio').value = t.domicilio || '';
             document.getElementById('edit-placa').value = t.placaAuto || '';
+            document.getElementById('edit-marca').value = t.marcaAuto || '';
+            document.getElementById('edit-modelo').value = t.modeloAuto || '';
+            document.getElementById('edit-color').value = t.colorAuto || '';
             
             const ratingTexto = t.valoracionPromedio ? `${t.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún';
             document.getElementById('edit-rating').value = ratingTexto;
@@ -382,6 +400,9 @@
                 telefono: document.getElementById('edit-telefono').value.trim(),
                 domicilio: document.getElementById('edit-domicilio').value.trim(),
                 placaAuto: document.getElementById('edit-placa').value.trim().toUpperCase(),
+                marcaAuto: document.getElementById('edit-marca').value.trim(),
+                modeloAuto: document.getElementById('edit-modelo').value.trim(),
+                colorAuto: document.getElementById('edit-color').value.trim(),
                 fotoUrl: document.getElementById('edit-fotoUrl').value.trim(),
                 fotoAutoUrl: document.getElementById('edit-fotoAutoUrl').value.trim()
             };

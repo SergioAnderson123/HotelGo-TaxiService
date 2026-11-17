@@ -177,7 +177,8 @@ public class WebSecurityConfig {
                 // Operaciones de administracion: solo el Superadmin (sesion web o JWT de superadmin)
                 auth.requestMatchers(HttpMethod.GET, "/api/taxistas", "/api/taxistas/documento/**").hasAuthority("SUPERADMIN");
                 auth.requestMatchers(HttpMethod.PATCH, "/api/taxistas/*/estado", "/api/hoteles/*/estado").hasAuthority("SUPERADMIN");
-                auth.requestMatchers(HttpMethod.PUT, "/api/taxistas/*", "/api/configuracion").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.PUT, "/api/configuracion").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.PUT, "/api/taxistas/*").hasAnyAuthority("TAXISTA", "SUPERADMIN");
                 auth.requestMatchers(HttpMethod.POST, "/api/hoteles").hasAuthority("SUPERADMIN");
                 auth.requestMatchers("/api/**").authenticated();
             } else {

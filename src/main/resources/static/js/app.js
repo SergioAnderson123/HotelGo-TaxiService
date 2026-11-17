@@ -577,6 +577,10 @@ const app = {
                     <div style="font-weight: 800; font-size: 16px; color: var(--accent-dark);">${this.escapeHtml(d.placaAuto)}</div>
                 </div>
                 <div>
+                    <span style="color: var(--text-secondary); font-size: 12px;">Vehículo (Marca / Modelo / Color):</span>
+                    <div style="font-weight: 600;">${this.escapeHtml([d.marcaAuto, d.modeloAuto, d.colorAuto].filter(Boolean).join(' · ') || '—')}</div>
+                </div>
+                <div>
                     <span style="color: var(--text-secondary); font-size: 12px;">Calificación Promedio:</span>
                     <div style="font-weight: 700; color: #D4A35B;">${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + ' ★' : 'Sin viajes aún'}</div>
                 </div>
@@ -717,6 +721,9 @@ const app = {
         document.getElementById('inp-correo').value = d.correoElectronico || '';
         document.getElementById('inp-domicilio').value = d.domicilio || '';
         document.getElementById('inp-placa').value = d.placaAuto || '';
+        if (document.getElementById('inp-marca')) document.getElementById('inp-marca').value = d.marcaAuto || '';
+        if (document.getElementById('inp-modelo')) document.getElementById('inp-modelo').value = d.modeloAuto || '';
+        if (document.getElementById('inp-color')) document.getElementById('inp-color').value = d.colorAuto || '';
         document.getElementById('inp-fotoUrl').value = d.fotoUrl || '';
         document.getElementById('inp-fotoAutoUrl').value = d.fotoAutoUrl || '';
 
@@ -748,6 +755,9 @@ const app = {
             telefono: document.getElementById('inp-telefono').value.trim(),
             domicilio: document.getElementById('inp-domicilio').value.trim(),
             placaAuto: document.getElementById('inp-placa').value.trim().toUpperCase(),
+            marcaAuto: document.getElementById('inp-marca')?.value.trim() || null,
+            modeloAuto: document.getElementById('inp-modelo')?.value.trim() || null,
+            colorAuto: document.getElementById('inp-color')?.value.trim() || null,
             fotoUrl: document.getElementById('inp-fotoUrl').value.trim(),
             fotoAutoUrl: document.getElementById('inp-fotoAutoUrl').value.trim()
         };

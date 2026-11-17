@@ -46,5 +46,11 @@ public class TaxistaActualizarRequest {
     @NotBlank
     private String placaAuto;
 
+    private String marcaAuto;
+
+    private String modeloAuto;
+
+    private String colorAuto;
+
     private String fotoAutoUrl;
 }

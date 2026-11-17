@@ -98,6 +98,36 @@ public class ViajeService {
         }
     }
 
+    /**
+     * Un taxista solo puede listar los pedidos SOLICITADOS disponibles (si esta HABILITADO)
+     * o sus propios servicios (historial y servicio en curso). Consultar los de otro taxista responde 403.
+     */
+    @Transactional(readOnly = true)
+    public List<ViajeResponse> listarParaTaxista(Long miTaxistaId, EstadoViaje estado, Long filtroTaxistaId) {
+        if (filtroTaxistaId != null && !filtroTaxistaId.equals(miTaxistaId)) {
+            throw new ForbiddenException("Un taxista solo puede consultar sus propios servicios");
+        }
+        if (filtroTaxistaId == null && estado == EstadoViaje.SOLICITADO) {
+            verificarTaxistaHabilitado(miTaxistaId);
+            return listar(EstadoViaje.SOLICITADO, null);
+        }
+        return listar(estado, miTaxistaId);
+    }
+
+    /** Un taxista solo puede ver un servicio si es el suyo, o si sigue SOLICITADO y el taxista esta HABILITADO. */
+    @Transactional(readOnly = true)
+    public void verificarAccesoTaxista(Long id, Long taxistaId) {
+        Viaje viaje = buscarOFallar(id);
+        if (viaje.getConductor() != null && viaje.getConductor().getId().equals(taxistaId)) {
+            return;
+        }
+        if (viaje.getEstado() == EstadoViaje.SOLICITADO) {
+            verificarTaxistaHabilitado(taxistaId);
+            return;
+        }
+        throw new ForbiddenException("Este servicio no está asignado al taxista " + taxistaId);
+    }
+
     @Transactional(readOnly = true)
     public ViajeResponse obtener(Long id) {
         return toResponse(buscarOFallar(id), false);
@@ -107,11 +137,7 @@ public class ViajeService {
     @Transactional
     public ViajeResponse aceptar(Long id, AccionTaxistaRequest.Aceptar request) {
         buscarOFallar(id);
-        Taxista taxista = taxistaRepository.findById(request.getTaxistaId())
-                .orElseThrow(() -> new ResourceNotFoundException("Taxista no encontrado: " + request.getTaxistaId()));
-        if (taxista.getEstado() != EstadoTaxista.HABILITADO) {
-            throw new ForbiddenException("El taxista no está habilitado para prestar servicios");
-        }
+        Taxista taxista = verificarTaxistaHabilitado(request.getTaxistaId());
         if (viajeRepository.existsByConductorIdAndEstadoIn(taxista.getId(), EstadoViaje.ACTIVOS)) {
             throw new ConflictException("El taxista ya tiene un servicio en curso");
         }
@@ -183,10 +209,22 @@ public class ViajeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Servicio de taxi no encontrado: " + id));
     }
 
+    private Taxista verificarTaxistaHabilitado(Long taxistaId) {
+        Taxista taxista = taxistaRepository.findById(taxistaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Taxista no encontrado: " + taxistaId));
+        if (taxista.getEstado() != EstadoTaxista.HABILITADO) {
+            throw new ForbiddenException("El taxista no está habilitado para prestar servicios");
+        }
+        return taxista;
+    }
+
     private Viaje buscarDelTaxista(Long id, Long taxistaId) {
         Viaje viaje = buscarOFallar(id);
         if (viaje.getConductor() == null || !viaje.getConductor().getId().equals(taxistaId)) {
             throw new ForbiddenException("Este servicio no está asignado al taxista " + taxistaId);
+        }
+        if (viaje.getConductor().getEstado() != EstadoTaxista.HABILITADO) {
+            throw new ForbiddenException("El taxista no está habilitado para prestar servicios");
         }
         return viaje;
     }

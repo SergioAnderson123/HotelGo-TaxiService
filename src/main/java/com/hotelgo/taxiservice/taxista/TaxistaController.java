@@ -1,5 +1,6 @@
 package com.hotelgo.taxiservice.taxista;
 
+import com.hotelgo.taxiservice.auth.AuthController;
 import com.hotelgo.taxiservice.auth.JwtAuthenticationFilter;
 import com.hotelgo.taxiservice.auth.JwtService;
 import com.hotelgo.taxiservice.auth.Rol;
@@ -111,10 +112,22 @@ public class TaxistaController {
 
     /** Actualización de información personal y del vehículo del taxista. */
     @PutMapping("/{id}")
-    public TaxistaResponse actualizar(@PathVariable Long id, @Valid @RequestBody TaxistaActualizarRequest request) {
+    public TaxistaResponse actualizar(@PathVariable Long id,
+                                      @Valid @RequestBody TaxistaActualizarRequest request,
+                                      HttpSession session) {
         Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
-        if (claims.isPresent() && claims.get().rol() == Rol.TAXISTA && !id.equals(claims.get().taxistaId())) {
-            throw new ForbiddenException("Un taxista solo puede modificar su propio perfil");
+        if (claims.isPresent()) {
+            if (claims.get().rol() == Rol.CLIENTE) {
+                throw new ForbiddenException("Un huesped no puede modificar el perfil de un taxista");
+            }
+            if (claims.get().rol() == Rol.TAXISTA && !id.equals(claims.get().taxistaId())) {
+                throw new ForbiddenException("Un taxista solo puede modificar su propio perfil");
+            }
+        } else if (session != null && session.getAttribute(AuthController.SESSION_ADMIN) == null) {
+            Optional<Long> taxistaSesion = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+            if (taxistaSesion.isPresent() && !id.equals(taxistaSesion.get())) {
+                throw new ForbiddenException("Un taxista solo puede modificar su propio perfil");
+            }
         }
         return taxistaService.actualizar(id, request);
     }

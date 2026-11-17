@@ -123,6 +123,21 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="form-row-3" style="margin-top: 14px;">
+                    <div class="form-group">
+                        <label for="reg-marca">Marca del Vehículo <span class="required">*</span></label>
+                        <input type="text" id="reg-marca" required placeholder="Ej: Toyota">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-modelo">Modelo del Vehículo <span class="required">*</span></label>
+                        <input type="text" id="reg-modelo" required placeholder="Ej: Corolla">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-color">Color del Vehículo <span class="required">*</span></label>
+                        <input type="text" id="reg-color" required placeholder="Ej: Blanco">
+                    </div>
+                </div>
                 </div>
 
                 <div class="reg-section" data-step="3">
@@ -467,6 +482,9 @@
                     domicilio: document.getElementById('reg-domicilio').value.trim(),
                     fotoUrl: fotoUsuarioBase64 || null,
                     placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
+                    marcaAuto: document.getElementById('reg-marca').value.trim(),
+                    modeloAuto: document.getElementById('reg-modelo').value.trim(),
+                    colorAuto: document.getElementById('reg-color').value.trim(),
                     fotoAutoUrl: fotoAutoBase64 || null
                 };
 

@@ -27,6 +27,9 @@ public class TaxistaResponse {
     private final String domicilio;
     private final String fotoUrl;
     private final String placaAuto;
+    private final String marcaAuto;
+    private final String modeloAuto;
+    private final String colorAuto;
     private final String fotoAutoUrl;
     private final EstadoTaxista estado;
     private final boolean habilitado;
@@ -46,6 +49,9 @@ public class TaxistaResponse {
         this.domicilio = taxista.getDomicilio();
         this.fotoUrl = taxista.getFotoUrl();
         this.placaAuto = taxista.getPlacaAuto();
+        this.marcaAuto = taxista.getMarcaAuto();
+        this.modeloAuto = taxista.getModeloAuto();
+        this.colorAuto = taxista.getColorAuto();
         this.fotoAutoUrl = taxista.getFotoAutoUrl();
         this.estado = taxista.getEstado();
         this.habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;

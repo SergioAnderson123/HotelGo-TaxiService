@@ -34,6 +34,9 @@ Consulta el perfil y el estado de aprobación de un taxista a partir del **UID �
   "domicilio": "Av. Los Álamos 123, Cusco",
   "fotoUrl": "https://example.com/fotos/carlos.jpg",
   "placaAuto": "V2C-452",
+  "marcaAuto": "Toyota",
+  "modeloAuto": "Corolla",
+  "colorAuto": "Blanco",
   "fotoAutoUrl": "https://example.com/fotos/auto1.jpg",
   "estado": "HABILITADO",
   "habilitado": true,
@@ -137,6 +140,9 @@ Obtiene el perfil completo del taxista autenticado a partir del header `Authoriz
   "domicilio": "Av. Los Álamos 123, Cusco",
   "fotoUrl": "https://example.com/fotos/carlos.jpg",
   "placaAuto": "V2C-452",
+  "marcaAuto": "Toyota",
+  "modeloAuto": "Corolla",
+  "colorAuto": "Blanco",
   "fotoAutoUrl": "https://example.com/fotos/auto1.jpg",
   "estado": "HABILITADO",
   "fechaRegistro": "2026-09-14T23:30:00",
@@ -373,15 +379,17 @@ Sin body. Solo en `SOLICITADO` o `ASIGNADO`; **`409`** en cualquier otro estado.
 
 ---
 
-## Permisos por rol en los viajes (Fase 1)
+## Permisos por rol en los viajes (Fases 1 y 2)
 
 | Operación | `CLIENTE` (huésped) | `TAXISTA` | `SUPERADMIN` / panel web |
 |---|---|---|---|
 | `POST /viajes` | Sí (queda a su nombre: `cliente_uid`) | Sí | Sí |
-| `GET /viajes`, `GET /viajes/{id}` | Solo **sus** viajes (404 si es ajeno; ignora los filtros) | Todos | Todos |
-| `POST /viajes/{id}/cancelar` | Solo el suyo | 403 | Sí |
-| `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo (el `taxistaId` sale del token) | Con `taxistaId` en el body |
-| `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | 403 | Sí |
+| `GET /viajes?estado=SOLICITADO` | Solo **sus** viajes `SOLICITADO` | Pedidos disponibles (exige `HABILITADO`; **403** si `PENDIENTE`/`DESHABILITADO`) | Todos |
+| `GET /viajes` / `GET /viajes?taxistaId=` | Solo **sus** viajes (ignora filtros ajenos) | Solo **sus** viajes (**403** si pide otro `taxistaId`) | Todos |
+| `GET /viajes/{id}` | Solo el suyo (404 si es ajeno) | Solo el suyo, o `SOLICITADO` si está `HABILITADO` (**403** en otro caso) | Todos |
+| `POST /viajes/{id}/cancelar` | Solo el suyo | **403** | Sí |
+| `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo y estando `HABILITADO` (**403** si no; el `taxistaId` sale del token) | Con `taxistaId` en el body |
+| `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | **403** | Sí |
 
 ## Pendiente
 

@@ -1,5 +1,5 @@
 -- Datos de prueba (DML) para desarrollo local.
--- Correr después de schema.sql.
+-- Correr después de schema.sql. Es idempotente (ON DUPLICATE KEY UPDATE).
 
 USE hotelgo_taxi;
 
@@ -10,19 +10,26 @@ USE hotelgo_taxi;
 -- ---------------------------------------------------------------------
 INSERT INTO taxistas
     (nombres, apellidos, tipo_documento, numero_documento, fecha_nacimiento,
-     correo_electronico, password_hash, telefono, domicilio, foto_url, placa_auto, foto_auto_url, estado)
+     correo_electronico, password_hash, telefono, domicilio, foto_url,
+     placa_auto, marca_auto, modelo_auto, color_auto, foto_auto_url, estado)
 VALUES
     ('Carlos', 'Quispe Mamani', 'DNI', '72845190', '1990-05-12',
      'carlos.quispe@gmail.com', '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', '+51987654321', 'Av. Los Álamos 123, Cusco',
-     'https://example.com/fotos/carlos.jpg', 'V2C-452', 'https://example.com/fotos/auto1.jpg', 'HABILITADO'),
+     'https://example.com/fotos/carlos.jpg', 'V2C-452', 'Toyota', 'Corolla', 'Blanco', 'https://example.com/fotos/auto1.jpg', 'HABILITADO'),
 
     ('Rosa', 'Huamán Ccahuana', 'DNI', '70123456', '1985-11-03',
      'rosa.huaman@gmail.com', '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', '+51976543210', 'Jr. Las Begonias 456, Cusco',
-     'https://example.com/fotos/rosa.jpg', 'T4X-101', 'https://example.com/fotos/auto2.jpg', 'HABILITADO'),
+     'https://example.com/fotos/rosa.jpg', 'T4X-101', 'Hyundai', 'Elantra', 'Gris', 'https://example.com/fotos/auto2.jpg', 'HABILITADO'),
 
     ('Miguel', 'Torres Fernández', 'CARNET_EXTRANJERIA', 'CE-998877', '1993-02-20',
      'miguel.torres@gmail.com', '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', '+51965432109', 'Calle Saphi 789, Cusco',
-     NULL, 'ABC-999', NULL, 'PENDIENTE');
+     NULL, 'ABC-999', 'Kia', 'Rio', 'Negro', NULL, 'PENDIENTE')
+ON DUPLICATE KEY UPDATE
+    marca_auto = VALUES(marca_auto),
+    modelo_auto = VALUES(modelo_auto),
+    color_auto = VALUES(color_auto),
+    placa_auto = VALUES(placa_auto),
+    estado = VALUES(estado);
 
 -- ---------------------------------------------------------------------
 -- 2. Cuentas de Acceso (usuarios)
@@ -46,16 +53,27 @@ VALUES
      '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', 'TAXISTA', 2, 1),
 
     ('Miguel', 'Torres Fernández', 'miguel.torres@gmail.com', '+51965432109',
-     '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', 'TAXISTA', 3, 1);
+     '$2a$10$01zByn1z9bjSiRT3eYSUbejN957OK/gX0D.lsmRjVYKCzlR5AN.s6', 'TAXISTA', 3, 1)
+ON DUPLICATE KEY UPDATE
+    nombres = VALUES(nombres),
+    apellidos = VALUES(apellidos),
+    telefono = VALUES(telefono),
+    activo = VALUES(activo);
 
 -- ---------------------------------------------------------------------
 -- 3. Calificaciones de ejemplo
 -- ---------------------------------------------------------------------
 INSERT INTO calificaciones (taxista_id, puntuacion, comentario, referencia_servicio)
-VALUES
-    (1, 5, 'Muy puntual y amable', 'reserva_9001'),
-    (1, 4, 'Buen viaje, auto limpio', 'reserva_9014'),
-    (2, 5, 'Excelente servicio', 'reserva_9022');
+SELECT * FROM (
+    SELECT 1 AS taxista_id, 5 AS puntuacion, 'Muy puntual y amable' AS comentario, 'reserva_9001' AS referencia_servicio
+    UNION ALL
+    SELECT 1, 4, 'Buen viaje, auto limpio', 'reserva_9014'
+    UNION ALL
+    SELECT 2, 5, 'Excelente servicio', 'reserva_9022'
+) AS tmp
+WHERE NOT EXISTS (
+    SELECT 1 FROM calificaciones c WHERE c.referencia_servicio = tmp.referencia_servicio
+);
 
 -- ---------------------------------------------------------------------
 -- 4. Servicios de taxi de ejemplo
@@ -79,7 +97,9 @@ VALUES
     ('HG-40021', 'Roberto Díaz', 'Tierra Viva Cusco', 'Calle Saphy 456, Cusco', -13.5160, -71.9780,
      'Aeropuerto Internacional Alejandro Velasco Astete (CUZ)', -13.5357, -71.9388, 1, 'FINALIZADO', 'TX-SEEDC003',
      -13.5355, -71.9391, NOW() - INTERVAL 1 DAY,
-     NOW() - INTERVAL 1 DAY - INTERVAL 40 MINUTE, NOW() - INTERVAL 1 DAY - INTERVAL 35 MINUTE, NOW() - INTERVAL 1 DAY);
+     NOW() - INTERVAL 1 DAY - INTERVAL 40 MINUTE, NOW() - INTERVAL 1 DAY - INTERVAL 35 MINUTE, NOW() - INTERVAL 1 DAY)
+ON DUPLICATE KEY UPDATE
+    estado = VALUES(estado);
 
 -- ---------------------------------------------------------------------
 -- 5. Hoteles aliados
@@ -87,4 +107,8 @@ VALUES
 INSERT INTO hoteles (nombre, direccion, telefono, estrellas, encargado, correo, estado)
 VALUES
     ('Kuntur Wasi Boutique', 'Calle Palacio 123, Cusco', '084 223344', 4, 'Roberto Salas', 'reservas@kunturwasi.com', 'ACTIVO'),
-    ('Tierra Viva Cusco',    'Calle Saphy 456, Cusco',   '084 556677', 4, NULL, NULL, 'ACTIVO');
+    ('Tierra Viva Cusco',    'Calle Saphy 456, Cusco',   '084 556677', 4, NULL, NULL, 'ACTIVO')
+ON DUPLICATE KEY UPDATE
+    direccion = VALUES(direccion),
+    telefono = VALUES(telefono),
+    estado = VALUES(estado);

@@ -64,6 +64,15 @@ public class Taxista {
     @Column(unique = true)
     private String placaAuto;
 
+    @Column(length = 60)
+    private String marcaAuto;
+
+    @Column(length = 60)
+    private String modeloAuto;
+
+    @Column(length = 40)
+    private String colorAuto;
+
     @Column(columnDefinition = "MEDIUMTEXT")
     private String fotoAutoUrl;
 

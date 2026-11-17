@@ -1,12 +1,9 @@
 -- HotelGo — Sistema de Gestión de Taxistas
--- Esquema (DDL) generado a partir de las entidades JPA en
--- src/main/java/com/hotelgo/taxiservice/taxista/
+-- Esquema (DDL) alineado con las entidades JPA del proyecto (Fases 0, 1 y 2).
 --
--- Nota: en desarrollo local, Spring Boot crea estas tablas solo con correr
--- la app (spring.jpa.hibernate.ddl-auto=update en application.properties).
--- Este archivo es la versión "de referencia" para documentación/entrega y
--- para poder importarlo directo en MySQL Workbench u otra herramienta sin
--- tener que levantar el proyecto.
+-- Nota: este script es idempotente. Se puede ejecutar tanto en una base de
+-- datos limpia como sobre una base existente (agrega las columnas nuevas de
+-- las Fases 1 y 2 si aún no existían).
 
 CREATE DATABASE IF NOT EXISTS hotelgo_taxi
     CHARACTER SET utf8mb4
@@ -15,41 +12,46 @@ CREATE DATABASE IF NOT EXISTS hotelgo_taxi
 USE hotelgo_taxi;
 
 -- ---------------------------------------------------------------------
--- Tabla: taxistas
+-- 1. Tabla: taxistas
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS taxistas (
-    id                BIGINT AUTO_INCREMENT PRIMARY KEY,
-    firebase_uid      VARCHAR(128)  NULL UNIQUE, -- UID único generado por Firebase Authentication
-    nombres           VARCHAR(150)  NOT NULL,
-    apellidos         VARCHAR(150)  NOT NULL,
-    tipo_documento    VARCHAR(30)   NOT NULL,   -- DNI | PASAPORTE | CARNET_EXTRANJERIA
-    numero_documento  VARCHAR(20)   NOT NULL UNIQUE,
-    fecha_nacimiento  DATE          NOT NULL,
-    correo_electronico VARCHAR(150) NOT NULL UNIQUE,
-    password_hash     VARCHAR(255)  NULL,       -- Hash BCrypt de la contraseña del conductor
-    telefono          VARCHAR(20)   NOT NULL,
-    domicilio         VARCHAR(255)  NOT NULL,
-    foto_url          MEDIUMTEXT,               -- URL o imagen en base64 (data URL) subida desde el registro web
-    placa_auto        VARCHAR(15)   NOT NULL UNIQUE,
-    foto_auto_url     MEDIUMTEXT,               -- URL o imagen en base64 (data URL) del vehículo
-    estado            VARCHAR(20)   NOT NULL DEFAULT 'PENDIENTE', -- PENDIENTE | HABILITADO | DESHABILITADO
-    fecha_registro    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id                 BIGINT AUTO_INCREMENT PRIMARY KEY,
+    firebase_uid       VARCHAR(128)  NULL UNIQUE, -- UID único generado por Firebase Authentication
+    nombres            VARCHAR(150)  NOT NULL,
+    apellidos          VARCHAR(150)  NOT NULL,
+    tipo_documento     VARCHAR(30)   NOT NULL,    -- DNI | PASAPORTE | CARNET_EXTRANJERIA
+    numero_documento   VARCHAR(20)   NOT NULL UNIQUE,
+    fecha_nacimiento   DATE          NOT NULL,
+    correo_electronico VARCHAR(150)  NOT NULL UNIQUE,
+    password_hash      VARCHAR(255)  NULL,        -- Hash BCrypt de la contraseña del conductor
+    telefono           VARCHAR(20)   NOT NULL,
+    domicilio          VARCHAR(255)  NOT NULL,
+    foto_url           MEDIUMTEXT,                -- URL o imagen en base64 (data URL) subida desde el registro web
+    placa_auto         VARCHAR(15)   NOT NULL UNIQUE,
+    marca_auto         VARCHAR(60)   NULL,        -- Marca del vehículo (ej. Toyota)
+    modelo_auto        VARCHAR(60)   NULL,        -- Modelo del vehículo (ej. Corolla)
+    color_auto         VARCHAR(40)   NULL,        -- Color del vehículo (ej. Blanco)
+    foto_auto_url      MEDIUMTEXT,                -- URL o imagen en base64 (data URL) del vehículo
+    estado             VARCHAR(20)   NOT NULL DEFAULT 'PENDIENTE', -- PENDIENTE | HABILITADO | DESHABILITADO
+    fecha_registro     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_taxistas_estado (estado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
--- Tabla: calificaciones
--- Una fila por cada calificación que un cliente deja al taxista al
--- finalizar un servicio. La valoración promedio (que expone la API en
--- GET /api/taxistas/{id}) se calcula en tiempo real a partir de esta tabla,
--- no se guarda como columna aparte.
+-- 2. Tabla: calificaciones
+-- Una fila por cada calificación que un huésped deja al taxista al
+-- finalizar su servicio.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS calificaciones (
     id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
-    taxista_id           BIGINT      NOT NULL,
-    puntuacion           TINYINT     NOT NULL,
-    comentario            VARCHAR(500),
+    taxista_id           BIGINT       NOT NULL,
+    puntuacion           TINYINT      NOT NULL,
+    comentario           VARCHAR(500),
     referencia_servicio  VARCHAR(100),
-    fecha                DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha                DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_calificaciones_taxista (taxista_id),
 
     CONSTRAINT fk_calificacion_taxista
         FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
@@ -59,18 +61,11 @@ CREATE TABLE IF NOT EXISTS calificaciones (
         CHECK (puntuacion BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE INDEX idx_calificaciones_taxista ON calificaciones(taxista_id);
-CREATE INDEX idx_taxistas_estado ON taxistas(estado);
-
 -- ---------------------------------------------------------------------
--- Tabla: servicios_taxi
--- Servicio gratuito hotel -> aeropuerto que pide la app móvil al hacer
--- checkout. Estados: SOLICITADO -> ASIGNADO -> EN_CAMINO -> EN_TRASLADO
+-- 3. Tabla: servicios_taxi
+-- Servicio gratuito hotel -> aeropuerto solicitado desde la app móvil al
+-- hacer checkout. Estados: SOLICITADO -> ASIGNADO -> EN_CAMINO -> EN_TRASLADO
 -- -> FINALIZADO (o CANCELADO antes de que el taxista salga).
--- taxista_id es NULL mientras está SOLICITADO. codigo_qr lo recibe el
--- hotel y el taxista lo escanea para registrar FINALIZADO.
--- (Reemplaza a la tabla "viajes", que tenía el taxista obligatorio y un
--- ENUM de MySQL con otros estados; esa tabla ya no se usa.)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS servicios_taxi (
     id                     BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -87,6 +82,7 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
     taxista_id             BIGINT,
     estado                 VARCHAR(20)  NOT NULL DEFAULT 'SOLICITADO',
     codigo_qr              VARCHAR(20)  NOT NULL UNIQUE,
+    cliente_uid            VARCHAR(128) NULL,     -- UID de Firebase del huésped dueño del viaje
     ubicacion_latitud      DOUBLE,
     ubicacion_longitud     DOUBLE,
     ubicacion_actualizada  DATETIME(6),
@@ -94,19 +90,17 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
     fecha_asignacion       DATETIME(6),
     fecha_finalizacion     DATETIME(6),
 
+    INDEX idx_servicios_estado (estado),
+    INDEX idx_servicios_taxista (taxista_id),
+    INDEX idx_servicios_cliente_uid (cliente_uid),
+
     CONSTRAINT fk_servicio_taxista
         FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE INDEX idx_servicios_estado ON servicios_taxi(estado);
-CREATE INDEX idx_servicios_taxista ON servicios_taxi(taxista_id);
-
 -- ---------------------------------------------------------------------
--- Tabla: usuarios
--- Cuentas de acceso al sistema. Dos tipos (rol): SUPERADMIN | TAXISTA.
--- Un usuario TAXISTA queda vinculado a su ficha en taxistas (taxista_id);
--- un SUPERADMIN no tiene taxista asociado (taxista_id NULL).
--- password_hash debe guardarse hasheado (p. ej. BCrypt), nunca en texto plano.
+-- 4. Tabla: usuarios
+-- Cuentas de acceso al sistema: SUPERADMIN | TAXISTA.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS usuarios (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -120,6 +114,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     activo          TINYINT(1)   NOT NULL DEFAULT 1,
     fecha_creacion  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    INDEX idx_usuarios_rol (rol),
+
     CONSTRAINT fk_usuario_taxista
         FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
         ON DELETE CASCADE,
@@ -132,12 +128,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
             OR (rol = 'SUPERADMIN' AND taxista_id IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE INDEX idx_usuarios_rol ON usuarios(rol);
-
 -- ---------------------------------------------------------------------
--- Tabla: hoteles
--- Hoteles aliados que solicitan el servicio de taxi. Estados:
--- ACTIVO | EN_REVISION | SUSPENDIDO.
+-- 5. Tabla: hoteles
+-- Hoteles aliados que solicitan el servicio de taxi.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS hoteles (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -154,32 +147,80 @@ CREATE TABLE IF NOT EXISTS hoteles (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
--- Tablas: Spring Session (Persistencia JDBC en MySQL)
--- Generadas automaticamente por Spring Session con la propiedad:
--- spring.session.jdbc.initialize-schema=always
--- Almacenan las sesiones activas en la BD para alta disponibilidad y
--- persistencia ante reinicios del servidor web.
+-- 6. Tabla: configuracion
+-- Parámetros operativos del servicio de taxi.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS configuracion (
+    id                              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tarifa_base                     DECIMAL(38, 2),
+    costo_por_kilometro             DECIMAL(38, 2),
+    costo_por_minuto                DECIMAL(38, 2),
+    tarifa_minima                   DECIMAL(38, 2),
+    recargo_nocturno_porcentaje     INT,
+    comision_plataforma_porcentaje  INT,
+    zona_cusco_centro               BIT(1),
+    zona_valle_sagrado              BIT(1),
+    zona_aeropuerto                 BIT(1),
+    alertas_correo                  BIT(1),
+    alertas_sms                     BIT(1),
+    notificaciones_push             BIT(1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 7. Tablas: Spring Session (Persistencia JDBC en MySQL)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS SPRING_SESSION (
-    PRIMARY_ID CHAR(36) NOT NULL,
-    SESSION_ID CHAR(36) NOT NULL,
-    CREATION_TIME BIGINT NOT NULL,
-    LAST_ACCESS_TIME BIGINT NOT NULL,
-    MAX_INACTIVE_INTERVAL INT NOT NULL,
-    EXPIRY_TIME BIGINT NOT NULL,
-    PRINCIPAL_NAME VARCHAR(100),
-    CONSTRAINT SPRING_SESSION_PK PRIMARY KEY (PRIMARY_ID)
+    PRIMARY_ID            CHAR(36) NOT NULL,
+    SESSION_ID            CHAR(36) NOT NULL,
+    CREATION_TIME         BIGINT   NOT NULL,
+    LAST_ACCESS_TIME      BIGINT   NOT NULL,
+    MAX_INACTIVE_INTERVAL INT      NOT NULL,
+    EXPIRY_TIME           BIGINT   NOT NULL,
+    PRINCIPAL_NAME        VARCHAR(100),
+    CONSTRAINT SPRING_SESSION_PK PRIMARY KEY (PRIMARY_ID),
+    UNIQUE INDEX SPRING_SESSION_IX1 (SESSION_ID),
+    INDEX SPRING_SESSION_IX2 (EXPIRY_TIME),
+    INDEX SPRING_SESSION_IX3 (PRINCIPAL_NAME)
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
-
-CREATE UNIQUE INDEX SPRING_SESSION_IX1 ON SPRING_SESSION (SESSION_ID);
-CREATE INDEX SPRING_SESSION_IX2 ON SPRING_SESSION (EXPIRY_TIME);
-CREATE INDEX SPRING_SESSION_IX3 ON SPRING_SESSION (PRINCIPAL_NAME);
 
 CREATE TABLE IF NOT EXISTS SPRING_SESSION_ATTRIBUTES (
-    SESSION_PRIMARY_ID CHAR(36) NOT NULL,
-    ATTRIBUTE_NAME VARCHAR(200) NOT NULL,
-    ATTRIBUTE_BYTES BLOB NOT NULL,
+    SESSION_PRIMARY_ID CHAR(36)     NOT NULL,
+    ATTRIBUTE_NAME     VARCHAR(200) NOT NULL,
+    ATTRIBUTE_BYTES    BLOB         NOT NULL,
     CONSTRAINT SPRING_SESSION_ATTRIBUTES_PK PRIMARY KEY (SESSION_PRIMARY_ID, ATTRIBUTE_NAME),
-    CONSTRAINT SPRING_SESSION_ATTRIBUTES_FK FOREIGN KEY (SESSION_PRIMARY_ID) REFERENCES SPRING_SESSION(PRIMARY_ID) ON DELETE CASCADE
+    CONSTRAINT SPRING_SESSION_ATTRIBUTES_FK FOREIGN KEY (SESSION_PRIMARY_ID)
+        REFERENCES SPRING_SESSION(PRIMARY_ID) ON DELETE CASCADE
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
 
+-- ---------------------------------------------------------------------
+-- 8. Migración idempotente para bases de datos ya creadas antes de Fase 1 / Fase 2
+-- ---------------------------------------------------------------------
+SET @db := DATABASE();
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'marca_auto'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN marca_auto VARCHAR(60) NULL AFTER placa_auto'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'modelo_auto'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN modelo_auto VARCHAR(60) NULL AFTER marca_auto'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'color_auto'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN color_auto VARCHAR(40) NULL AFTER modelo_auto'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'cliente_uid'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN cliente_uid VARCHAR(128) NULL AFTER codigo_qr'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

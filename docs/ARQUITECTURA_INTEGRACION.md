@@ -12,7 +12,8 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 |---|---|---|
 | 0 | **Hecha** | HTTPS por API Gateway, app Web en Firebase, validación de ID tokens, capa de red en la app. |
 | 1 | **Hecha** | Flujo completo del huésped contra la API: pedir taxi, seguimiento, QR, cancelar y calificar. Probado de punta a punta en el emulador Pixel 4. |
-| 2 a 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
+| 2 | **Backend hecho / App en curso** | Backend: autorización por dueño para `TAXISTA` (solo ve los suyos y `SOLICITADO` si está `HABILITADO`; 403 si `PENDIENTE`/`DESHABILITADO`), `marcaAuto`/`modeloAuto`/`colorAuto` en `Taxista`, web y `TaxistaResponse`, y `ViajeTaxistaTest`. Falta conectar las pantallas `driver/` de la app. |
+| 3 a 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
 
 **Fase 0 (detalle)**
 
@@ -49,7 +50,7 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 ### 0.3 Decisiones y trampas que conviene saber
 
 - **Doble escritura temporal.** Al pedir el taxi la app también guarda el pedido en la colección `viajes` de Firestore, porque la app del taxista actual lee de ahí. **Se retira en la Fase 2**, cuando el taxista use la API (ver `ViajeFirestore` y los `ViajeFirestore.guardar/actualizarEstado` en `ClientTaxiViewModel`).
-- **Marca y modelo del auto.** La API solo guarda `placaAuto` y `fotoAutoUrl`; la app muestra "Taxi HotelGo" + placa. Hay que agregar marca, modelo y color al registro web y a `TaxistaResponse`.
+- **Marca y modelo del auto.** Ya están en `taxistas` (`marca_auto`, `modelo_auto`, `color_auto`), en el registro/edición web y en `TaxistaResponse` (`marcaAuto`, `modeloAuto`, `colorAuto`). En la app basta con leerlos en `TaxistaDto` / `ViajeMapper`.
 - **Fotos del taxista** llegan como `data:image/...;base64` o URL; `util/ImageLoader` las decodifica. Migrar a S3 es la Fase 4.
 - **El admin de hotel** (`AdminTaxisFragment`, `TaxiRepository.getHotelServices()`) sigue con datos estáticos. Falta un rol `ADMIN_HOTEL` en `Rol` y filtrar `GET /api/viajes` por hotel (hoy el viaje guarda `hotelNombre`; conviene un `hotel_id` real).
 - **Hoteles.** La app los identifica por un id numérico local y la API por nombre y coordenadas. Alinear con `/api/hoteles` cuando se migre el admin.

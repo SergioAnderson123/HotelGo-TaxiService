@@ -83,6 +83,9 @@ public class TaxistaService {
         taxista.setDomicilio(request.getDomicilio().trim());
         taxista.setFotoUrl(request.getFotoUrl());
         taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
+        taxista.setMarcaAuto(limpiarOpcional(request.getMarcaAuto()));
+        taxista.setModeloAuto(limpiarOpcional(request.getModeloAuto()));
+        taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
         taxista.setFotoAutoUrl(request.getFotoAutoUrl());
         taxista.setEstado(EstadoTaxista.PENDIENTE);
 
@@ -140,9 +143,18 @@ public class TaxistaService {
         taxista.setCorreoElectronico(request.getCorreoElectronico().trim());
         taxista.setTelefono(request.getTelefono().trim());
         taxista.setDomicilio(request.getDomicilio().trim());
-        taxista.setFotoUrl(request.getFotoUrl() != null && !request.getFotoUrl().isBlank() ? request.getFotoUrl().trim() : null);
+        taxista.setFotoUrl(limpiarOpcional(request.getFotoUrl()));
         taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
-        taxista.setFotoAutoUrl(request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank() ? request.getFotoAutoUrl().trim() : null);
+        if (request.getMarcaAuto() != null) {
+            taxista.setMarcaAuto(limpiarOpcional(request.getMarcaAuto()));
+        }
+        if (request.getModeloAuto() != null) {
+            taxista.setModeloAuto(limpiarOpcional(request.getModeloAuto()));
+        }
+        if (request.getColorAuto() != null) {
+            taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
+        }
+        taxista.setFotoAutoUrl(limpiarOpcional(request.getFotoAutoUrl()));
 
         taxista = taxistaRepository.save(taxista);
 
@@ -264,6 +276,10 @@ public class TaxistaService {
         calificacion.setComentario(request.getComentario());
         calificacion.setReferenciaServicio(request.getReferenciaServicio());
         calificacionRepository.save(calificacion);
+    }
+
+    private static String limpiarOpcional(String valor) {
+        return valor != null && !valor.isBlank() ? valor.trim() : null;
     }
 
     private Taxista buscarOFallar(Long id) {

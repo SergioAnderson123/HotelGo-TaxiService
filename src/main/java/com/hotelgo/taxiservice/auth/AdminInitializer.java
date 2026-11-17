@@ -1,5 +1,6 @@
 package com.hotelgo.taxiservice.auth;
 
+import com.hotelgo.taxiservice.taxista.TaxistaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -18,6 +19,7 @@ import java.util.Base64;
 public class AdminInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
+    private final TaxistaRepository taxistaRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
     @Value("${ADMIN_EMAIL:superadmin@hotelgo.com}")
@@ -29,6 +31,7 @@ public class AdminInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        completarVehiculosSeed();
         if (usuarioRepository.existsByRol(Rol.SUPERADMIN)) {
             return;
         }
@@ -51,5 +54,23 @@ public class AdminInitializer implements CommandLineRunner {
         if (generada) {
             System.out.println("ADMIN_PASSWORD no estaba definida. Contrasena temporal generada (cambiala): " + password);
         }
+    }
+
+    /** Completa marca, modelo y color en los taxistas del seed si la BD ya existia antes de la Fase 2. */
+    private void completarVehiculosSeed() {
+        completarSiFalta("V2C-452", "Toyota", "Corolla", "Blanco");
+        completarSiFalta("T4X-101", "Hyundai", "Elantra", "Gris");
+        completarSiFalta("ABC-999", "Kia", "Rio", "Negro");
+    }
+
+    private void completarSiFalta(String placa, String marca, String modelo, String color) {
+        taxistaRepository.findByPlacaAuto(placa).ifPresent(t -> {
+            if (t.getMarcaAuto() == null || t.getMarcaAuto().isBlank()) {
+                t.setMarcaAuto(marca);
+                t.setModeloAuto(modelo);
+                t.setColorAuto(color);
+                taxistaRepository.save(t);
+            }
+        });
     }
 }

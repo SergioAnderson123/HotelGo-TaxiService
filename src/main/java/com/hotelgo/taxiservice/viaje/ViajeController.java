@@ -1,5 +1,6 @@
 package com.hotelgo.taxiservice.viaje;
 
+import com.hotelgo.taxiservice.auth.AuthController;
 import com.hotelgo.taxiservice.auth.JwtAuthenticationFilter;
 import com.hotelgo.taxiservice.auth.JwtService;
 import com.hotelgo.taxiservice.auth.Rol;
@@ -52,11 +53,16 @@ public class ViajeController {
      */
     @GetMapping
     public List<ViajeResponse> listar(@RequestParam(required = false) EstadoViaje estado,
-                                      @RequestParam(required = false) Long taxistaId) {
+                                      @RequestParam(required = false) Long taxistaId,
+                                      HttpSession session) {
         Optional<String> clienteUid = uidDeHuesped();
         if (clienteUid.isPresent()) {
             // Un huesped solo ve sus propios servicios, sin importar los filtros que envie
             return viajeService.listarDeCliente(clienteUid.get(), estado);
+        }
+        Optional<Long> conductorId = taxistaIdDeConductor(session);
+        if (conductorId.isPresent()) {
+            return viajeService.listarParaTaxista(conductorId.get(), estado, taxistaId);
         }
         return viajeService.listar(estado, taxistaId);
     }
@@ -81,8 +87,9 @@ public class ViajeController {
 
     /** Estado del servicio, datos del taxista asignado y su última ubicación. */
     @GetMapping("/{id}")
-    public ViajeResponse obtener(@PathVariable Long id) {
+    public ViajeResponse obtener(@PathVariable Long id, HttpSession session) {
         uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
+        taxistaIdDeConductor(session).ifPresent(tid -> viajeService.verificarAccesoTaxista(id, tid));
         return viajeService.obtener(id);
     }
 
@@ -120,9 +127,8 @@ public class ViajeController {
     }
 
     @PostMapping("/{id}/cancelar")
-    public ViajeResponse cancelar(@PathVariable Long id) {
-        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
-        if (claims.isPresent() && claims.get().rol() == Rol.TAXISTA) {
+    public ViajeResponse cancelar(@PathVariable Long id, HttpSession session) {
+        if (taxistaIdDeConductor(session).isPresent()) {
             throw new ForbiddenException("Un taxista no puede cancelar el servicio del huesped");
         }
         uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
@@ -136,31 +142,38 @@ public class ViajeController {
                 .map(c -> c.firebaseUid() != null ? c.firebaseUid() : "");
     }
 
+    /** ID del taxista si quien llama tiene rol TAXISTA (por token o sesion web); vacio para huespedes y superadmin. */
+    private Optional<Long> taxistaIdDeConductor(HttpSession session) {
+        Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claimsOpt.isPresent()) {
+            return claimsOpt.filter(c -> c.rol() == Rol.TAXISTA && c.taxistaId() != null)
+                    .map(JwtService.JwtClaims::taxistaId);
+        }
+        if (session != null && session.getAttribute(AuthController.SESSION_ADMIN) == null) {
+            return JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        }
+        return Optional.empty();
+    }
+
     /**
      * Resuelve el {@code taxistaId} a partir del token JWT Bearer (o sesión) y valida que,
      * si también se envió en el body, coincida con el conductor autenticado.
      */
     private Long resolverTaxistaId(Long bodyTaxistaId, HttpSession session) {
         Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
-        if (claimsOpt.isPresent()) {
-            JwtService.JwtClaims claims = claimsOpt.get();
-            if (claims.rol() == Rol.CLIENTE) {
-                // Sin esto, un huesped podria aceptar o finalizar viajes enviando el taxistaId de otro en el body
-                throw new ForbiddenException("Solo un taxista puede realizar esta accion");
-            }
-            if (claims.rol() == Rol.TAXISTA && claims.taxistaId() != null) {
-                if (bodyTaxistaId != null && !bodyTaxistaId.equals(claims.taxistaId())) {
-                    throw new ForbiddenException("El taxistaId enviado no coincide con el taxista autenticado en el token JWT");
-                }
-                return claims.taxistaId();
-            }
+        if (claimsOpt.isPresent() && claimsOpt.get().rol() == Rol.CLIENTE) {
+            // Sin esto, un huesped podria aceptar o finalizar viajes enviando el taxistaId de otro en el body
+            throw new ForbiddenException("Solo un taxista puede realizar esta accion");
         }
-        Optional<Long> authTaxistaId = JwtAuthenticationFilter.obtenerTaxistaIdAutenticado(session);
+        Optional<Long> conductorId = taxistaIdDeConductor(session);
+        if (conductorId.isPresent()) {
+            if (bodyTaxistaId != null && !bodyTaxistaId.equals(conductorId.get())) {
+                throw new ForbiddenException("El taxistaId enviado no coincide con el taxista autenticado");
+            }
+            return conductorId.get();
+        }
         if (bodyTaxistaId != null) {
             return bodyTaxistaId;
-        }
-        if (authTaxistaId.isPresent()) {
-            return authTaxistaId.get();
         }
         throw new IllegalArgumentException("Se requiere autenticación con token Bearer o indicar taxistaId en la solicitud");
     }
