@@ -16,13 +16,13 @@ import java.util.Map;
 /**
  * Convierte los cambios de un servicio de taxi en notificaciones push:
  * pedido nuevo → taxistas habilitados; asignación, en camino, en traslado y finalización → el huésped;
- * cancelación → el taxista asignado (si lo hay).
+ * cancelación → el taxista asignado (si lo hay); expiración (nadie lo aceptó) → el huésped.
  * Se ejecuta DESPUÉS de confirmar la transacción y en otro hilo, así que nunca retrasa ni rompe el viaje.
  */
 @Component
 public class NotificadorViajes {
 
-    public enum Tipo { SOLICITADO, ASIGNADO, EN_CAMINO, EN_TRASLADO, FINALIZADO, CANCELADO }
+    public enum Tipo { SOLICITADO, ASIGNADO, EN_CAMINO, EN_TRASLADO, FINALIZADO, CANCELADO, EXPIRADO }
 
     /** Evento que publica ViajeService cuando cambia un servicio. */
     public record ViajeEvento(Long viajeId, Tipo tipo) {
@@ -76,6 +76,10 @@ public class NotificadorViajes {
                     "Servicio cancelado",
                     "El huésped canceló el servicio de " + v.getHotelNombre(),
                     "TAXI_CANCELADO", v);
+            case EXPIRADO -> enviar(tokensDelHuesped(v),
+                    "No encontramos un taxista",
+                    "Ningún taxista aceptó tu servicio a " + v.getAeropuerto() + ". Puedes volver a solicitarlo.",
+                    "TAXI_EXPIRADO", v);
         }
     }
 

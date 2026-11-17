@@ -421,8 +421,51 @@ El servidor envía el aviso **después de confirmar** el cambio del viaje (no bl
 | En traslado | El huésped | `TAXI_EN_TRASLADO` |
 | Finalizado | El huésped | `TAXI_FINALIZADO` |
 | Cancelado | El taxista asignado (si lo había) | `TAXI_CANCELADO` |
+| Expirado (nadie lo aceptó en 30 min) | El huésped | `TAXI_EXPIRADO` |
 
 Los tokens que FCM marca como no registrados (app desinstalada) los devuelve la Lambda y Spring los borra.
+
+---
+
+# Fotos en S3 (Fase 4)
+
+Las fotos de perfil y de vehículo del taxista ya no viajan en base64 dentro de la base: se suben directo a S3 y la API
+guarda solo la URL (`fotoUrl`, `fotoAutoUrl`).
+
+## POST `/fotos/presign`
+
+Requiere un ID token de Firebase. Body: `{"tipo": "perfil" | "vehiculo", "contentType": "image/jpeg" | "image/png" | "image/webp"}`.
+Respuesta `200`:
+
+```json
+{ "url": "https://<bucket>.s3.amazonaws.com/", "fields": { "key": "raw/<uid>/<id>.jpg", "...": "..." },
+  "publicUrl": "https://<bucket>.s3.us-east-1.amazonaws.com/pub/<uid>/<id>.jpg",
+  "thumbUrl": ".../pub/<uid>/<id>_thumb.jpg", "maxBytes": 5242880 }
+```
+
+Pasos del cliente: 1) pedir esta subida; 2) `POST` multipart a `url` con **todos** los `fields` y el archivo en un campo
+`file` **al final**; 3) esperar unos segundos a que exista `publicUrl` (una Lambda valida y reduce la imagen); 4) enviar
+`publicUrl` en `fotoUrl` / `fotoAutoUrl` al registrar o editar. La miniatura de 320 px está en `thumbUrl`
+(mismo nombre con `_thumb`). Límite: 5 MB. **`503`** si el almacenamiento no está configurado (la web entonces usa base64).
+
+## POST `/fotos/migrar`
+
+Solo `SUPERADMIN`. Mueve a S3 las fotos que seguían en base64 en MySQL. Respuesta `{"migradas", "fallidas", "yaMigradas"}`;
+se puede repetir sin riesgo.
+
+## Valores aceptados en `fotoUrl` / `fotoAutoUrl`
+
+URL del bucket (`pub/<uid>/<id>.jpg`) y, durante la transición, base64 (`data:image/...`, máx. ~3 MB) y URLs `https://`
+externas. Todo lo demás responde **`400`**.
+
+---
+
+# Límites y protecciones (Fase 5)
+
+- **Límite de uso por IP, por minuto:** `10` en inicios de sesión y registros (`/api/auth/login`, `/api/auth/login-admin`, `/api/auth/firebase`, `POST /api/taxistas`, `/processLogin`) y `300` en el resto de `/api/**`. Al pasarse responde **`429`** con la cabecera `Retry-After` (segundos). Una app que consulta cada 5 s usa ~12 por minuto.
+- **Solo vía API Gateway:** con `ORIGIN_VERIFY_SECRET` definido, toda petición sin la cabecera `X-Origin-Verify` correcta recibe **`403`** `Acceso directo no permitido`. La cabecera la agrega el gateway; los clientes no la envían.
+- **Servicios sin taxista:** un servicio `SOLICITADO` que nadie acepta en 30 minutos (`VIAJE_EXPIRA_MINUTOS`) pasa a `CANCELADO` y el huésped recibe el aviso `TAXI_EXPIRADO`; puede volver a solicitarlo.
+- **Dispositivos:** los tokens de notificaciones que no se renuevan en 60 días se borran cada madrugada.
 
 ## Pendiente
 

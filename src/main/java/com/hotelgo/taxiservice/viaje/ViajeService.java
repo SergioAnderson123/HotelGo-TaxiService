@@ -234,6 +234,26 @@ public class ViajeService {
         return toResponse(guardado, false);
     }
 
+    /**
+     * Tarea programada: los servicios que llevan SOLICITADOS desde antes de {@code limite} sin que ningun taxista los
+     * acepte pasan a CANCELADO y el huesped recibe un aviso. Cada uno se cancela de forma atomica: si un taxista lo
+     * acepta justo en ese instante, gana el taxista.
+     *
+     * @return cuantos se expiraron
+     */
+    @Transactional
+    public int expirarSolicitados(LocalDateTime limite) {
+        int expirados = 0;
+        for (Long id : viajeRepository.idsSolicitadosAnterioresA(limite, EstadoViaje.SOLICITADO)) {
+            if (viajeRepository.cancelarSiSigueSolicitado(id, LocalDateTime.now(),
+                    EstadoViaje.CANCELADO, EstadoViaje.SOLICITADO) == 1) {
+                publicar(id, NotificadorViajes.Tipo.EXPIRADO);
+                expirados++;
+            }
+        }
+        return expirados;
+    }
+
     private Viaje buscarOFallar(Long id) {
         return viajeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Servicio de taxi no encontrado: " + id));

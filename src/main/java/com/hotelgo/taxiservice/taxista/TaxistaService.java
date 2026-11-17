@@ -14,6 +14,8 @@ import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
 import com.hotelgo.taxiservice.viaje.Viaje;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
+import com.hotelgo.taxiservice.fotos.FotoUrlPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,18 @@ public class TaxistaService {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+    }
+
+    /** Validacion de fotoUrl / fotoAutoUrl (Fase 4). Opcional: sin ella (pruebas unitarias) no se valida. */
+    private FotoUrlPolicy fotoUrlPolicy;
+
+    @Autowired(required = false)
+    public void setFotoUrlPolicy(FotoUrlPolicy fotoUrlPolicy) {
+        this.fotoUrlPolicy = fotoUrlPolicy;
+    }
+
+    private String foto(String valor, String campo) {
+        return fotoUrlPolicy == null ? valor : fotoUrlPolicy.validar(valor, campo);
     }
 
     @Transactional
@@ -81,12 +95,12 @@ public class TaxistaService {
         }
         taxista.setTelefono(request.getTelefono().trim());
         taxista.setDomicilio(request.getDomicilio().trim());
-        taxista.setFotoUrl(request.getFotoUrl());
+        taxista.setFotoUrl(foto(request.getFotoUrl(), "fotoUrl"));
         taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
         taxista.setMarcaAuto(limpiarOpcional(request.getMarcaAuto()));
         taxista.setModeloAuto(limpiarOpcional(request.getModeloAuto()));
         taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
-        taxista.setFotoAutoUrl(request.getFotoAutoUrl());
+        taxista.setFotoAutoUrl(foto(request.getFotoAutoUrl(), "fotoAutoUrl"));
         taxista.setEstado(EstadoTaxista.PENDIENTE);
 
         taxista = taxistaRepository.save(taxista);
@@ -143,7 +157,7 @@ public class TaxistaService {
         taxista.setCorreoElectronico(request.getCorreoElectronico().trim());
         taxista.setTelefono(request.getTelefono().trim());
         taxista.setDomicilio(request.getDomicilio().trim());
-        taxista.setFotoUrl(limpiarOpcional(request.getFotoUrl()));
+        taxista.setFotoUrl(limpiarOpcional(foto(request.getFotoUrl(), "fotoUrl")));
         taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
         if (request.getMarcaAuto() != null) {
             taxista.setMarcaAuto(limpiarOpcional(request.getMarcaAuto()));
@@ -154,7 +168,7 @@ public class TaxistaService {
         if (request.getColorAuto() != null) {
             taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
         }
-        taxista.setFotoAutoUrl(limpiarOpcional(request.getFotoAutoUrl()));
+        taxista.setFotoAutoUrl(limpiarOpcional(foto(request.getFotoAutoUrl(), "fotoAutoUrl")));
 
         taxista = taxistaRepository.save(taxista);
 

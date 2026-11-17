@@ -180,6 +180,7 @@ public class WebSecurityConfig {
                 auth.requestMatchers(HttpMethod.PUT, "/api/configuracion").hasAuthority("SUPERADMIN");
                 auth.requestMatchers(HttpMethod.PUT, "/api/taxistas/*").hasAnyAuthority("TAXISTA", "SUPERADMIN");
                 auth.requestMatchers(HttpMethod.POST, "/api/hoteles").hasAuthority("SUPERADMIN");
+                auth.requestMatchers(HttpMethod.POST, "/api/fotos/migrar").hasAuthority("SUPERADMIN");
                 auth.requestMatchers("/api/**").authenticated();
             } else {
                 auth.requestMatchers("/api/**").permitAll();

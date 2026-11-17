@@ -32,6 +32,12 @@ public interface DispositivoRepository extends JpaRepository<Dispositivo, Long> 
     @Query("delete from Dispositivo d where d.fcmToken in :tokens")
     int eliminarTokens(@Param("tokens") Collection<String> tokens);
 
+    /** Tokens que no se renuevan desde hace tiempo (la app los registra cada vez que se abre). */
+    @Transactional
+    @Modifying
+    @Query("delete from Dispositivo d where d.actualizado < :limite")
+    int eliminarAnterioresA(@Param("limite") java.time.LocalDateTime limite);
+
     @Transactional
     long deleteByFcmTokenAndFirebaseUid(String fcmToken, String firebaseUid);
 }

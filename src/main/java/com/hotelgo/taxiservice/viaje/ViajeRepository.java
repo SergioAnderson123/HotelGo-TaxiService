@@ -37,6 +37,23 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
     @Query("select distinct v.conductor.id from Viaje v where v.estado in :estados")
     List<Long> findConductoresConEstado(@Param("estados") Collection<EstadoViaje> estados);
 
+    /** Ids de los servicios que siguen SOLICITADOS desde antes del limite (nadie los acepto). */
+    @Query("select v.id from Viaje v where v.estado = :solicitado and v.fechaSolicitud < :limite")
+    List<Long> idsSolicitadosAnterioresA(@Param("limite") LocalDateTime limite,
+                                         @Param("solicitado") EstadoViaje solicitado);
+
+    /** Cancela solo si sigue SOLICITADO (si un taxista lo acepto justo ahora, no se toca). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Viaje v
+               set v.estado = :cancelado, v.fechaFinalizacion = :fecha
+             where v.id = :id and v.estado = :solicitado
+            """)
+    int cancelarSiSigueSolicitado(@Param("id") Long id,
+                                  @Param("fecha") LocalDateTime fecha,
+                                  @Param("cancelado") EstadoViaje cancelado,
+                                  @Param("solicitado") EstadoViaje solicitado);
+
     /**
      * Asigna el servicio solo si sigue SOLICITADO. Es una única sentencia UPDATE, así que
      * si dos taxistas aceptan a la vez solo uno la afecta (devuelve 1) y el otro recibe 0.

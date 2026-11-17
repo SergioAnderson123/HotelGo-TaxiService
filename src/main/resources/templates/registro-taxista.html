@@ -426,6 +426,43 @@
         habilitarDragDrop('upload-box-usuario', 'file-foto-usuario', 'usuario');
         habilitarDragDrop('upload-box-auto', 'file-foto-auto', 'auto');
 
+        // Fase 4: sube una foto directo a S3 (subida firmada por el servidor) y devuelve su URL publica.
+        // Devuelve null si S3 no esta disponible: entonces el registro sigue con la foto en base64, como antes.
+        async function subirFotoAS3(dataUrl, tipo, idToken) {
+            try {
+                const blob = await (await fetch(dataUrl)).blob();
+                const pre = await fetch('/api/fotos/presign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+                    body: JSON.stringify({ tipo: tipo, contentType: blob.type || 'image/jpeg' })
+                });
+                if (!pre.ok) return null;
+                const firma = await pre.json();
+
+                const form = new FormData();
+                Object.entries(firma.fields).forEach(([k, v]) => form.append(k, v));
+                form.append('file', blob);   // el archivo debe ir al final
+                const subida = await fetch(firma.url, { method: 'POST', body: form });
+                if (!subida.ok) return null;
+
+                // Una Lambda valida y reduce la foto en segundos; se espera a que la version publicada exista
+                for (let i = 0; i < 20; i++) {
+                    const ok = await new Promise(resolve => {
+                        const img = new Image();
+                        img.onload = () => resolve(true);
+                        img.onerror = () => resolve(false);
+                        img.src = firma.publicUrl + '?v=' + Date.now();
+                    });
+                    if (ok) return firma.publicUrl;
+                    await new Promise(res => setTimeout(res, 1500));
+                }
+                return null;
+            } catch (e) {
+                console.warn('No se pudo subir la foto a S3, se usa base64', e);
+                return null;
+            }
+        }
+
         async function enviarAutoregistro(event) {
             event.preventDefault();
             const errorEl = document.getElementById('reg-error');
@@ -467,6 +504,20 @@
                     }
                 }
 
+                // Fotos: a S3 si el servidor lo permite; si no, quedan en base64
+                let fotoUrlFinal = fotoUsuarioBase64 || null;
+                let fotoAutoUrlFinal = fotoAutoBase64 || null;
+                if (firebaseUser && (fotoUsuarioBase64 || fotoAutoBase64)) {
+                    submitBtn.textContent = 'Subiendo fotografías...';
+                    const idToken = await firebaseUser.getIdToken();
+                    if (fotoUsuarioBase64) {
+                        fotoUrlFinal = (await subirFotoAS3(fotoUsuarioBase64, 'perfil', idToken)) || fotoUrlFinal;
+                    }
+                    if (fotoAutoBase64) {
+                        fotoAutoUrlFinal = (await subirFotoAS3(fotoAutoBase64, 'vehiculo', idToken)) || fotoAutoUrlFinal;
+                    }
+                }
+
                 submitBtn.textContent = 'Guardando expediente del conductor...';
 
                 const payload = {
@@ -480,12 +531,12 @@
                     password: password,
                     telefono: document.getElementById('reg-telefono').value.trim(),
                     domicilio: document.getElementById('reg-domicilio').value.trim(),
-                    fotoUrl: fotoUsuarioBase64 || null,
+                    fotoUrl: fotoUrlFinal,
                     placaAuto: document.getElementById('reg-placa').value.trim().toUpperCase(),
                     marcaAuto: document.getElementById('reg-marca').value.trim(),
                     modeloAuto: document.getElementById('reg-modelo').value.trim(),
                     colorAuto: document.getElementById('reg-color').value.trim(),
-                    fotoAutoUrl: fotoAutoBase64 || null
+                    fotoAutoUrl: fotoAutoUrlFinal
                 };
 
                 // 2. Registrar datos personales, fotos y vehículo en la base de datos vinculados al UID en estado PENDIENTE

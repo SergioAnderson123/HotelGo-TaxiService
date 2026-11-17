@@ -72,6 +72,12 @@ else
     # Notificaciones push: URL de la Lambda notificar-fcm y su secreto (ver infra/lambda/notificar-fcm/README.md)
     echo "# PUSH_RELAY_URL="
     echo "# PUSH_RELAY_SECRET="
+    # Fase 5: secreto de la cabecera X-Origin-Verify (configurar primero el API Gateway)
+    echo "# ORIGIN_VERIFY_SECRET="
+    # Fase 4: fotos en S3 (ver infra/lambda/procesar-foto/README.md)
+    echo "# FOTOS_RELAY_URL="
+    echo "# FOTOS_RELAY_SECRET="
+    echo "# FOTOS_BASE_URL=https://hotelgo-fotos-058264519009.s3.us-east-1.amazonaws.com"
     # Login/registro con Firebase: completar FIREBASE_API_KEY, FIREBASE_PROJECT_ID, etc.
     echo "# FIREBASE_API_KEY="
     echo "# FIREBASE_AUTH_DOMAIN="

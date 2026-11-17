@@ -30,6 +30,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body(ex.getMessage()));
     }
 
+    @ExceptionHandler(com.hotelgo.taxiservice.fotos.FotosNoDisponiblesException.class)
+    public ResponseEntity<Map<String, Object>> handleFotosNoDisponibles(
+            com.hotelgo.taxiservice.fotos.FotosNoDisponiblesException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body(ex.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.badRequest().body(body(ex.getMessage()));

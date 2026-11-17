@@ -14,7 +14,8 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 | 1 | **Hecha** | Flujo completo del huésped contra la API: pedir taxi, seguimiento, QR, cancelar y calificar. Probado de punta a punta en el emulador Pixel 4. |
 | 2 | **Backend hecho / App en curso** | Backend: autorización por dueño para `TAXISTA` (solo ve los suyos y `SOLICITADO` si está `HABILITADO`; 403 si `PENDIENTE`/`DESHABILITADO`), `marcaAuto`/`modeloAuto`/`colorAuto` en `Taxista`, web y `TaxistaResponse`, y `ViajeTaxistaTest`. Falta conectar las pantallas `driver/` de la app. |
 | 3 | **Código hecho / sin desplegar** | Backend (dispositivos + eventos de viaje + relay), Lambda `notificar-fcm` y app (FCM) implementados y con pruebas. Falta crear la Lambda en AWS con la clave de Firebase y configurar `PUSH_RELAY_*` en la EC2. |
-| 4 y 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
+| 5 | **Parcial: código hecho** | Backend: filtro `X-Origin-Verify`, límite de uso por IP (429), expiración de servicios sin taxista y limpieza de dispositivos, con pruebas. Falta configurar el gateway y la EC2 (ver 0.5), cerrar RDS y puerto 22, `ADMIN_HOTEL`. |
+| 4 | **Código hecho / sin desplegar** | Lambda `procesar-foto` (subida firmada, validación, EXIF fuera, miniatura), `POST /api/fotos/presign` y `/migrar`, validación de `fotoUrl`, registro web que sube a S3 con respaldo a base64. Falta crear el bucket y la Lambda en AWS (ver `infra/lambda/procesar-foto/README.md`). |
 
 **Fase 0 (detalle)**
 
@@ -77,16 +78,39 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 - Config en la EC2: `PUSH_RELAY_URL` y `PUSH_RELAY_SECRET` en `/etc/hotelgo.env`. Sin `PUSH_RELAY_URL` solo se registra en el log lo que se enviaría.
 - Pasos de despliegue de la Lambda: `infra/lambda/notificar-fcm/README.md`. La clave de la cuenta de servicio (Firebase → Configuración del proyecto → Cuentas de servicio) la pega una persona del equipo directo en la Lambda; nunca va en el repo ni en un chat.
 
-**Fase 4: fotos en S3**
-- URLs prefirmadas para subir; la base guarda la clave S3. Lambda `procesar-foto` (valida y genera miniaturas).
+**Fase 4: fotos en S3** (implementada; falta crear el bucket y la Lambda)
+- La EC2 no tiene credenciales de AWS, así que **la Lambda firma las subidas** (POST prefirmado con límite de 5 MB y tipo de imagen) y procesa lo subido; Spring solo la llama por HTTPS con una cabecera secreta (igual que en push). Los clientes suben directo a S3.
+- Bucket: `raw/` (subidas sin procesar, nunca públicas) y `pub/` (JPEG procesado de 1280 px y miniatura de 320 px; lectura pública solo de `pub/*`, con ids no adivinables). La base guarda la URL pública, no el base64.
+- Transición: `FotoUrlPolicy` acepta todavía base64 y https externos (`FOTOS_PERMITIR_BASE64`, `FOTOS_PERMITIR_EXTERNAS`); `POST /api/fotos/migrar` mueve lo existente. El panel de admin sigue editando la URL como texto.
+- La app Android ya carga `https://` (`ImageLoader`); podría usar `_thumb` para ahorrar datos.
 
 **Fase 5: endurecimiento**
 - Cabecera secreta `X-Origin-Verify` (API Gateway la agrega, Spring la exige) para que la EC2 solo atienda por el gateway.
 - Rol `ADMIN_HOTEL`, cerrar RDS y puerto 22 (solo el grupo de seguridad de la EC2 y la IP del equipo), límites de uso, tareas programadas, rotar contraseñas (Gmail y RDS).
 
+### 0.4 bis Pendientes para terminar las Fases 3, 4 y 5 (traspaso)
+
+Todo el **código** de las Fases 3, 4 y 5 está hecho, probado y desplegado en la EC2. Lo que falta son pasos **en la consola de AWS / Google** que son de seguridad y los hace una persona (los secretos nunca van en el repo ni en el chat):
+
+| # | Qué | Dónde / cómo | Estado |
+|---|---|---|---|
+| 1 | **Fotos: lectura pública de `pub/` y CORS del bucket** `hotelgo-fotos-058264519009` | S3 → Permisos: desmarcar las 2 opciones de "políticas de bucket" del bloqueo de acceso público; pegar la política y el CORS de `infra/lambda/procesar-foto/README.md` (paso 1) | Pendiente. Sin esto la web sube la foto pero no se ve |
+| 2 | Probar fotos de punta a punta | Registrar un taxista desde `/registro-taxista` con fotos; comprobar que `fotoUrl` es una URL de S3. Después, como superadmin, `POST /api/fotos/migrar` y poner `FOTOS_PERMITIR_BASE64=false` en `/etc/hotelgo.env` | Pendiente (depende de 1) |
+| 3 | **`X-Origin-Verify`** | Ver el orden en la sección 0.5 ("Activar `X-Origin-Verify`"): primero el gateway, después `ORIGIN_VERIFY_SECRET` | Pendiente |
+| 4 | **Cerrar RDS y puerto 22** | Ver "Estado de los grupos de seguridad" en 0.5. Avisar antes al dueño del proyecto IoT (comparte el RDS) | Pendiente |
+| 5 | **Rotar contraseñas** (RDS y Gmail) | Cambiarlas en AWS / Google y correr `KEY=<llave> ./deploy/rotar-credenciales.sh` | Pendiente |
+| 6 | Probar el push con un taxista real | Taxista `HABILITADO` en línea en la app + otra cuenta pidiendo un taxi; debe llegar "Nuevo servicio" (la Lambda `notificar-fcm` ya está probada con un celular real) | Pendiente |
+| 7 | Rol `ADMIN_HOTEL` | Rol nuevo en `Rol`, filtrar `GET /api/viajes` por hotel (`hotel_id` real) y conectar el admin de la app, hoy con datos estáticos | Sin empezar |
+
+Recursos creados en AWS (cuenta del Learner Lab): Lambdas `notificar-fcm` y `procesar-foto` (rol `LabRole`, Function URL con cabecera secreta, variables de entorno propias), bucket `hotelgo-fotos-058264519009` con desencadenador S3 en `raw/`, y la federación Google ↔ AWS (pool `aws-lambda` en `hotelgo-89e15`) que permite a `notificar-fcm` enviar a FCM sin clave. Los secretos `PUSH_SECRET` y `FOTOS_SECRET` están en las Lambdas y en `/etc/hotelgo.env`; si se pierden, se generan nuevos y se cambian en ambos lados.
+
 ### 0.5 Pendientes conocidos de la Fase 0
 
 - Cabecera `X-Origin-Verify`, y cerrar RDS y puerto 22 (Fase 5).
+- Estado de los grupos de seguridad (16-nov-2026): `launch-wizard-1` (EC2) deja entrar `22` y `8080` desde `0.0.0.0/0`; `rds-iot` deja entrar `3306` desde `0.0.0.0/0`. El `8080` debe seguir abierto hasta implementar `X-Origin-Verify` (API Gateway no está dentro de la VPC). Los otros dos se restringen: `3306` solo desde el grupo `launch-wizard-1` y `22` solo desde la IP de quien administra.
+- **IP del cliente detrás del gateway:** el API Gateway (HTTP API) **no envía `X-Forwarded-For`**: manda `Forwarded: by=<nodo>;for=<lo que escribió el cliente>,for=<IP real>;...` y descarta las cabeceras falsificadas. El límite de uso toma el **último** `for=` (verificado en producción el 16-nov-2026); la IP de la conexión (`by=`) cambia en cada llamada y no sirve.
+- **Activar `X-Origin-Verify` (orden importa):** 1) en API Gateway → `hotelgo-taxi-api` → Integraciones → la integración de `ANY /{proxy+}` → Editar → *Asignación de parámetros* → agregar `overwrite:header.X-Origin-Verify` con un secreto largo (`openssl rand -hex 32`); 2) recién después poner el mismo valor en `ORIGIN_VERIFY_SECRET` de `/etc/hotelgo.env` y reiniciar. Si se hace al revés, el servidor bloquea al propio gateway. Para desactivarlo, vaciar la variable y reiniciar.
+- Rotación de contraseñas: se cambia en AWS (RDS) o en Google (contraseña de aplicación de Gmail) y enseguida se corre `KEY=<llave> ./deploy/rotar-credenciales.sh`, que las pide por teclado y actualiza `/etc/hotelgo.env`. La contraseña de Gmail antigua sigue en el commit `0b9b1df` del historial: basta con revocarla en Google.
 
 ## 1. Punto de partida (antes de la Fase 0)
 

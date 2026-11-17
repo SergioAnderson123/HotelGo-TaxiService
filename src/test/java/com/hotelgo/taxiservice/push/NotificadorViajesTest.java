@@ -118,6 +118,18 @@ class NotificadorViajesTest {
     }
 
     @Test
+    void servicioExpiradoAvisaAlHuesped() {
+        when(dispositivoRepository.tokensDeUsuario("uid-huesped")).thenReturn(List.of("h1"));
+
+        notificador.notificar(viaje(EstadoViaje.CANCELADO, null, "uid-huesped"), Tipo.EXPIRADO);
+
+        PushMensaje m = enviado();
+        assertEquals(List.of("h1"), m.tokens());
+        assertEquals("TAXI_EXPIRADO", m.datos().get("type"));
+        assertTrue(m.cuerpo().contains("volver a solicitarlo"));
+    }
+
+    @Test
     void sinDestinatariosNoSeEnvia() {
         // cancelado antes de que lo acepte un taxista, y viaje pedido desde el panel web (sin uid de huesped)
         notificador.notificar(viaje(EstadoViaje.CANCELADO, null, "uid-huesped"), Tipo.CANCELADO);
