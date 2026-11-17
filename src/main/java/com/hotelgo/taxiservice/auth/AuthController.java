@@ -57,8 +57,9 @@ public class AuthController {
      * de identidad. Devuelve el estado de aprobación ({@code HABILITADO}), el perfil y un token JWT Bearer.
      */
     @PostMapping("/firebase")
-    public ResponseEntity<?> loginFirebase(@RequestBody(required = false) LoginRequest req,
-                                           HttpSession session, HttpServletRequest request) {
+    // Sin @RequestBody: la identidad sale solo del header Authorization. La app envia este POST sin cuerpo y un
+    // @RequestBody (aunque sea opcional) provocaba 415 Unsupported Media Type segun el Content-Type recibido.
+    public ResponseEntity<?> loginFirebase(HttpSession session, HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
         String idToken = authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)
                 ? authHeader.substring(7).trim() : null;
