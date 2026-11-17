@@ -391,6 +391,39 @@ Sin body. Solo en `SOLICITADO` o `ASIGNADO`; **`409`** en cualquier otro estado.
 | `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo y estando `HABILITADO` (**403** si no; el `taxistaId` sale del token) | Con `taxistaId` en el body |
 | `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | **403** | Sí |
 
+---
+
+# Notificaciones push (Fase 3)
+
+Exige un ID token de Firebase (el token FCM queda asociado al UID de quien llama).
+
+## POST `/dispositivos`
+
+```json
+{ "fcmToken": "<token FCM del celular>", "plataforma": "ANDROID" }
+```
+
+Respuesta `200 {"registrado": true}`. Si el token ya existía pasa a la cuenta actual (un celular compartido recibe los avisos de quien inició sesión en último lugar). **`403`** si la sesión no es de Firebase.
+
+## DELETE `/dispositivos?token=<token FCM>`
+
+`204`. Solo borra los tokens de la propia cuenta. La app lo llama al cerrar sesión.
+
+## Qué avisos se envían
+
+El servidor envía el aviso **después de confirmar** el cambio del viaje (no bloquea ni revierte la operación si el envío falla). Son mensajes de datos de FCM: `data.title` y `data.body` ya vienen redactados, más `type`, `viajeId`, `codigoReserva` y `estado`.
+
+| Evento | Destinatarios | `type` |
+|---|---|---|
+| Viaje solicitado | Todos los taxistas `HABILITADO` con dispositivo registrado | `NUEVO_VIAJE` |
+| Taxista asignado | El huésped que lo pidió | `TAXI_ASIGNADO` |
+| Taxista en camino | El huésped | `TAXI_EN_CAMINO` |
+| En traslado | El huésped | `TAXI_EN_TRASLADO` |
+| Finalizado | El huésped | `TAXI_FINALIZADO` |
+| Cancelado | El taxista asignado (si lo había) | `TAXI_CANCELADO` |
+
+Los tokens que FCM marca como no registrados (app desinstalada) los devuelve la Lambda y Spring los borra.
+
 ## Pendiente
 
 - Subida real de fotos (hoy `fotoUrl`/`fotoAutoUrl` son campos de texto/URL o base64 — falta decidir dónde alojar archivos binarios en producción, ej. un bucket S3/Cloud Storage).

@@ -10,6 +10,9 @@ import com.hotelgo.taxiservice.taxista.TaxistaService;
 import com.hotelgo.taxiservice.viaje.dto.AccionTaxistaRequest;
 import com.hotelgo.taxiservice.viaje.dto.SolicitarViajeRequest;
 import com.hotelgo.taxiservice.viaje.dto.ViajeResponse;
+import com.hotelgo.taxiservice.push.NotificadorViajes;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,23 @@ public class ViajeService {
     private final ViajeRepository viajeRepository;
     private final TaxistaRepository taxistaRepository;
     private final TaxistaService taxistaService;
+
+    /**
+     * Publica los cambios de estado para las notificaciones push. Es opcional (setter) para que el servicio siga
+     * pudiendo construirse sin Spring en las pruebas unitarias.
+     */
+    private ApplicationEventPublisher publisher;
+
+    @Autowired(required = false)
+    public void setPublisher(ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
+    private void publicar(Long viajeId, NotificadorViajes.Tipo tipo) {
+        if (publisher != null && viajeId != null) {
+            publisher.publishEvent(new NotificadorViajes.ViajeEvento(viajeId, tipo));
+        }
+    }
 
     public ViajeService(ViajeRepository viajeRepository, TaxistaRepository taxistaRepository,
                         TaxistaService taxistaService) {
@@ -64,7 +84,9 @@ public class ViajeService {
         viaje.setFechaSolicitud(LocalDateTime.now());
         viaje.setCodigoQr(generarCodigoQr());
         viaje.setClienteUid(clienteUid);
-        return toResponse(viajeRepository.save(viaje), true);
+        Viaje guardado = viajeRepository.save(viaje);
+        publicar(guardado.getId(), NotificadorViajes.Tipo.SOLICITADO);
+        return toResponse(guardado, true);
     }
 
     @Transactional(readOnly = true)
@@ -146,6 +168,7 @@ public class ViajeService {
         if (actualizados == 0) {
             throw new ConflictException("El pedido ya no está disponible (otro taxista lo aceptó o fue cancelado)");
         }
+        publicar(id, NotificadorViajes.Tipo.ASIGNADO);
         return toResponse(buscarOFallar(id), false);
     }
 
@@ -161,7 +184,10 @@ public class ViajeService {
             throw new ConflictException("No se puede pasar de " + viaje.getEstado() + " a " + request.getEstado());
         }
         viaje.setEstado(esperado);
-        return toResponse(viajeRepository.save(viaje), false);
+        Viaje guardado = viajeRepository.save(viaje);
+        publicar(guardado.getId(), esperado == EstadoViaje.EN_CAMINO
+                ? NotificadorViajes.Tipo.EN_CAMINO : NotificadorViajes.Tipo.EN_TRASLADO);
+        return toResponse(guardado, false);
     }
 
     /** El dispositivo del taxista reporta su ubicación periódicamente durante el servicio. */
@@ -189,7 +215,9 @@ public class ViajeService {
         }
         viaje.setEstado(EstadoViaje.FINALIZADO);
         viaje.setFechaFinalizacion(LocalDateTime.now());
-        return toResponse(viajeRepository.save(viaje), false);
+        Viaje guardado = viajeRepository.save(viaje);
+        publicar(guardado.getId(), NotificadorViajes.Tipo.FINALIZADO);
+        return toResponse(guardado, false);
     }
 
     /** Cancelación: solo antes de que el taxista salga a recoger al cliente. */
@@ -201,7 +229,9 @@ public class ViajeService {
         }
         viaje.setEstado(EstadoViaje.CANCELADO);
         viaje.setFechaFinalizacion(LocalDateTime.now());
-        return toResponse(viajeRepository.save(viaje), false);
+        Viaje guardado = viajeRepository.save(viaje);
+        publicar(guardado.getId(), NotificadorViajes.Tipo.CANCELADO);
+        return toResponse(guardado, false);
     }
 
     private Viaje buscarOFallar(Long id) {

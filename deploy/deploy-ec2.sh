@@ -69,6 +69,9 @@ else
     echo "APP_URL=${PUBLIC_URL:-http://$EC2_HOST:8080}"
     [ -n "${PUBLIC_URL:-}" ] && echo "SERVER_SERVLET_SESSION_COOKIE_SECURE=true"
     echo "FIREBASE_PROJECT_ID=hotelgo-89e15"
+    # Notificaciones push: URL de la Lambda notificar-fcm y su secreto (ver infra/lambda/notificar-fcm/README.md)
+    echo "# PUSH_RELAY_URL="
+    echo "# PUSH_RELAY_SECRET="
     # Login/registro con Firebase: completar FIREBASE_API_KEY, FIREBASE_PROJECT_ID, etc.
     echo "# FIREBASE_API_KEY="
     echo "# FIREBASE_AUTH_DOMAIN="

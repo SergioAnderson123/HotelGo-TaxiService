@@ -13,7 +13,8 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 | 0 | **Hecha** | HTTPS por API Gateway, app Web en Firebase, validación de ID tokens, capa de red en la app. |
 | 1 | **Hecha** | Flujo completo del huésped contra la API: pedir taxi, seguimiento, QR, cancelar y calificar. Probado de punta a punta en el emulador Pixel 4. |
 | 2 | **Backend hecho / App en curso** | Backend: autorización por dueño para `TAXISTA` (solo ve los suyos y `SOLICITADO` si está `HABILITADO`; 403 si `PENDIENTE`/`DESHABILITADO`), `marcaAuto`/`modeloAuto`/`colorAuto` en `Taxista`, web y `TaxistaResponse`, y `ViajeTaxistaTest`. Falta conectar las pantallas `driver/` de la app. |
-| 3 a 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
+| 3 | **Código hecho / sin desplegar** | Backend (dispositivos + eventos de viaje + relay), Lambda `notificar-fcm` y app (FCM) implementados y con pruebas. Falta crear la Lambda en AWS con la clave de Firebase y configurar `PUSH_RELAY_*` en la EC2. |
+| 4 y 5 | Pendientes | Ver la hoja de ruta (sección 6) y las guías de abajo. |
 
 **Fase 0 (detalle)**
 
@@ -68,10 +69,13 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 - Clases a reemplazar: `driver/` (`HomeFragment`, `ActiveTripFragment`, `NewTripWorker`), `DriverTripRepository` (hoy datos de ejemplo en Room) y `ViajeFirestore.obtenerDisponibles`. Cuando termine, borrar la doble escritura a Firestore.
 - El taxista autenticado con token no envía `taxistaId` en el body (el servidor lo deduce).
 
-**Fase 3: notificaciones push**
-- Tabla `dispositivos(firebase_uid, fcm_token, plataforma, actualizado)` y `POST /api/dispositivos`.
-- La API publica en SNS (`viaje.solicitado`, `viaje.asignado`, `viaje.estado`); una Lambda `notificar-fcm` llama a FCM HTTP v1. La credencial de la cuenta de servicio de Firebase va en SSM Parameter Store, nunca en el repo.
-- Las Lambdas del laboratorio deben usar el rol `LabRole`.
+**Fase 3: notificaciones push** (implementada; falta desplegar la Lambda y probar con celular)
+- **Se eligió un relay por Lambda y no SNS:** Spring, tras confirmar el cambio del viaje (`@TransactionalEventListener` + `@Async`, paquete `push/`), hace un POST HTTPS a la Function URL de la Lambda `notificar-fcm` con la cabecera secreta `X-Push-Secret`. Así la EC2 (que no tiene rol IAM) no necesita credenciales de AWS ni de Firebase. La Lambda (`infra/lambda/notificar-fcm`) es la única que guarda la cuenta de servicio de Firebase (variable de entorno o SSM SecureString), llama a FCM HTTP v1 y devuelve los tokens inválidos para que Spring los borre. Usa el rol `LabRole`.
+- Tabla `dispositivos(firebase_uid, fcm_token, plataforma, actualizado)` y `POST`/`DELETE /api/dispositivos` (ver `API.md`).
+- Mensajes **de datos** (no `notification`): la app decide cómo mostrarlos. `HotelGoMessagingService` → `PushRouter` → `ClientNotifications`/`DriverNotifications`. Con la app a la vista el huésped no recibe el push (su pantalla de seguimiento ya avisa); el taxista sí (id fijo: reemplaza al aviso de `NewTripWorker`, no se duplica).
+- La app registra el token al abrir `ClientActivity`/`DriverActivity` y lo quita al cerrar sesión (`Sesion.cerrar`). Admin y superadmin no se registran.
+- Config en la EC2: `PUSH_RELAY_URL` y `PUSH_RELAY_SECRET` en `/etc/hotelgo.env`. Sin `PUSH_RELAY_URL` solo se registra en el log lo que se enviaría.
+- Pasos de despliegue de la Lambda: `infra/lambda/notificar-fcm/README.md`. La clave de la cuenta de servicio (Firebase → Configuración del proyecto → Cuentas de servicio) la pega una persona del equipo directo en la Lambda; nunca va en el repo ni en un chat.
 
 **Fase 4: fotos en S3**
 - URLs prefirmadas para subir; la base guarda la clave S3. Lambda `procesar-foto` (valida y genera miniaturas).
