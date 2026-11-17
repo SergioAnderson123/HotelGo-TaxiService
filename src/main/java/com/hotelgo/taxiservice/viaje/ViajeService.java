@@ -3,6 +3,8 @@ package com.hotelgo.taxiservice.viaje;
 import com.hotelgo.taxiservice.common.ConflictException;
 import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
+import com.hotelgo.taxiservice.hotel.Hotel;
+import com.hotelgo.taxiservice.hotel.HotelRepository;
 import com.hotelgo.taxiservice.taxista.EstadoTaxista;
 import com.hotelgo.taxiservice.taxista.Taxista;
 import com.hotelgo.taxiservice.taxista.TaxistaRepository;
@@ -32,6 +34,7 @@ public class ViajeService {
     private final ViajeRepository viajeRepository;
     private final TaxistaRepository taxistaRepository;
     private final TaxistaService taxistaService;
+    private HotelRepository hotelRepository;
 
     /**
      * Publica los cambios de estado para las notificaciones push. Es opcional (setter) para que el servicio siga
@@ -42,6 +45,11 @@ public class ViajeService {
     @Autowired(required = false)
     public void setPublisher(ApplicationEventPublisher publisher) {
         this.publisher = publisher;
+    }
+
+    @Autowired(required = false)
+    public void setHotelRepository(HotelRepository hotelRepository) {
+        this.hotelRepository = hotelRepository;
     }
 
     private void publicar(Long viajeId, NotificadorViajes.Tipo tipo) {
@@ -72,6 +80,7 @@ public class ViajeService {
         Viaje viaje = new Viaje();
         viaje.setCodigoReserva(request.getCodigoReserva());
         viaje.setPasajero(request.getPasajero());
+        viaje.setHotelId(resolverHotelId(request.getHotelId(), request.getHotelNombre()));
         viaje.setHotelNombre(request.getHotelNombre());
         viaje.setHotelDireccion(request.getHotelDireccion());
         viaje.setOrigenLatitud(request.getOrigenLatitud());
@@ -148,6 +157,72 @@ public class ViajeService {
             return;
         }
         throw new ForbiddenException("Este servicio no está asignado al taxista " + taxistaId);
+    }
+
+    /**
+     * Un administrador de hotel ({@code ADMIN_HOTEL}) solo puede listar los servicios de su propio hotel.
+     * Si envía un {@code filtroHotelId} de otro hotel, responde 403.
+     */
+    @Transactional(readOnly = true)
+    public List<ViajeResponse> listarParaHotel(Long miHotelId, EstadoViaje estado, Long filtroHotelId) {
+        if (miHotelId == null) {
+            throw new ForbiddenException("El administrador de hotel no tiene un hotel asignado");
+        }
+        if (filtroHotelId != null && !filtroHotelId.equals(miHotelId)) {
+            throw new ForbiddenException("Un administrador de hotel solo puede consultar los servicios de su propio hotel");
+        }
+        return listarPorHotel(miHotelId, estado);
+    }
+
+    /** Lista los servicios de un hotel aliado por su {@code hotelId} (y respaldo por nombre), con filtro opcional de estado. */
+    @Transactional(readOnly = true)
+    public List<ViajeResponse> listarPorHotel(Long hotelId, EstadoViaje estado) {
+        String nombreHotel = nombreDeHotel(hotelId);
+        List<Viaje> viajes = nombreHotel != null
+                ? viajeRepository.findDeHotelOrderByFechaSolicitudDesc(hotelId, nombreHotel)
+                : viajeRepository.findByHotelIdOrderByFechaSolicitudDesc(hotelId);
+        if (estado != null) {
+            viajes = viajes.stream().filter(v -> v.getEstado() == estado).toList();
+        }
+        return viajes.stream().map(v -> toResponse(v, false)).toList();
+    }
+
+    /** Un administrador de hotel solo puede acceder o cancelar servicios de su propio hotel. */
+    @Transactional(readOnly = true)
+    public void verificarAccesoHotel(Long id, Long miHotelId) {
+        if (miHotelId == null) {
+            throw new ForbiddenException("El administrador de hotel no tiene un hotel asignado");
+        }
+        Viaje viaje = buscarOFallar(id);
+        if (miHotelId.equals(viaje.getHotelId())) {
+            return;
+        }
+        if (viaje.getHotelId() == null && viaje.getHotelNombre() != null) {
+            String nombreHotel = nombreDeHotel(miHotelId);
+            if (nombreHotel != null && nombreHotel.equalsIgnoreCase(viaje.getHotelNombre().trim())) {
+                return;
+            }
+        }
+        throw new ForbiddenException("Este servicio no pertenece al hotel " + miHotelId);
+    }
+
+    private Long resolverHotelId(Long requestHotelId, String hotelNombre) {
+        if (requestHotelId != null) {
+            return requestHotelId;
+        }
+        if (hotelRepository != null && hotelNombre != null && !hotelNombre.isBlank()) {
+            return hotelRepository.findByNombreIgnoreCase(hotelNombre.trim())
+                    .map(Hotel::getId)
+                    .orElse(null);
+        }
+        return null;
+    }
+
+    private String nombreDeHotel(Long hotelId) {
+        if (hotelRepository == null || hotelId == null) {
+            return null;
+        }
+        return hotelRepository.findById(hotelId).map(Hotel::getNombre).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -296,6 +371,7 @@ public class ViajeService {
         dto.setId(viaje.getId());
         dto.setCodigoReserva(viaje.getCodigoReserva());
         dto.setPasajero(viaje.getPasajero());
+        dto.setHotelId(viaje.getHotelId());
         dto.setHotelNombre(viaje.getHotelNombre());
         dto.setHotelDireccion(viaje.getHotelDireccion());
         dto.setOrigenLatitud(viaje.getOrigenLatitud());

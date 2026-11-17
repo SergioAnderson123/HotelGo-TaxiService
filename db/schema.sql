@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
     id                     BIGINT AUTO_INCREMENT PRIMARY KEY,
     codigo_reserva         VARCHAR(30)  NOT NULL,
     pasajero               VARCHAR(150) NOT NULL,
+    hotel_id               BIGINT       NULL,     -- FK opcional al hotel aliado (tabla hoteles)
     hotel_nombre           VARCHAR(150) NOT NULL,
     hotel_direccion        VARCHAR(255) NOT NULL,
     origen_latitud         DOUBLE       NOT NULL,
@@ -93,6 +94,7 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
     INDEX idx_servicios_estado (estado),
     INDEX idx_servicios_taxista (taxista_id),
     INDEX idx_servicios_cliente_uid (cliente_uid),
+    INDEX idx_servicios_hotel (hotel_id),
 
     CONSTRAINT fk_servicio_taxista
         FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
@@ -100,7 +102,7 @@ CREATE TABLE IF NOT EXISTS servicios_taxi (
 
 -- ---------------------------------------------------------------------
 -- 4. Tabla: usuarios
--- Cuentas de acceso al sistema: SUPERADMIN | TAXISTA.
+-- Cuentas de acceso al sistema: SUPERADMIN | ADMIN_HOTEL | TAXISTA.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS usuarios (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -109,23 +111,26 @@ CREATE TABLE IF NOT EXISTS usuarios (
     correo          VARCHAR(150) NOT NULL UNIQUE,
     telefono        VARCHAR(20),
     password_hash   VARCHAR(255) NOT NULL,
-    rol             VARCHAR(20)  NOT NULL,          -- SUPERADMIN | TAXISTA
+    rol             VARCHAR(20)  NOT NULL,          -- SUPERADMIN | ADMIN_HOTEL | TAXISTA
     taxista_id      BIGINT       NULL UNIQUE,
+    hotel_id        BIGINT       NULL,
     activo          TINYINT(1)   NOT NULL DEFAULT 1,
     fecha_creacion  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     INDEX idx_usuarios_rol (rol),
+    INDEX idx_usuarios_hotel (hotel_id),
 
     CONSTRAINT fk_usuario_taxista
         FOREIGN KEY (taxista_id) REFERENCES taxistas(id)
         ON DELETE CASCADE,
 
     CONSTRAINT chk_usuario_rol
-        CHECK (rol IN ('SUPERADMIN', 'TAXISTA')),
+        CHECK (rol IN ('SUPERADMIN', 'ADMIN_HOTEL', 'TAXISTA')),
 
     CONSTRAINT chk_usuario_rol_taxista
-        CHECK ((rol = 'TAXISTA' AND taxista_id IS NOT NULL)
-            OR (rol = 'SUPERADMIN' AND taxista_id IS NULL))
+        CHECK ((rol = 'TAXISTA' AND taxista_id IS NOT NULL AND hotel_id IS NULL)
+            OR (rol = 'ADMIN_HOTEL' AND taxista_id IS NULL)
+            OR (rol = 'SUPERADMIN' AND taxista_id IS NULL AND hotel_id IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
@@ -222,5 +227,19 @@ SET @sql := (SELECT IF(
     EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'cliente_uid'),
     'SELECT 1',
     'ALTER TABLE servicios_taxi ADD COLUMN cliente_uid VARCHAR(128) NULL AFTER codigo_qr'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'hotel_id'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN hotel_id BIGINT NULL AFTER pasajero'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'hotel_id'),
+    'SELECT 1',
+    'ALTER TABLE usuarios ADD COLUMN hotel_id BIGINT NULL AFTER taxista_id'
 ));
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

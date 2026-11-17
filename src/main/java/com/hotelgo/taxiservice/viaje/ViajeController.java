@@ -49,11 +49,16 @@ public class ViajeController {
 
     /**
      * Listado general. {@code ?estado=SOLICITADO} da los pedidos que los taxistas pueden
-     * aceptar; {@code ?taxistaId=} da los servicios de un taxista.
+     * aceptar; {@code ?taxistaId=} da los servicios de un taxista; {@code ?hotelId=} da los de un hotel.
      */
+    public List<ViajeResponse> listar(EstadoViaje estado, Long taxistaId, HttpSession session) {
+        return listar(estado, taxistaId, null, session);
+    }
+
     @GetMapping
     public List<ViajeResponse> listar(@RequestParam(required = false) EstadoViaje estado,
                                       @RequestParam(required = false) Long taxistaId,
+                                      @RequestParam(required = false) Long hotelId,
                                       HttpSession session) {
         Optional<String> clienteUid = uidDeHuesped();
         if (clienteUid.isPresent()) {
@@ -63,6 +68,12 @@ public class ViajeController {
         Optional<Long> conductorId = taxistaIdDeConductor(session);
         if (conductorId.isPresent()) {
             return viajeService.listarParaTaxista(conductorId.get(), estado, taxistaId);
+        }
+        if (esAdminHotel(session)) {
+            return viajeService.listarParaHotel(hotelIdDeAdminHotel(session).orElse(null), estado, hotelId);
+        }
+        if (hotelId != null) {
+            return viajeService.listarPorHotel(hotelId, estado);
         }
         return viajeService.listar(estado, taxistaId);
     }
@@ -90,6 +101,9 @@ public class ViajeController {
     public ViajeResponse obtener(@PathVariable Long id, HttpSession session) {
         uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
         taxistaIdDeConductor(session).ifPresent(tid -> viajeService.verificarAccesoTaxista(id, tid));
+        if (esAdminHotel(session)) {
+            viajeService.verificarAccesoHotel(id, hotelIdDeAdminHotel(session).orElse(null));
+        }
         return viajeService.obtener(id);
     }
 
@@ -132,6 +146,9 @@ public class ViajeController {
             throw new ForbiddenException("Un taxista no puede cancelar el servicio del huesped");
         }
         uidDeHuesped().ifPresent(uid -> viajeService.verificarDueno(id, uid));
+        if (esAdminHotel(session)) {
+            viajeService.verificarAccesoHotel(id, hotelIdDeAdminHotel(session).orElse(null));
+        }
         return viajeService.cancelar(id);
     }
 
@@ -155,14 +172,37 @@ public class ViajeController {
         return Optional.empty();
     }
 
+    /** true si quien llama tiene rol ADMIN_HOTEL (por token o sesion web). */
+    private boolean esAdminHotel(HttpSession session) {
+        Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claimsOpt.isPresent()) {
+            return claimsOpt.get().rol() == Rol.ADMIN_HOTEL;
+        }
+        if (session != null && session.getAttribute(AuthController.SESSION_ADMIN) == null) {
+            if (session.getAttribute(AuthController.SESSION_HOTEL) instanceof Long) {
+                return true;
+            }
+            if (session.getAttribute("usuario") instanceof com.hotelgo.taxiservice.auth.Usuario u) {
+                return u.getRol() == Rol.ADMIN_HOTEL;
+            }
+        }
+        return false;
+    }
+
+    /** ID del hotel asociado cuando quien llama tiene rol ADMIN_HOTEL. */
+    private Optional<Long> hotelIdDeAdminHotel(HttpSession session) {
+        return JwtAuthenticationFilter.obtenerHotelIdAutenticado(session);
+    }
+
     /**
      * Resuelve el {@code taxistaId} a partir del token JWT Bearer (o sesión) y valida que,
      * si también se envió en el body, coincida con el conductor autenticado.
      */
     private Long resolverTaxistaId(Long bodyTaxistaId, HttpSession session) {
         Optional<JwtService.JwtClaims> claimsOpt = JwtAuthenticationFilter.obtenerClaimsActuales();
-        if (claimsOpt.isPresent() && claimsOpt.get().rol() == Rol.CLIENTE) {
-            // Sin esto, un huesped podria aceptar o finalizar viajes enviando el taxistaId de otro en el body
+        if ((claimsOpt.isPresent() && (claimsOpt.get().rol() == Rol.CLIENTE || claimsOpt.get().rol() == Rol.ADMIN_HOTEL))
+                || esAdminHotel(session)) {
+            // Sin esto, un huesped o admin de hotel podria aceptar o finalizar viajes enviando el taxistaId de otro en el body
             throw new ForbiddenException("Solo un taxista puede realizar esta accion");
         }
         Optional<Long> conductorId = taxistaIdDeConductor(session);

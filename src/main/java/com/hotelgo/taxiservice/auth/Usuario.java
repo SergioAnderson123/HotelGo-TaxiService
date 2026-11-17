@@ -43,6 +43,9 @@ public class Usuario implements Serializable {
     @Column(name = "taxista_id", unique = true)
     private Long taxistaId;
 
+    @Column(name = "hotel_id")
+    private Long hotelId;
+
     @Column(nullable = false)
     private Boolean activo = true;
 

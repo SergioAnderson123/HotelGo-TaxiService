@@ -43,7 +43,28 @@ class JwtServiceTest {
         assertEquals(2L, claims.usuarioId());
         assertEquals(Rol.TAXISTA, claims.rol());
         assertEquals(1L, claims.taxistaId());
+        assertNull(claims.hotelId());
         assertEquals("Carlos", claims.nombres());
+    }
+
+    @Test
+    void generarYValidarToken_DebeExtraerClaimsDeAdminHotelCorrectamente() {
+        JwtService jwtService = new JwtService("ClaveSecretaDePruebaHotelGo2026ConHS256", 3600);
+
+        Usuario adminHotel = new Usuario();
+        adminHotel.setId(5L);
+        adminHotel.setNombres("Roberto");
+        adminHotel.setApellidos("Salas");
+        adminHotel.setCorreo("reservas@kunturwasi.com");
+        adminHotel.setRol(Rol.ADMIN_HOTEL);
+        adminHotel.setHotelId(10L);
+
+        String token = jwtService.generarToken(adminHotel);
+        Optional<JwtService.JwtClaims> claimsOpt = jwtService.validarToken(token);
+        assertTrue(claimsOpt.isPresent());
+        assertEquals(Rol.ADMIN_HOTEL, claimsOpt.get().rol());
+        assertEquals(10L, claimsOpt.get().hotelId());
+        assertNull(claimsOpt.get().taxistaId());
     }
 
     @Test

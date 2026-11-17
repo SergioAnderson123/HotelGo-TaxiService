@@ -82,6 +82,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (claims.taxistaId() != null) {
                 request.setAttribute(AuthController.SESSION_TAXISTA, claims.taxistaId());
             }
+            if (claims.hotelId() != null) {
+                request.setAttribute(AuthController.SESSION_HOTEL, claims.hotelId());
+            }
             if (claims.rol() == Rol.SUPERADMIN) {
                 request.setAttribute(AuthController.SESSION_ADMIN, claims.usuarioId());
             }
@@ -117,6 +120,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
             if (session.getAttribute("usuario") instanceof Usuario u && u.getTaxistaId() != null) {
                 return Optional.of(u.getTaxistaId());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Obtiene el {@code hotelId} autenticado cuando quien llama tiene rol {@link Rol#ADMIN_HOTEL}
+     * (mediante JWT Bearer token o {@link HttpSession}).
+     */
+    public static Optional<Long> obtenerHotelIdAutenticado(HttpSession session) {
+        Optional<JwtService.JwtClaims> claims = obtenerClaimsActuales();
+        if (claims.isPresent()) {
+            return claims.filter(c -> c.rol() == Rol.ADMIN_HOTEL && c.hotelId() != null)
+                    .map(JwtService.JwtClaims::hotelId);
+        }
+        if (session != null && session.getAttribute(AuthController.SESSION_ADMIN) == null) {
+            Object sessionHotel = session.getAttribute(AuthController.SESSION_HOTEL);
+            if (sessionHotel instanceof Long id) {
+                return Optional.of(id);
+            }
+            if (session.getAttribute("usuario") instanceof Usuario u
+                    && u.getRol() == Rol.ADMIN_HOTEL && u.getHotelId() != null) {
+                return Optional.of(u.getHotelId());
             }
         }
         return Optional.empty();

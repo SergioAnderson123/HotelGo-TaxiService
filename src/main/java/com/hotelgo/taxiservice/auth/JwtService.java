@@ -41,10 +41,16 @@ public class JwtService {
             long iat,
             long exp,
             /** UID de Firebase cuando el token proviene de Firebase Authentication; null en tokens propios. */
-            String firebaseUid
+            String firebaseUid,
+            /** ID del hotel asociado cuando el usuario tiene rol ADMIN_HOTEL; null en otro caso. */
+            Long hotelId
     ) {
         public JwtClaims(String correo, Long usuarioId, Rol rol, Long taxistaId, String nombres, long iat, long exp) {
-            this(correo, usuarioId, rol, taxistaId, nombres, iat, exp, null);
+            this(correo, usuarioId, rol, taxistaId, nombres, iat, exp, null, null);
+        }
+
+        public JwtClaims(String correo, Long usuarioId, Rol rol, Long taxistaId, String nombres, long iat, long exp, String firebaseUid) {
+            this(correo, usuarioId, rol, taxistaId, nombres, iat, exp, firebaseUid, null);
         }
     }
 
@@ -90,6 +96,11 @@ public class JwtService {
             payload.append("\"taxistaId\":").append(usuario.getTaxistaId()).append(",");
         } else {
             payload.append("\"taxistaId\":null,");
+        }
+        if (usuario.getHotelId() != null) {
+            payload.append("\"hotelId\":").append(usuario.getHotelId()).append(",");
+        } else {
+            payload.append("\"hotelId\":null,");
         }
         payload.append("\"nombres\":\"").append(escapeJson(usuario.getNombres())).append("\",");
         payload.append("\"iat\":").append(now).append(",");
@@ -140,6 +151,7 @@ public class JwtService {
             Long usuarioId = extractLong(payloadJson, "usuarioId");
             String rolStr = extractString(payloadJson, "rol");
             Long taxistaId = extractLong(payloadJson, "taxistaId");
+            Long hotelId = extractLong(payloadJson, "hotelId");
             String nombres = extractString(payloadJson, "nombres");
 
             if (correo == null || usuarioId == null || rolStr == null) {
@@ -154,7 +166,9 @@ public class JwtService {
                     taxistaId,
                     nombres,
                     iat != null ? iat : 0L,
-                    exp
+                    exp,
+                    null,
+                    hotelId
             ));
         } catch (Exception e) {
             return Optional.empty();

@@ -41,6 +41,9 @@ public class Viaje {
     private String pasajero;
 
     // Origen: el hotel
+    @Column(name = "hotel_id")
+    private Long hotelId;
+
     @Column(nullable = false, length = 150)
     private String hotelNombre;
 

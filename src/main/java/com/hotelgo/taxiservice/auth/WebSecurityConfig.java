@@ -120,6 +120,8 @@ public class WebSecurityConfig {
                     session.setAttribute("usuario", usuario);
                     if (usuario.getRol() == Rol.SUPERADMIN) {
                         session.setAttribute(AuthController.SESSION_ADMIN, usuario.getId());
+                    } else if (usuario.getRol() == Rol.ADMIN_HOTEL) {
+                        session.setAttribute(AuthController.SESSION_HOTEL, usuario.getHotelId());
                     } else if (usuario.getRol() == Rol.TAXISTA) {
                         session.setAttribute(AuthController.SESSION_TAXISTA, usuario.getTaxistaId());
                     }
@@ -138,6 +140,8 @@ public class WebSecurityConfig {
 
                     if ("SUPERADMIN".equalsIgnoreCase(rol)) {
                         response.sendRedirect("/dashboard");
+                    } else if ("ADMIN_HOTEL".equalsIgnoreCase(rol)) {
+                        response.sendRedirect("/viajes");
                     } else if ("TAXISTA".equalsIgnoreCase(rol)) {
                         response.sendRedirect("/perfil-taxista");
                     } else {
@@ -186,8 +190,9 @@ public class WebSecurityConfig {
                 auth.requestMatchers("/api/**").permitAll();
             }
 
-            // Rutas web exclusivas para el Superadministrador
-            auth.requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/viajes", "/hoteles", "/configuracion", "/perfil")
+            // Rutas web exclusivas para el Superadministrador y Admin de hotel
+            auth.requestMatchers("/viajes").hasAnyAuthority("SUPERADMIN", "ADMIN_HOTEL");
+            auth.requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/hoteles", "/configuracion", "/perfil")
                 .hasAuthority("SUPERADMIN");
             // Rutas web para el Conductor
             auth.requestMatchers("/perfil-taxista").hasAnyAuthority("TAXISTA", "SUPERADMIN");

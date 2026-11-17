@@ -112,3 +112,20 @@ ON DUPLICATE KEY UPDATE
     direccion = VALUES(direccion),
     telefono = VALUES(telefono),
     estado = VALUES(estado);
+
+-- Asociar hotel_id en los servicios de ejemplo y crear cuenta ADMIN_HOTEL de prueba (Clave: Admin123!)
+UPDATE servicios_taxi s
+JOIN hoteles h ON LOWER(s.hotel_nombre) = LOWER(h.nombre)
+SET s.hotel_id = h.id
+WHERE s.hotel_id IS NULL;
+
+INSERT INTO usuarios
+    (nombres, apellidos, correo, telefono, password_hash, rol, taxista_id, hotel_id, activo)
+SELECT 'Roberto', 'Salas', 'reservas@kunturwasi.com', '084 223344',
+       '$2a$10$bByj.BBt7LqKnrt4FAElluaqdyuuGFuv6XnG2hP4KVWaYZRG4Dscq', 'ADMIN_HOTEL', NULL, h.id, 1
+FROM hoteles h
+WHERE h.nombre = 'Kuntur Wasi Boutique'
+ON DUPLICATE KEY UPDATE
+    rol = VALUES(rol),
+    hotel_id = VALUES(hotel_id),
+    activo = VALUES(activo);

@@ -21,6 +21,9 @@ public class SolicitarViajeRequest {
     @Size(max = 150)
     private String pasajero;
 
+    /** ID opcional del hotel aliado en la tabla hoteles. Si no se envía, el servidor intenta asociarlo por nombre. */
+    private Long hotelId;
+
     @NotBlank
     @Size(max = 150)
     private String hotelNombre;

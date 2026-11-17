@@ -65,7 +65,7 @@ public class HotelController {
     private HotelResponse toResponse(Hotel h) {
         return new HotelResponse(h.getId(), h.getNombre(), h.getDireccion(), h.getTelefono(),
                 h.getEstrellas(), h.getEncargado(), h.getCorreo(), h.getEstado(),
-                viajeRepository.countByHotelNombre(h.getNombre()));
+                viajeRepository.countDeHotel(h.getId(), h.getNombre()));
     }
 
     private static boolean blank(String s) {

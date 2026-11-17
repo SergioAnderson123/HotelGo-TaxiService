@@ -70,6 +70,23 @@ class FirebaseAuthServiceTest {
     }
 
     @Test
+    void correoVerificadoDeAdminHotelResuelveRolYHotelId() {
+        Usuario adminHotel = new Usuario();
+        adminHotel.setId(4L);
+        adminHotel.setRol(Rol.ADMIN_HOTEL);
+        adminHotel.setHotelId(12L);
+        adminHotel.setActivo(true);
+        when(taxistaRepository.findByFirebaseUid("u6")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByCorreoIgnoreCase("reservas@kunturwasi.com")).thenReturn(Optional.of(adminHotel));
+
+        JwtService.JwtClaims c = servicio.resolver(id("u6", "reservas@kunturwasi.com", true));
+
+        assertEquals(Rol.ADMIN_HOTEL, c.rol());
+        assertEquals(4L, c.usuarioId());
+        assertEquals(12L, c.hotelId());
+    }
+
+    @Test
     void correoSinVerificarNoOtorgaPrivilegios() {
         when(taxistaRepository.findByFirebaseUid("u3")).thenReturn(Optional.empty());
 

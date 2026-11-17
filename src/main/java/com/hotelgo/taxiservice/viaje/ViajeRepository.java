@@ -22,6 +22,21 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
 
     List<Viaje> findByClienteUidOrderByFechaSolicitudDesc(String clienteUid);
 
+    List<Viaje> findByHotelIdOrderByFechaSolicitudDesc(Long hotelId);
+
+    /**
+     * Servicios de un hotel aliado, tanto los que ya guardan {@code hotel_id} como los anteriores que solo tienen
+     * {@code hotel_nombre}.
+     */
+    @Query("""
+            select v from Viaje v
+             where v.hotelId = :hotelId
+                or (v.hotelId is null and lower(v.hotelNombre) = lower(:hotelNombre))
+             order by v.fechaSolicitud desc
+            """)
+    List<Viaje> findDeHotelOrderByFechaSolicitudDesc(@Param("hotelId") Long hotelId,
+                                                     @Param("hotelNombre") String hotelNombre);
+
     /** Servicio terminado de un huesped: valida que solo califique viajes que realmente hizo. */
     java.util.Optional<Viaje> findFirstByCodigoReservaAndClienteUidAndEstado(String codigoReserva, String clienteUid, EstadoViaje estado);
 
@@ -32,6 +47,13 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
     boolean existsByCodigoQr(String codigoQr);
 
     long countByHotelNombre(String hotelNombre);
+
+    @Query("""
+            select count(v) from Viaje v
+             where v.hotelId = :hotelId
+                or (v.hotelId is null and lower(v.hotelNombre) = lower(:hotelNombre))
+            """)
+    long countDeHotel(@Param("hotelId") Long hotelId, @Param("hotelNombre") String hotelNombre);
 
     /** Ids de taxistas ocupados en un servicio (para excluirlos de "disponibles"). */
     @Query("select distinct v.conductor.id from Viaje v where v.estado in :estados")

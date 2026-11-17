@@ -100,7 +100,7 @@ Todo el **código** de las Fases 3, 4 y 5 está hecho, probado y desplegado en l
 | 4 | **Cerrar RDS y puerto 22** | Ver "Estado de los grupos de seguridad" en 0.5. Avisar antes al dueño del proyecto IoT (comparte el RDS) | Pendiente |
 | 5 | **Rotar contraseñas** (RDS y Gmail) | Cambiarlas en AWS / Google y correr `KEY=<llave> ./deploy/rotar-credenciales.sh` | Pendiente |
 | 6 | Probar el push con un taxista real | Taxista `HABILITADO` en línea en la app + otra cuenta pidiendo un taxi; debe llegar "Nuevo servicio" (la Lambda `notificar-fcm` ya está probada con un celular real) | Pendiente |
-| 7 | Rol `ADMIN_HOTEL` | Rol nuevo en `Rol`, filtrar `GET /api/viajes` por hotel (`hotel_id` real) y conectar el admin de la app, hoy con datos estáticos | Sin empezar |
+| 7 | Rol `ADMIN_HOTEL` | Backend listo (`Rol.ADMIN_HOTEL`, `hotel_id` en `servicios_taxi` y `usuarios`, filtro por hotel en `GET /api/viajes` y `GET/POST /api/viajes/{id}`). Falta conectar el admin de la app Android (`AdminTaxisFragment`, `TaxiRepository.getHotelServices()`) | Backend hecho / App pendiente |
 
 Recursos creados en AWS (cuenta del Learner Lab): Lambdas `notificar-fcm` y `procesar-foto` (rol `LabRole`, Function URL con cabecera secreta, variables de entorno propias), bucket `hotelgo-fotos-058264519009` con desencadenador S3 en `raw/`, y la federación Google ↔ AWS (pool `aws-lambda` en `hotelgo-89e15`) que permite a `notificar-fcm` enviar a FCM sin clave. Los secretos `PUSH_SECRET` y `FOTOS_SECRET` están en las Lambdas y en `/etc/hotelgo.env`; si se pierden, se generan nuevos y se cambian en ambos lados.
 

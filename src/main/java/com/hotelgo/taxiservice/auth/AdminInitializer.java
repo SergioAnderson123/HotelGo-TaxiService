@@ -1,7 +1,12 @@
 package com.hotelgo.taxiservice.auth;
 
+import com.hotelgo.taxiservice.hotel.Hotel;
+import com.hotelgo.taxiservice.hotel.HotelRepository;
 import com.hotelgo.taxiservice.taxista.TaxistaRepository;
+import com.hotelgo.taxiservice.viaje.Viaje;
+import com.hotelgo.taxiservice.viaje.ViajeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -22,6 +27,19 @@ public class AdminInitializer implements CommandLineRunner {
     private final TaxistaRepository taxistaRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
+    private HotelRepository hotelRepository;
+    private ViajeRepository viajeRepository;
+
+    @Autowired(required = false)
+    public void setHotelRepository(HotelRepository hotelRepository) {
+        this.hotelRepository = hotelRepository;
+    }
+
+    @Autowired(required = false)
+    public void setViajeRepository(ViajeRepository viajeRepository) {
+        this.viajeRepository = viajeRepository;
+    }
+
     @Value("${ADMIN_EMAIL:superadmin@hotelgo.com}")
     private String adminEmail;
 
@@ -32,6 +50,7 @@ public class AdminInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         completarVehiculosSeed();
+        vincularHotelesEnViajes();
         if (usuarioRepository.existsByRol(Rol.SUPERADMIN)) {
             return;
         }
@@ -72,5 +91,22 @@ public class AdminInitializer implements CommandLineRunner {
                 taxistaRepository.save(t);
             }
         });
+    }
+
+    /** Asocia hotel_id en los viajes anteriores a la Fase 5 a partir del nombre del hotel. */
+    private void vincularHotelesEnViajes() {
+        if (hotelRepository == null || viajeRepository == null) {
+            return;
+        }
+        for (Viaje v : viajeRepository.findAll()) {
+            if (v.getHotelId() == null && v.getHotelNombre() != null && !v.getHotelNombre().isBlank()) {
+                hotelRepository.findByNombreIgnoreCase(v.getHotelNombre().trim())
+                        .map(Hotel::getId)
+                        .ifPresent(hid -> {
+                            v.setHotelId(hid);
+                            viajeRepository.save(v);
+                        });
+            }
+        }
     }
 }

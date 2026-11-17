@@ -17,6 +17,7 @@ public class ViajeResponse {
     private Long id;
     private String codigoReserva;
     private String pasajero;
+    private Long hotelId;
     private String hotelNombre;
     private String hotelDireccion;
     private Double origenLatitud;

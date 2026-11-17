@@ -76,6 +76,7 @@ La app puede enviar el **ID token de Firebase** directamente en `Authorization: 
 |---|---|
 | `TAXISTA` | El UID de Firebase está vinculado a un taxista, o su correo **verificado** coincide con un taxista registrado en la web (se vincula el UID). |
 | `SUPERADMIN` | Correo verificado de un superadmin de la web. |
+| `ADMIN_HOTEL` | Correo verificado de un administrador de hotel aliado (`usuarios` con `rol=ADMIN_HOTEL` y `hotel_id`, o correo del hotel activo en `hoteles`). |
 | `CLIENTE` | Cualquier otra cuenta de Firebase (huésped). |
 
 Un correo sin verificar nunca otorga privilegios. Si el token es inválido, la respuesta es `401`.
@@ -332,6 +333,7 @@ La app móvil solicita el taxi. Queda en `SOLICITADO`.
 Listado. Filtros opcionales:
 - `?estado=SOLICITADO` → pedidos que los taxistas pueden aceptar (los más antiguos primero).
 - `?taxistaId=1` → servicios de un taxista (se combina con `estado`).
+- `?hotelId=1` → servicios de un hotel aliado (se combina con `estado`; para `ADMIN_HOTEL` se filtra automáticamente por su propio `hotelId`).
 
 ## GET `/viajes/{id}`
 
@@ -379,17 +381,17 @@ Sin body. Solo en `SOLICITADO` o `ASIGNADO`; **`409`** en cualquier otro estado.
 
 ---
 
-## Permisos por rol en los viajes (Fases 1 y 2)
+## Permisos por rol en los viajes (Fases 1, 2 y 5)
 
-| Operación | `CLIENTE` (huésped) | `TAXISTA` | `SUPERADMIN` / panel web |
-|---|---|---|---|
-| `POST /viajes` | Sí (queda a su nombre: `cliente_uid`) | Sí | Sí |
-| `GET /viajes?estado=SOLICITADO` | Solo **sus** viajes `SOLICITADO` | Pedidos disponibles (exige `HABILITADO`; **403** si `PENDIENTE`/`DESHABILITADO`) | Todos |
-| `GET /viajes` / `GET /viajes?taxistaId=` | Solo **sus** viajes (ignora filtros ajenos) | Solo **sus** viajes (**403** si pide otro `taxistaId`) | Todos |
-| `GET /viajes/{id}` | Solo el suyo (404 si es ajeno) | Solo el suyo, o `SOLICITADO` si está `HABILITADO` (**403** en otro caso) | Todos |
-| `POST /viajes/{id}/cancelar` | Solo el suyo | **403** | Sí |
-| `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo y estando `HABILITADO` (**403** si no; el `taxistaId` sale del token) | Con `taxistaId` en el body |
-| `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | **403** | Sí |
+| Operación | `CLIENTE` (huésped) | `TAXISTA` | `ADMIN_HOTEL` | `SUPERADMIN` / panel web |
+|---|---|---|---|---|
+| `POST /viajes` | Sí (queda a su nombre: `cliente_uid`) | Sí | Sí | Sí |
+| `GET /viajes?estado=SOLICITADO` | Solo **sus** viajes `SOLICITADO` | Pedidos disponibles (exige `HABILITADO`; **403** si `PENDIENTE`/`DESHABILITADO`) | Solo los de **su hotel** | Todos |
+| `GET /viajes` / `?taxistaId=` / `?hotelId=` | Solo **sus** viajes (ignora filtros ajenos) | Solo **sus** viajes (**403** si pide otro `taxistaId`) | Solo los de **su hotel** (**403** si pide otro `hotelId`) | Todos |
+| `GET /viajes/{id}` | Solo el suyo (404 si es ajeno) | Solo el suyo, o `SOLICITADO` si está `HABILITADO` (**403** en otro caso) | Solo si pertenece a **su hotel** (**403** en otro caso) | Todos |
+| `POST /viajes/{id}/cancelar` | Solo el suyo | **403** | Solo si pertenece a **su hotel** (**403** en otro caso) | Sí |
+| `aceptar`, `estado`, `ubicacion`, `finalizar` | **403** | Solo el suyo y estando `HABILITADO` (**403** si no; el `taxistaId` sale del token) | **403** | Con `taxistaId` en el body |
+| `POST /taxistas/{id}/calificaciones` | Solo a quien hizo **su** viaje `FINALIZADO`; `referenciaServicio` = `codigoReserva`; una vez por viaje (409 si repite) | **403** | Sí | Sí |
 
 ---
 

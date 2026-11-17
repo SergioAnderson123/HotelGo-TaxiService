@@ -25,6 +25,7 @@ public class AuthController {
 
     public static final String SESSION_ADMIN = "adminId";
     public static final String SESSION_TAXISTA = "taxistaId";
+    public static final String SESSION_HOTEL = "hotelId";
     public static final String SESSION_USUARIO = "usuarioId";
 
     private final UsuarioRepository usuarioRepository;
@@ -206,6 +207,10 @@ public class AuthController {
         if (u.getRol() == Rol.SUPERADMIN) {
             session.setAttribute(SESSION_ADMIN, u.getId());
             res.put("redirect", "/dashboard");
+        } else if (u.getRol() == Rol.ADMIN_HOTEL) {
+            session.setAttribute(SESSION_HOTEL, u.getHotelId());
+            res.put("hotelId", u.getHotelId());
+            res.put("redirect", "/viajes");
         } else if (u.getRol() == Rol.TAXISTA) {
             session.setAttribute(SESSION_TAXISTA, u.getTaxistaId());
             res.put("taxistaId", u.getTaxistaId());
@@ -232,6 +237,7 @@ public class AuthController {
             data.put("nombres", claims.nombres());
             data.put("rol", claims.rol().name());
             data.put("taxistaId", claims.taxistaId());
+            data.put("hotelId", claims.hotelId());
             if (claims.taxistaId() != null) {
                 data.put("perfil", taxistaService.obtener(claims.taxistaId()));
             }
@@ -247,6 +253,7 @@ public class AuthController {
                 data.put("nombres", u.getNombres());
                 data.put("rol", u.getRol().name());
                 data.put("taxistaId", u.getTaxistaId());
+                data.put("hotelId", u.getHotelId());
                 if (u.getTaxistaId() != null) {
                     data.put("perfil", taxistaService.obtener(u.getTaxistaId()));
                 }

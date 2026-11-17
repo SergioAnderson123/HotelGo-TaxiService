@@ -38,9 +38,19 @@ class ViajeControllerRolesTest {
     }
 
     private static void autenticar(Rol rol, Long taxistaId, String uid) {
-        JwtService.JwtClaims claims = new JwtService.JwtClaims("x@x.com", null, rol, taxistaId, "X", 1L, 9_999_999_999L, uid);
+        autenticar(rol, taxistaId, uid, null);
+    }
+
+    private static void autenticar(Rol rol, Long taxistaId, String uid, Long hotelId) {
+        JwtService.JwtClaims claims = new JwtService.JwtClaims("x@x.com", null, rol, taxistaId, "X", 1L, 9_999_999_999L, uid, hotelId);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(claims, null, List.of()));
+    }
+
+    private static MockHttpSession sesionDeAdminHotel(long hotelId) {
+        MockHttpSession s = new MockHttpSession();
+        s.setAttribute(AuthController.SESSION_HOTEL, hotelId);
+        return s;
     }
 
     private static MockHttpSession sesionDeTaxista(long taxistaId) {
@@ -152,5 +162,40 @@ class ViajeControllerRolesTest {
     void taxistaConSesionWeb_NoPuedeCancelar() {
         assertThrows(ForbiddenException.class, () -> controller.cancelar(10L, sesionDeTaxista(7L)));
         verify(service, never()).cancelar(any());
+    }
+
+    // ---- admin de hotel (ADMIN_HOTEL) ----
+
+    @Test
+    void adminHotelConToken_ListarUsaElFiltroDeSuHotel() {
+        autenticar(Rol.ADMIN_HOTEL, null, "uid-ah", 3L);
+        controller.listar(EstadoViaje.SOLICITADO, null, null, null);
+        verify(service).listarParaHotel(3L, EstadoViaje.SOLICITADO, null);
+        verify(service, never()).listar(any(), any());
+    }
+
+    @Test
+    void adminHotelConSesionWeb_ListarUsaElFiltroDeSuHotel() {
+        controller.listar(null, null, 3L, sesionDeAdminHotel(3L));
+        verify(service).listarParaHotel(3L, null, 3L);
+        verify(service, never()).listar(any(), any());
+    }
+
+    @Test
+    void adminHotelConToken_ObtenerYCancelarVerificanAccesoAlHotel() {
+        autenticar(Rol.ADMIN_HOTEL, null, "uid-ah", 3L);
+        doThrow(new ForbiddenException("no")).when(service).verificarAccesoHotel(10L, 3L);
+        assertThrows(ForbiddenException.class, () -> controller.obtener(10L, null));
+        assertThrows(ForbiddenException.class, () -> controller.cancelar(10L, null));
+        verify(service, never()).cancelar(any());
+    }
+
+    @Test
+    void adminHotelConToken_NoEjecutaAccionesDeConductor() {
+        autenticar(Rol.ADMIN_HOTEL, null, "uid-ah", 3L);
+        AccionTaxistaRequest.Aceptar req = new AccionTaxistaRequest.Aceptar();
+        req.setTaxistaId(7L);
+        assertThrows(ForbiddenException.class, () -> controller.aceptar(10L, req, null));
+        verify(service, never()).aceptar(any(), any());
     }
 }
