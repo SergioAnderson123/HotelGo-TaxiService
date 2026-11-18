@@ -49,6 +49,10 @@ public class Usuario implements Serializable {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    /** true mientras la contraseña sea la temporal que creó el Superadmin: se exige cambiarla al ingresar. */
+    @Column(name = "debe_cambiar_password", nullable = false)
+    private Boolean debeCambiarPassword = false;
+
     @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 }

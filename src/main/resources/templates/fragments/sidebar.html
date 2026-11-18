@@ -25,12 +25,21 @@
                             <span>Aprobaciones</span>
                             <span id="sidebar-pendientes-count" class="badge-count" style="display: none;"></span>
                         </a>
+                        <a th:href="@{/consulta-conductor}" th:class="'nav-subitem ' + (${active_menu == 'consulta'} ? 'active' : '')">
+                            <span>Consulta y actualización</span>
+                        </a>
                     </div>
                 </div>
 
                 <a th:href="@{/viajes}" th:class="'nav-item ' + (${active_menu == 'viajes'} ? 'active' : '')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17M7.5 11l1-3h7l1 3"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg>
                     <span>Servicios de taxi</span>
+                </a>
+
+                <div class="nav-eyebrow" style="margin-top: 18px;">Administración</div>
+                <a th:href="@{/administradores}" th:class="'nav-item ' + (${active_menu == 'administradores'} ? 'active' : '')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 10-4.1-1.7-7-5.6-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Administradores</span>
                 </a>
 
                 <div class="nav-eyebrow" style="margin-top: 18px;">Sistema</div>

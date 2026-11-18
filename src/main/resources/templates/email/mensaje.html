@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo}">HotelGo Taxi Service</title>
+    <style type="text/css">
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        body { margin: 0; padding: 0; width: 100% !important; background-color: #F7F5F0; }
+        @media only screen and (max-width: 600px) {
+            .email-container { width: 100% !important; }
+            .content-padding { padding: 24px 18px !important; }
+            .cta-btn { display: block !important; width: 100% !important; text-align: center !important; }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A;">
+
+    <div style="display: none; font-size: 1px; color: #F7F5F0; line-height: 1px; max-height: 0; max-width: 0; opacity: 0; overflow: hidden;" th:text="${preheader}"></div>
+
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F7F5F0; padding: 36px 12px 48px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="600" class="email-container" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #EBE5D9;">
+
+                    <!-- Cabecera de marca -->
+                    <tr>
+                        <td align="center" style="background-color: #1F1C18; padding: 30px; border-bottom: 3px solid #D4A35B;">
+                            <div style="font-size: 22px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.5px; line-height: 1.1;">Hotel<span style="color: #D4A35B;">Go</span></div>
+                            <div style="font-size: 10px; font-weight: 700; color: #D4A35B; letter-spacing: 2.2px; text-transform: uppercase; margin-top: 3px;">TAXI SERVICE</div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="content-padding" style="padding: 38px 38px 30px 38px;">
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 22px;">
+                                <tr>
+                                    <td th:style="'background-color:' + ${badgeFondo} + '; color:' + ${badgeColor} + '; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; padding: 6px 14px; border-radius: 9999px; text-transform: uppercase;'"
+                                        th:text="${badge}">AVISO</td>
+                                </tr>
+                            </table>
+
+                            <h1 style="margin: 0 0 16px 0; font-size: 23px; font-weight: 800; color: #1F1C18; line-height: 1.3;" th:text="${titulo}">Título</h1>
+
+                            <p th:each="p : ${parrafos}" style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #4A4A4A;" th:text="${p}">Texto</p>
+
+                            <!-- Dato destacado (por ejemplo, la contraseña temporal) -->
+                            <table th:if="${destacado != null}" role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 8px 0 22px 0;">
+                                <tr>
+                                    <td align="center" style="background-color: #FFF9EE; border: 1px dashed #D4A35B; border-radius: 12px; padding: 16px;">
+                                        <div style="font-size: 11px; font-weight: 700; color: #8C6A2B; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;" th:text="${destacadoEtiqueta}">Contraseña temporal</div>
+                                        <div style="font-family: Consolas, 'Courier New', monospace; font-size: 22px; font-weight: 800; color: #1F1C18; letter-spacing: 2px;" th:text="${destacado}">XXXXXXXX</div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Cuadro de datos -->
+                            <table th:if="${detalles != null and !detalles.isEmpty()}" role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FAF8F5; border: 1px solid #EBE5D9; border-radius: 12px; margin-bottom: 24px;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <tr th:each="d : ${detalles}">
+                                                <td width="38%" style="padding: 6px 0; font-size: 13px; color: #736E66;" th:text="${d.key} + ':'">Dato:</td>
+                                                <td width="62%" style="padding: 6px 0; font-size: 14px; color: #1F1C18; font-weight: 600;" th:text="${d.value}">Valor</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Botón -->
+                            <table th:if="${ctaUrl != null}" role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 26px;">
+                                <tr>
+                                    <td align="center">
+                                        <a th:href="${ctaUrl}" target="_blank" class="cta-btn" style="display: inline-block; background-color: #1F1C18; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 14px 34px; border-radius: 8px; border-bottom: 3px solid #D4A35B;" th:text="${ctaTexto}">Abrir</a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p th:if="${nota != null}" style="margin: 0; padding-top: 18px; border-top: 1px solid #EBE5D9; font-size: 13px; line-height: 1.55; color: #7A756D;" th:text="${nota}"></p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="background-color: #F7F5F0; padding: 24px 38px; border-top: 1px solid #EBE5D9;" align="center">
+                            <div style="font-size: 12px; color: #7A756D; line-height: 1.6;">
+                                <div style="font-weight: 700; color: #1F1C18; margin-bottom: 4px;">HotelGo Taxi Service &bull; Conectando Hoteles con el Mejor Transporte</div>
+                                <div>Correo automático del sistema. Si tienes dudas, escribe a
+                                    <a href="mailto:soporte@hotelgo.com" style="color: #D4A35B; font-weight: 600; text-decoration: none;">soporte@hotelgo.com</a>.</div>
+                                <div style="margin-top: 8px; font-size: 11px; color: #A09A8F;">&copy; 2026 HotelGo. Todos los derechos reservados.</div>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

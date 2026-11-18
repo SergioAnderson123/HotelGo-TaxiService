@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Administradores', view_title='Administradores de hotel', active_menu='administradores', content=~{::#administradores-content})}">
+<head>
+</head>
+<body>
+<div id="administradores-content">
+    <div class="card">
+        <div class="filters-bar" style="flex-wrap: wrap; gap: 12px;">
+            <input type="text" class="search-input" id="buscar-admin" placeholder="Buscar por nombre, correo u hotel..."
+                   oninput="app.renderAdministradores()">
+            <button type="button" class="btn" style="margin-left: auto;" onclick="app.abrirModalAdmin()">+ Nuevo administrador</button>
+        </div>
+
+        <p class="hint" style="margin: 0 0 12px 0;">
+            El Superadmin crea la cuenta con una <b>contraseña temporal</b>. El administrador la recibe por correo
+            y el sistema le exige cambiarla en su primer ingreso.
+        </p>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="min-width: 220px;">Administrador</th>
+                        <th style="min-width: 160px;">Hotel</th>
+                        <th style="min-width: 110px;">Cuenta</th>
+                        <th style="min-width: 150px;">Contraseña</th>
+                        <th style="min-width: 110px;">Creado</th>
+                        <th style="min-width: 150px;" class="text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="administradores-tbody">
+                    <tr><td colspan="6" class="empty-row">Cargando administradores...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="table-pagination"><div class="pagination-info"><span id="administradores-count"></span></div></div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Nuevo administrador ═══════════════ -->
+    <div class="modal-overlay" id="modal-admin">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>Nueva cuenta de administración</h3>
+                <button class="modal-close" onclick="app.cerrarModal('modal-admin')">&times;</button>
+            </div>
+            <form id="form-admin" onsubmit="app.submitAdmin(event)" novalidate>
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="adm-nombres">Nombres <span class="required">*</span></label>
+                            <input type="text" id="adm-nombres" placeholder="Ej: María Elena" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="adm-apellidos">Apellidos <span class="required">*</span></label>
+                            <input type="text" id="adm-apellidos" placeholder="Ej: Rojas Vega" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="adm-correo">Correo electrónico <span class="required">*</span></label>
+                            <input type="email" id="adm-correo" placeholder="admin@hotel.com" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="adm-telefono">Teléfono</label>
+                            <input type="tel" id="adm-telefono" placeholder="Ej: +51 987 654 321" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="adm-rol">Tipo de cuenta <span class="required">*</span></label>
+                        <select id="adm-rol" onchange="app.alCambiarRolAdmin()">
+                            <option value="ADMIN_HOTEL">Administrador de hotel</option>
+                            <option value="SUPERADMIN">Superadministrador (acceso total)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="adm-hotel-grupo">
+                        <label for="adm-hotel">Hotel que administra</label>
+                        <select id="adm-hotel"><option value="">Sin hotel asignado</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="adm-password">Contraseña temporal <span class="required">*</span></label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="adm-password" style="flex: 1; font-family: Consolas, monospace; letter-spacing: 1px;" autocomplete="off" spellcheck="false">
+                            <button type="button" class="btn btn-outline" onclick="app.generarPasswordAdmin('adm-password')">Generar</button>
+                        </div>
+                        <small class="hint">Mínimo 8 caracteres, con al menos una letra y un número. Se la enviamos por correo y deberá cambiarla al ingresar.</small>
+                    </div>
+                    <div id="adm-error" class="form-error" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="app.cerrarModal('modal-admin')">Cancelar</button>
+                    <button type="submit" class="btn" id="adm-guardar">Crear y enviar por correo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Restablecer contraseña temporal ═══════════════ -->
+    <div class="modal-overlay" id="modal-reset">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3>Nueva contraseña temporal</h3>
+                <button class="modal-close" onclick="app.cerrarModal('modal-reset')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-text" id="reset-texto"></p>
+                <div class="form-group">
+                    <label for="reset-password">Contraseña temporal</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="reset-password" style="flex: 1; font-family: Consolas, monospace; letter-spacing: 1px;" autocomplete="off" spellcheck="false">
+                        <button type="button" class="btn btn-outline" onclick="app.generarPasswordAdmin('reset-password')">Generar</button>
+                    </div>
+                </div>
+                <div id="reset-error" class="form-error" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="app.cerrarModal('modal-reset')">Cancelar</button>
+                <button type="button" class="btn" id="reset-guardar" onclick="app.confirmarReset()">Restablecer y enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Resultado (contraseña temporal) ═══════════════ -->
+    <div class="modal-overlay" id="modal-resultado">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="resultado-titulo">Cuenta lista</h3>
+                <button class="modal-close" onclick="app.cerrarModal('modal-resultado')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-text" id="resultado-texto"></p>
+                <div class="pw-caja">
+                    <span class="hint">Contraseña temporal</span>
+                    <code id="resultado-password"></code>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="app.copiarPassword()">Copiar</button>
+                </div>
+                <p class="hint" id="resultado-aviso" style="margin: 12px 0 0 0;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="app.cerrarModal('modal-resultado')">Listo</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+</div>
+</body>
+</html>

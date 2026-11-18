@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ───────── Ayudas ─────────
+    function sesion() { return request.auth != null; }
+    function rol() {
+      return get(/databases/$(database)/documents/cuentas/$(request.auth.uid)).data.rol;
+    }
+    // Admin de hotel o superadmin (el rol sale de cuentas/{uid}, que nadie puede editar)
+    function esStaff() {
+      return sesion() && exists(/databases/$(database)/documents/cuentas/$(request.auth.uid))
+             && rol() in ['admin', 'superadmin'];
+    }
+    function esDueno() { return sesion() && resource.data.clienteUid == request.auth.uid; }
+
+    function esSuperadmin() {
+      return sesion() && exists(/databases/$(database)/documents/cuentas/$(request.auth.uid))
+             && rol() == 'superadmin';
+    }
+
+    // Rol de cada cuenta: la lee su dueño (y el superadmin, para la lista de usuarios). Al crearla no puede
+    // ponerse un rol que no le toca. CAMBIO: el superadmin puede activar/suspender cuentas (solo el campo "activo").
+    // Correos que pueden crear una cuenta superadmin: se agregó hotelgoofficial@gmail.com.
+    match /cuentas/{uid} {
+      allow read: if sesion() && (request.auth.uid == uid || esSuperadmin());
+      allow create: if sesion() && request.auth.uid == uid
+        && (request.resource.data.rol in ['cliente', 'taxista']
+            || (request.resource.data.rol == 'admin'
+                && get(/databases/$(database)/documents/usuarios/$(string(request.resource.data.usuarioId))).data.correo
+                   == request.auth.token.email)
+            || (request.resource.data.rol == 'superadmin'
+                && request.auth.token.email in ['smenesesr@pucp.edu.pe', 'a20233576@pucp.edu.pe', 'a20202132@pucp.edu.pe', 'hotelgoofficial@gmail.com']));
+      allow update: if esSuperadmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo']);
+      allow delete: if false;
+    }
+
+    // Noches ocupadas de cada habitación. CAMBIO: el admin/superadmin también puede liberarlas al cancelar
+    match /ocupacion/{id} {
+      allow read: if sesion();
+      allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
+      allow delete: if esDueno() || esStaff();
+      allow update: if false;
+    }
+
+    // CAMBIO: el cliente solo ve y edita SUS reservas (plan: "un cliente solo podrá acceder a sus propias
+    // reservas"); el hotel y el superadmin ven todas. resource == null: la transacción de la app comprueba que
+    // el código no exista antes de crearla.
+    match /reservas/{id} {
+      allow read: if sesion() && (resource == null || resource.data.clienteUid == request.auth.uid || esStaff());
+      allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
+      allow update: if (esDueno() && request.resource.data.clienteUid == resource.data.clienteUid) || esStaff();
+      allow delete: if false;
+    }
+
+    // CAMBIO: el checkout (pago) lo crea el cliente; solo él y el hotel lo leen; solo el hotel registra el cobro
+    match /checkouts/{id} {
+      allow read: if sesion() && (resource == null || resource.data.clienteUid == request.auth.uid || esStaff());
+      allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
+      allow update: if esStaff();
+      allow delete: if false;
+    }
+
+    // Chat cliente ↔ hotel (sin cambios: los chats antiguos no tienen clienteUid; cerrar en una segunda etapa)
+    match /chats/{codigo} {
+      allow read, write: if sesion();
+      match /mensajes/{id} {
+        allow read, write: if sesion();
+      }
+    }
+
+    // Resto de colecciones: solo usuarios que iniciaron sesión
+    match /notificaciones/{id} { allow read, write: if sesion(); }
+    match /habitaciones/{id}   { allow read, write: if sesion(); }
+    match /viajes/{id}         { allow read, write: if sesion(); }
+    match /hoteles/{id}        { allow read, write: if sesion(); }
+    match /usuarios/{id}       { allow read, write: if sesion(); }
+    match /logs/{id}           { allow read, write: if sesion(); }
+  }
+}

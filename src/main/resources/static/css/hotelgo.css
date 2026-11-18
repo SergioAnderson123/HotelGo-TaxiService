@@ -120,7 +120,15 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 600; lette
 .sidebar .brand-text strong { color: #fff; }
 
 .nav-eyebrow { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #7C7566; font-weight: 700; padding: 0 12px; margin: 4px 0 10px; }
-.sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+/* Sin barras de desplazamiento visibles: el menú sigue pudiendo desplazarse con la rueda/táctil, pero la barra
+   nativa (blanca, vertical y horizontal) ensuciaba el diseño. El margen negativo deja sitio a la barra dorada del ítem activo. */
+.sidebar-nav {
+    display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    margin: 0 -18px; padding: 0 18px;
+    scrollbar-width: none; -ms-overflow-style: none;
+}
+.sidebar-nav::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .nav-item, .nav-group-header {
     display: flex; align-items: center; gap: 13px;
@@ -665,3 +673,53 @@ input:focus-visible + .slider { box-shadow: 0 0 0 4px var(--gold-soft); }
 .dashboard-bottom-grid .table-responsive { overflow-x: visible; }
 .dashboard-bottom-grid thead th { min-width: 0 !important; }
 .hero h1 { font-size: clamp(38px, 5vw, 72px); }
+
+
+/* ═════════════════════════ VALIDACIÓN DE FORMULARIOS ═════════════════════════ */
+.field-error { display: none; color: var(--red); font-size: 12px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+.form-group input.invalid, .form-group select.invalid, .form-group textarea.invalid,
+.field input.invalid, input.invalid, select.invalid {
+    border-color: var(--red) !important; background: #FFF8F7 !important;
+}
+.form-group input.invalid:focus, .form-group select.invalid:focus, input.invalid:focus { box-shadow: 0 0 0 4px rgba(192,57,43,.14) !important; }
+
+/* ═════════════════════════ CONSULTA Y ACTUALIZACIÓN DE CONDUCTORES ═════════════════════════ */
+.consulta-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 22px; align-items: start; }
+.consulta-lista { position: sticky; top: 24px; }
+.consulta-titulo { font-family: var(--font-display); font-size: 20px; margin: 0 0 14px 0; }
+.consulta-resultados { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 330px); min-height: 120px; overflow-y: auto; padding-right: 2px; }
+.consulta-item {
+    display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; cursor: pointer;
+    padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper);
+    font: inherit; color: inherit; transition: background .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+}
+.consulta-item:hover { background: var(--cream); border-color: #D8CFB8; }
+.consulta-item.activo { border-color: var(--gold); background: var(--gold-soft); }
+.consulta-item-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.consulta-item-texto b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.consulta-item-texto small { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.consulta-ficha .card { margin-bottom: 20px; }
+.consulta-vacio { text-align: center; padding: 56px 32px; }
+.consulta-vacio h3 { font-family: var(--font-display); font-size: 22px; margin: 0 0 8px 0; }
+.consulta-vacio p { color: var(--text-secondary); max-width: 460px; margin: 0 auto; line-height: 1.6; }
+.ficha-cabecera { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ficha-quien { flex: 1; min-width: 180px; }
+.ficha-quien h3 { font-family: var(--font-display); font-size: 24px; margin: 0 0 2px 0; }
+.ficha-estado { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ficha-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.ficha-etiqueta { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+.ficha-foto { width: 100%; height: 170px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); display: block; }
+.ficha-foto.vacia { display: flex; align-items: center; justify-content: center; border-style: dashed; color: var(--text-secondary); font-size: 13px; }
+.ficha-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
+.ficha-valor { font-weight: 600; font-size: 14.5px; word-break: break-word; }
+.pw-caja { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 1px dashed var(--gold); border-radius: 14px; background: var(--gold-soft); }
+.pw-caja code { font-family: Consolas, 'Courier New', monospace; font-size: 20px; font-weight: 800; letter-spacing: 2px; flex: 1; min-width: 150px; }
+@media (max-width: 1100px) {
+    .consulta-grid { grid-template-columns: 1fr; }
+    .consulta-lista { position: static; }
+    .consulta-resultados { max-height: 320px; }
+}
+@media (max-width: 600px) {
+    .ficha-fotos, .ficha-datos { grid-template-columns: 1fr; }
+    .ficha-datos > div { grid-column: auto !important; }
+}

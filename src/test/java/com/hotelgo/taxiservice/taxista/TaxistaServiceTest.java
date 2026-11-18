@@ -1,6 +1,10 @@
 package com.hotelgo.taxiservice.taxista;
 
+import com.hotelgo.taxiservice.auth.Rol;
+import com.hotelgo.taxiservice.auth.Usuario;
 import com.hotelgo.taxiservice.auth.UsuarioRepository;
+import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
+import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.email.EmailService;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
@@ -11,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -106,5 +111,151 @@ class TaxistaServiceTest {
         assertEquals("uid_firebase_12345", response.getFirebaseUid());
         assertEquals(EstadoTaxista.HABILITADO, response.getEstado());
         assertTrue(response.isHabilitado());
+    }
+
+    // ───────── Deshabilitar de verdad ─────────
+
+    private Taxista taxista(long id, EstadoTaxista estado) {
+        Taxista t = new Taxista();
+        t.setId(id);
+        t.setNombres("Rosa");
+        t.setApellidos("Huaman");
+        t.setCorreoElectronico("rosa@test.com");
+        t.setEstado(estado);
+        return t;
+    }
+
+    private Usuario cuentaDe(long taxistaId, boolean activo) {
+        Usuario u = new Usuario();
+        u.setRol(Rol.TAXISTA);
+        u.setTaxistaId(taxistaId);
+        u.setActivo(activo);
+        return u;
+    }
+
+    @Test
+    void cambiarEstado_DeshabilitarDesactivaLaCuentaDeAccesoYAvisaPorCorreo() {
+        Taxista t = taxista(3L, EstadoTaxista.HABILITADO);
+        Usuario cuenta = cuentaDe(3L, true);
+        when(taxistaRepository.findById(3L)).thenReturn(Optional.of(t));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> i.getArgument(0));
+        when(usuarioRepository.findByTaxistaId(3L)).thenReturn(Optional.of(cuenta));
+
+        taxistaService.cambiarEstado(3L, EstadoTaxista.DESHABILITADO);
+
+        assertFalse(cuenta.getActivo(), "Un taxista deshabilitado no debe poder iniciar sesión");
+        verify(usuarioRepository).save(cuenta);
+        verify(emailService).enviarNotificacionDeshabilitacion(any(Taxista.class), eq(false));
+    }
+
+    @Test
+    void cambiarEstado_RechazarUnaSolicitudPendienteLoMarcaComoRechazada() {
+        Taxista t = taxista(4L, EstadoTaxista.PENDIENTE);
+        when(taxistaRepository.findById(4L)).thenReturn(Optional.of(t));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> i.getArgument(0));
+
+        taxistaService.cambiarEstado(4L, EstadoTaxista.DESHABILITADO);
+
+        verify(emailService).enviarNotificacionDeshabilitacion(any(Taxista.class), eq(true));
+    }
+
+    @Test
+    void cambiarEstado_HabilitarDeNuevoReactivaLaCuenta() {
+        Taxista t = taxista(5L, EstadoTaxista.DESHABILITADO);
+        Usuario cuenta = cuentaDe(5L, false);
+        when(taxistaRepository.findById(5L)).thenReturn(Optional.of(t));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> i.getArgument(0));
+        when(usuarioRepository.findByTaxistaId(5L)).thenReturn(Optional.of(cuenta));
+
+        taxistaService.cambiarEstado(5L, EstadoTaxista.HABILITADO);
+
+        assertTrue(cuenta.getActivo());
+        verify(emailService).enviarNotificacionAprobacion(any(Taxista.class));
+    }
+
+    @Test
+    void cambiarEstado_AprobarUnPendienteNoTocaLaCuentaYaActiva() {
+        Taxista t = taxista(6L, EstadoTaxista.PENDIENTE);
+        Usuario cuenta = cuentaDe(6L, true);
+        when(taxistaRepository.findById(6L)).thenReturn(Optional.of(t));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> i.getArgument(0));
+        when(usuarioRepository.findByTaxistaId(6L)).thenReturn(Optional.of(cuenta));
+
+        taxistaService.cambiarEstado(6L, EstadoTaxista.HABILITADO);
+
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    // ───────── Validaciones y fotos ─────────
+
+    private TaxistaRegistroRequest registro() {
+        TaxistaRegistroRequest r = new TaxistaRegistroRequest();
+        r.setNombres("Carlos");
+        r.setApellidos("Quispe");
+        r.setTipoDocumento(TipoDocumento.DNI);
+        r.setNumeroDocumento("72845190");
+        r.setFechaNacimiento(LocalDate.now().minusYears(30));
+        r.setCorreoElectronico("carlos@test.com");
+        r.setPassword("Taxista123");
+        r.setTelefono("+51 987 654 321");
+        r.setDomicilio("Av. Los Álamos 123, Cusco");
+        r.setPlacaAuto("abc-123");
+        return r;
+    }
+
+    @Test
+    void registrar_RechazaDocumentoQueNoCorrespondeAlTipo() {
+        TaxistaRegistroRequest r = registro();
+        r.setNumeroDocumento("123");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> taxistaService.registrar(r));
+        assertTrue(e.getMessage().contains("DNI"));
+        verify(taxistaRepository, never()).save(any(Taxista.class));
+    }
+
+    @Test
+    void registrar_RechazaMenoresDeEdadYContrasenasDebiles() {
+        TaxistaRegistroRequest menor = registro();
+        menor.setFechaNacimiento(LocalDate.now().minusYears(16));
+        assertThrows(IllegalArgumentException.class, () -> taxistaService.registrar(menor));
+
+        TaxistaRegistroRequest debil = registro();
+        debil.setPassword("abcdefgh");
+        assertThrows(IllegalArgumentException.class, () -> taxistaService.registrar(debil));
+        verify(taxistaRepository, never()).save(any(Taxista.class));
+    }
+
+    @Test
+    void registrar_AvisaAlTaxistaQueSuSolicitudFueRecibida() {
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> { Taxista t = i.getArgument(0); t.setId(9L); return t; });
+        when(passwordEncoder.encode(any())).thenReturn("hash");
+
+        taxistaService.registrar(registro());
+
+        verify(emailService).enviarSolicitudRecibida(any(Taxista.class));
+    }
+
+    @Test
+    void actualizar_SinFotosEnLaSolicitudConservaLasQueYaTiene() {
+        Taxista t = taxista(8L, EstadoTaxista.HABILITADO);
+        t.setFotoUrl("data:image/jpeg;base64,AAAA");
+        t.setFotoAutoUrl("data:image/jpeg;base64,BBBB");
+        when(taxistaRepository.findById(8L)).thenReturn(Optional.of(t));
+        when(taxistaRepository.save(any(Taxista.class))).thenAnswer(i -> i.getArgument(0));
+
+        TaxistaActualizarRequest r = new TaxistaActualizarRequest();
+        r.setNombres("Rosa");
+        r.setApellidos("Huaman");
+        r.setTipoDocumento(TipoDocumento.DNI);
+        r.setNumeroDocumento("45678901");
+        r.setFechaNacimiento(LocalDate.now().minusYears(35));
+        r.setCorreoElectronico("rosa@test.com");
+        r.setTelefono("987654321");
+        r.setDomicilio("Calle Mercaderes 45, Cusco");
+        r.setPlacaAuto("T4X-101");
+
+        taxistaService.actualizar(8L, r);
+
+        assertEquals("data:image/jpeg;base64,AAAA", t.getFotoUrl());
+        assertEquals("data:image/jpeg;base64,BBBB", t.getFotoAutoUrl());
     }
 }

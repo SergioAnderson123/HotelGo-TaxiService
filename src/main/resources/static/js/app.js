@@ -97,7 +97,7 @@ const app = {
             const nuevoEstado = partes[2];
             this.pedirCambioEstado(null, id, nuevoEstado);
         } else if (comando === 'editar') {
-            this.editarConductor(null, id);
+            window.location.href = `/consulta-conductor?id=${id}`;
         }
     },
 
@@ -184,6 +184,10 @@ const app = {
             this.loadViajesData();
         } else if (document.getElementById('configuracion-content')) {
             this.loadConfiguracionData();
+        } else if (document.getElementById('consulta-content')) {
+            this.loadConsultaData();
+        } else if (document.getElementById('administradores-content')) {
+            this.loadAdministradoresData();
         }
         this.syncSidebarPendientes();
     },
@@ -204,8 +208,8 @@ const app = {
             setText('dash-conductores-desc', pendientes > 0
                 ? `${pendientes} pendiente${pendientes === 1 ? '' : 's'} de aprobación` : 'Sin solicitudes pendientes');
 
-            const hoy = new Date().toDateString();
-            const deHoy = viajes.filter(v => new Date(v.fechaSolicitud).toDateString() === hoy);
+            const hoy = this.diaLima(new Date());
+            const deHoy = viajes.filter(v => this.diaLima(v.fechaSolicitud) === hoy);
             setText('dash-viajes-hoy', deHoy.length);
             setText('dash-viajes-hoy-desc', `${deHoy.filter(v => v.estado === 'FINALIZADO').length} finalizados hoy`);
             setText('dash-solicitados', viajes.filter(v => v.estado === 'SOLICITADO').length);
@@ -240,7 +244,7 @@ const app = {
                         <tr>
                             <td>
                                 <div style="font-weight: 600;">${nombreConductor(v)}</div>
-                                <div style="font-size: 11px; color: var(--text-secondary);">${e(v.pasajero)}</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);"><span style="font-family: monospace;">${e(v.codigoReserva)}</span> · ${e(v.pasajero)}</div>
                             </td>
                             <td>${e(v.hotelNombre)} → ${e(v.aeropuerto)}</td>
                             <td><span class="badge ${etiqueta(v).clase}">${etiqueta(v).texto}</span></td>
@@ -497,7 +501,7 @@ const app = {
                                     <option value="" disabled selected>Acciones ▾</option>
                                     <option value="evaluar:${d.id}">📄 Ver Expediente</option>
                                     ${accionCambio}
-                                    <option value="editar:${d.id}">✏️ Editar Conductor</option>
+                                    <option value="editar:${d.id}">✏️ Consultar y actualizar</option>
                                 </select>
                             </div>
                         </td>
@@ -584,10 +588,6 @@ const app = {
                     <span style="color: var(--text-secondary); font-size: 12px;">Calificación Promedio:</span>
                     <div style="font-weight: 700; color: #D4A35B;">${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + ' ★' : 'Sin viajes aún'}</div>
                 </div>
-                <div style="grid-column: span 2;">
-                    <span style="color: var(--text-secondary); font-size: 12px;">UID de Firebase Authentication:</span>
-                    <div style="font-weight: 600; font-family: monospace; font-size: 12.5px; color: var(--accent-dark);">${this.escapeHtml(d.firebaseUid || 'No vinculado aún (se vinculará al iniciar sesión)')}</div>
-                </div>
             </div>
         `;
 
@@ -605,7 +605,7 @@ const app = {
 
         footerEl.innerHTML = `
             <button type="button" class="btn btn-outline" onclick="app.cerrarModalEvaluacion()">Cerrar</button>
-            <button type="button" class="btn btn-outline" onclick="app.cerrarModalEvaluacion(); app.editarConductor(event, ${d.id})">Editar Datos</button>
+            <a class="btn btn-outline" href="/consulta-conductor?id=${d.id}">Consultar y actualizar</a>
             ${btnRechazar}
             ${btnAprobar}
         `;
@@ -642,6 +642,19 @@ const app = {
         document.getElementById('modal-estado').classList.add('show');
     },
 
+    sincronizarEstadoFirebase(t) {
+        if (!t.firebaseUid || !window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey
+            || !window.FIREBASE_CONFIG.databaseURL || typeof firebase === 'undefined') return;
+        try {
+            if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(window.FIREBASE_CONFIG);
+            firebase.database().ref('taxistas/' + t.firebaseUid)
+                .update({ estado: t.estado, habilitado: t.estado === 'HABILITADO' })
+                .catch(err => console.warn('No se pudo actualizar estado en Firebase Database:', err));
+        } catch (err) {
+            console.warn('No se pudo actualizar estado en Firebase Database:', err);
+        }
+    },
+
     cerrarModalEstado() {
         document.getElementById('modal-estado').classList.remove('show');
         this.cambioPendiente = null;
@@ -668,145 +681,21 @@ const app = {
             }
             const actualizado = await response.json();
 
-            // Sincronizar también el estado en Firebase Realtime Database si el taxista tiene firebaseUid
-            if (actualizado.firebaseUid && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.FIREBASE_CONFIG.databaseURL && typeof firebase !== 'undefined') {
-                try {
-                    if (!firebase.apps || firebase.apps.length === 0) {
-                        firebase.initializeApp(window.FIREBASE_CONFIG);
-                    }
-                    await firebase.database().ref('taxistas/' + actualizado.firebaseUid).update({
-                        estado: actualizado.estado,
-                        habilitado: actualizado.estado === 'HABILITADO'
-                    });
-                } catch (fbErr) {
-                    console.warn('No se pudo actualizar estado en Firebase Database:', fbErr);
-                }
-            }
+            // Se refleja también en Firebase Realtime Database, pero sin esperar: si Firebase tarda o falla,
+            // el cambio de estado (ya guardado en la base) no debe quedar colgado en pantalla.
+            this.sincronizarEstadoFirebase(actualizado);
 
             this.drivers = this.drivers.map(d => d.id === id ? { ...d, ...actualizado } : d);
             this.cerrarModalEstado();
             const pendientes = this.drivers.filter(d => d.estado === 'PENDIENTE').length;
             this.actualizarBadgeSidebar(pendientes);
             this.renderDriversTable();
+            if (document.getElementById('consulta-content')) { this.renderConsultaLista(); this.renderConsultaDetalle(); }
             this.mostrarToast(`${actualizado.nombres} ${actualizado.apellidos}: ${this.ETIQUETAS_ESTADO[actualizado.estado].texto}`);
         } catch (e) {
             errorEl.textContent = e.message;
             errorEl.style.display = 'block';
             btn.disabled = false;
-        }
-    },
-
-    abrirModalNuevoConductor() {
-        document.getElementById('modal-conductor-titulo').textContent = 'Registrar Nuevo Conductor';
-        document.getElementById('form-conductor').reset();
-        document.getElementById('inp-id').value = '';
-        document.getElementById('form-error').style.display = 'none';
-        document.getElementById('form-success').style.display = 'none';
-        document.getElementById('modal-conductor').classList.add('show');
-    },
-
-    editarConductor(event, id) {
-        if (event) event.preventDefault();
-        const d = this.drivers.find(x => x.id === id);
-        if (!d) return;
-
-        document.getElementById('modal-conductor-titulo').textContent = `Editar Conductor: ${d.nombres} ${d.apellidos}`;
-        document.getElementById('inp-id').value = d.id;
-        document.getElementById('inp-nombres').value = d.nombres;
-        document.getElementById('inp-apellidos').value = d.apellidos;
-        document.getElementById('inp-tipoDoc').value = d.tipoDocumento || 'DNI';
-        document.getElementById('inp-numDoc').value = d.numeroDocumento || '';
-        document.getElementById('inp-fechaNac').value = d.fechaNacimiento || '';
-        document.getElementById('inp-telefono').value = d.telefono || '';
-        document.getElementById('inp-correo').value = d.correoElectronico || '';
-        document.getElementById('inp-domicilio').value = d.domicilio || '';
-        document.getElementById('inp-placa').value = d.placaAuto || '';
-        if (document.getElementById('inp-marca')) document.getElementById('inp-marca').value = d.marcaAuto || '';
-        if (document.getElementById('inp-modelo')) document.getElementById('inp-modelo').value = d.modeloAuto || '';
-        if (document.getElementById('inp-color')) document.getElementById('inp-color').value = d.colorAuto || '';
-        document.getElementById('inp-fotoUrl').value = d.fotoUrl || '';
-        document.getElementById('inp-fotoAutoUrl').value = d.fotoAutoUrl || '';
-
-        document.getElementById('form-error').style.display = 'none';
-        document.getElementById('form-success').style.display = 'none';
-        document.getElementById('modal-conductor').classList.add('show');
-    },
-
-    async submitConductor(event) {
-        event.preventDefault();
-
-        const errorEl = document.getElementById('form-error');
-        const successEl = document.getElementById('form-success');
-        const submitBtn = document.getElementById('btn-submit-conductor');
-        
-        errorEl.style.display = 'none';
-        successEl.style.display = 'none';
-
-        const id = document.getElementById('inp-id').value;
-        const esEdicion = !!id;
-
-        const payload = {
-            nombres: document.getElementById('inp-nombres').value.trim(),
-            apellidos: document.getElementById('inp-apellidos').value.trim(),
-            tipoDocumento: document.getElementById('inp-tipoDoc').value,
-            numeroDocumento: document.getElementById('inp-numDoc').value.trim(),
-            fechaNacimiento: document.getElementById('inp-fechaNac').value,
-            correoElectronico: document.getElementById('inp-correo').value.trim(),
-            telefono: document.getElementById('inp-telefono').value.trim(),
-            domicilio: document.getElementById('inp-domicilio').value.trim(),
-            placaAuto: document.getElementById('inp-placa').value.trim().toUpperCase(),
-            marcaAuto: document.getElementById('inp-marca')?.value.trim() || null,
-            modeloAuto: document.getElementById('inp-modelo')?.value.trim() || null,
-            colorAuto: document.getElementById('inp-color')?.value.trim() || null,
-            fotoUrl: document.getElementById('inp-fotoUrl').value.trim(),
-            fotoAutoUrl: document.getElementById('inp-fotoAutoUrl').value.trim()
-        };
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = esEdicion ? 'Actualizando...' : 'Registrando...';
-
-        try {
-            const url = esEdicion ? `/api/taxistas/${id}` : '/api/taxistas';
-            const method = esEdicion ? 'PUT' : 'POST';
-
-            const response = await fetch(url, {
-                method: method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (!response.ok) {
-                let errorMsg = 'Error al guardar los datos del conductor.';
-                try {
-                    const errorData = await response.json();
-                    if (errorData.message) errorMsg = errorData.message;
-                    else if (errorData.errores) errorMsg = Object.values(errorData.errores).join(', ');
-                } catch (e) { }
-                throw new Error(errorMsg);
-            }
-
-            successEl.textContent = esEdicion 
-                ? '✓ Datos del conductor actualizados exitosamente.' 
-                : '✓ Conductor registrado exitosamente. Estado: PENDIENTE de aprobación.';
-            successEl.style.display = 'block';
-
-            if (document.getElementById('aprobaciones-content')) {
-                await this.loadAprobacionesData();
-            } else {
-                await this.loadConductoresData();
-            }
-
-            setTimeout(() => {
-                document.getElementById('modal-conductor').classList.remove('show');
-                successEl.style.display = 'none';
-            }, 1200);
-
-        } catch (error) {
-            errorEl.textContent = error.message;
-            errorEl.style.display = 'block';
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Guardar Conductor';
         }
     },
 
@@ -862,13 +751,23 @@ const app = {
         this.renderViajesTable();
     },
 
+    // Todas las fechas se muestran en hora de Lima, Perú, sin importar la zona del navegador
+    ZONA_LIMA: 'America/Lima',
+
     formatearFecha(iso) {
         if (!iso) return '—';
-        const d = new Date(iso);
         const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        return `${d.getDate()} ${meses[d.getMonth()]} · ${hh}:${mm}`;
+        const partes = new Intl.DateTimeFormat('en-GB', {
+            timeZone: this.ZONA_LIMA, day: 'numeric', month: 'numeric',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date(iso));
+        const valor = tipo => partes.find(p => p.type === tipo).value;
+        return `${Number(valor('day'))} ${meses[Number(valor('month')) - 1]} · ${valor('hour')}:${valor('minute')}`;
+    },
+
+    /** El día (AAAA-MM-DD) de una fecha según el calendario de Lima. */
+    diaLima(fecha) {
+        return new Date(fecha).toLocaleDateString('en-CA', { timeZone: this.ZONA_LIMA });
     },
 
     haceCuanto(iso) {
@@ -923,12 +822,9 @@ const app = {
                     : '<span class="muted">—</span>';
                 return `
                     <tr>
-                        <td class="text-center"><b>${v.id}</b></td>
+                        <td><b style="font-family: monospace; font-size: 12.5px;">${e(v.codigoReserva)}</b></td>
                         <td><span style="color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums;">${this.formatearFecha(v.fechaSolicitud)}</span></td>
-                        <td>
-                            <div style="font-weight: 700;">${e(v.pasajero)}</div>
-                            <div style="font-size: 11.5px; color: var(--text-secondary); font-family: monospace;">${e(v.codigoReserva)}</div>
-                        </td>
+                        <td><div style="font-weight: 700;">${e(v.pasajero)}</div></td>
                         <td><span style="font-size: 13px;">${e(v.hotelNombre)} &rarr; ${e(v.aeropuerto)}</span></td>
                         <td>${conductor}</td>
                         <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
@@ -938,6 +834,464 @@ const app = {
         }
 
         this.renderPaginationControls('viajes', visibles.length, 'viajes-count', 'viajes-pagination-controls', 'servicio', 'servicios');
+    },
+
+    // ═══════════════ Consulta y actualización de conductores (Superadmin) ═══════════════
+    CAMPOS_CONSULTA: {
+        nombres: 'cons-nombres', apellidos: 'cons-apellidos', tipoDocumento: 'cons-tipoDoc',
+        numeroDocumento: 'cons-numDoc', fechaNacimiento: 'cons-fechaNac', telefono: 'cons-telefono',
+        correoElectronico: 'cons-correo', domicilio: 'cons-domicilio', placaAuto: 'cons-placa',
+        marcaAuto: 'cons-marca', modeloAuto: 'cons-modelo', colorAuto: 'cons-color'
+    },
+    consultaId: null,
+    filtroConsulta: 'TODOS',
+
+    async loadConsultaData() {
+        const lista = document.getElementById('consulta-resultados');
+        if (!lista) return;
+        try {
+            const response = await fetch('/api/taxistas');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            this.drivers = await response.json();
+        } catch (e) {
+            console.error(e);
+            this.drivers = [];
+            lista.innerHTML = '<div class="empty-row">No se pudo cargar la lista de conductores.</div>';
+            return;
+        }
+        this.actualizarBadgeSidebar(this.drivers.filter(d => d.estado === 'PENDIENTE').length);
+        HGValidar.enlazar(this.CAMPOS_CONSULTA);
+        this.renderConsultaLista();
+        const id = Number(new URLSearchParams(window.location.search).get('id'));
+        if (id && this.drivers.some(d => d.id === id)) this.seleccionarConsulta(id);
+    },
+
+    setFiltroConsulta(pill) {
+        document.querySelectorAll('#consulta-filtro-estado .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.filtroConsulta = pill.dataset.estado;
+        this.renderConsultaLista();
+    },
+
+    renderConsultaLista() {
+        const cont = document.getElementById('consulta-resultados');
+        if (!cont) return;
+        const q = (document.getElementById('consulta-buscar')?.value || '').trim().toLowerCase();
+        const visibles = (this.drivers || []).filter(d => {
+            if (this.filtroConsulta !== 'TODOS' && d.estado !== this.filtroConsulta) return false;
+            const texto = `${d.nombres} ${d.apellidos} ${d.numeroDocumento} ${d.placaAuto} ${d.correoElectronico} ${d.telefono}`.toLowerCase();
+            return !q || texto.includes(q);
+        });
+        const e = t => this.escapeHtml(t);
+        cont.innerHTML = visibles.length === 0
+            ? '<div class="empty-row">Ningún conductor coincide con la búsqueda.</div>'
+            : visibles.map(d => {
+                const et = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
+                return `
+                    <button type="button" class="consulta-item ${d.id === this.consultaId ? 'activo' : ''}" onclick="app.seleccionarConsulta(${d.id})">
+                        ${this.avatarHtml(d)}
+                        <span class="consulta-item-texto">
+                            <b>${e(d.nombres)} ${e(d.apellidos)}</b>
+                            <small>${e(d.tipoDocumento || '')} ${e(d.numeroDocumento || '')} · ${e(d.placaAuto || '')}</small>
+                        </span>
+                        <span class="badge ${et.clase}">${d.estado === 'PENDIENTE' ? 'Pendiente' : et.texto}</span>
+                    </button>`;
+            }).join('');
+        const conteo = document.getElementById('consulta-conteo');
+        if (conteo) conteo.textContent = `${visibles.length} de ${(this.drivers || []).length} conductores`;
+    },
+
+    seleccionarConsulta(id) {
+        this.consultaId = id;
+        const url = new URL(window.location.href);
+        url.searchParams.set('id', id);
+        window.history.replaceState(null, '', url);
+        this.renderConsultaLista();
+        this.renderConsultaDetalle();
+    },
+
+    renderConsultaDetalle() {
+        const d = (this.drivers || []).find(x => x.id === this.consultaId);
+        if (!d) return;
+        const e = t => this.escapeHtml(t);
+        document.getElementById('consulta-vacio').style.display = 'none';
+        document.getElementById('consulta-detalle').style.display = 'block';
+
+        const et = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
+        document.getElementById('ficha-avatar').innerHTML = this.avatarHtml(d);
+        document.getElementById('ficha-nombre').textContent = `${d.nombres} ${d.apellidos}`;
+        document.getElementById('ficha-sub').textContent =
+            `Placa ${d.placaAuto || '—'} · Registrado el ${this.formatearFechaRegistro(d.fechaRegistro)}`;
+        const badge = document.getElementById('ficha-badge');
+        badge.className = `badge ${et.clase}`;
+        badge.textContent = et.texto;
+
+        const foto = (url, alt) => url
+            ? `<img src="${e(url)}" alt="${alt}" class="ficha-foto">`
+            : '<div class="ficha-foto vacia">Sin foto</div>';
+        document.getElementById('ficha-foto-conductor').innerHTML = foto(d.fotoUrl, 'Foto del conductor');
+        document.getElementById('ficha-foto-auto').innerHTML = foto(d.fotoAutoUrl, 'Foto del vehículo');
+
+        const dato = (etiqueta, valor, ancho2) => `
+            <div ${ancho2 ? 'style="grid-column: span 2;"' : ''}>
+                <span class="ficha-etiqueta">${etiqueta}</span>
+                <div class="ficha-valor">${valor}</div>
+            </div>`;
+        const vehiculo = [d.marcaAuto, d.modeloAuto, d.colorAuto].filter(Boolean).join(' · ') || '—';
+        document.getElementById('ficha-datos').innerHTML = [
+            dato('Documento', `${e(d.tipoDocumento || '—')}: ${e(d.numeroDocumento || '—')}`),
+            dato('Fecha de nacimiento', e(d.fechaNacimiento || '—')),
+            dato('Correo electrónico', e(d.correoElectronico || '—')),
+            dato('Teléfono', e(d.telefono || '—')),
+            dato('Domicilio', e(d.domicilio || '—'), true),
+            dato('Placa', `<span class="placa-badge">${e(d.placaAuto || '—')}</span>`),
+            dato('Vehículo (marca · modelo · color)', e(vehiculo)),
+            dato('Calificación promedio', d.valoracionPromedio ? `${d.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún')
+        ].join('');
+
+        // Estado y acciones
+        const textos = {
+            PENDIENTE: 'Solicitud pendiente: el conductor aún no puede recibir servicios hasta que lo apruebes.',
+            HABILITADO: 'Habilitado: puede iniciar sesión y recibir servicios de taxi.',
+            DESHABILITADO: 'Deshabilitado: no puede iniciar sesión ni recibir servicios.'
+        };
+        document.getElementById('ficha-estado-texto').textContent = textos[d.estado] || '';
+        document.getElementById('ficha-estado-acciones').innerHTML = (this.ACCIONES_ESTADO[d.estado] || []).map(a =>
+            `<button type="button" class="btn ${a.clase === 'danger' ? 'btn-danger' : ''}" onclick="app.pedirCambioEstado(null, ${d.id}, '${a.estado}')">${a.texto}</button>`
+        ).join('');
+
+        this.llenarFormularioConsulta(d);
+        this.cargarServiciosConductor(d.id);
+    },
+
+    llenarFormularioConsulta(d) {
+        const set = (id, v) => { document.getElementById(id).value = v == null ? '' : v; };
+        document.getElementById('cons-id').value = d.id;
+        set('cons-nombres', d.nombres);
+        set('cons-apellidos', d.apellidos);
+        set('cons-tipoDoc', d.tipoDocumento || 'DNI');
+        document.getElementById('cons-tipoDoc').dispatchEvent(new Event('change')); // ajusta el largo del documento
+        set('cons-numDoc', d.numeroDocumento);
+        set('cons-fechaNac', d.fechaNacimiento);
+        set('cons-telefono', d.telefono);
+        set('cons-correo', d.correoElectronico);
+        set('cons-domicilio', d.domicilio);
+        set('cons-placa', d.placaAuto);
+        set('cons-marca', d.marcaAuto);
+        set('cons-modelo', d.modeloAuto);
+        set('cons-color', d.colorAuto);
+        HGValidar.limpiar(this.CAMPOS_CONSULTA);
+        document.getElementById('cons-error').style.display = 'none';
+    },
+
+    restaurarConsulta() {
+        const d = (this.drivers || []).find(x => x.id === this.consultaId);
+        if (d) this.llenarFormularioConsulta(d);
+    },
+
+    async guardarConsulta(event) {
+        event.preventDefault();
+        const errorEl = document.getElementById('cons-error');
+        const btn = document.getElementById('cons-guardar');
+        errorEl.style.display = 'none';
+
+        const errores = HGValidar.validarTaxista(HGValidar.leer(this.CAMPOS_CONSULTA), {});
+        if (HGValidar.mostrar(this.CAMPOS_CONSULTA, errores)) {
+            errorEl.textContent = 'Revisa los campos marcados en rojo antes de guardar.';
+            errorEl.style.display = 'block';
+            return;
+        }
+
+        const v = id => document.getElementById(id).value.trim();
+        const payload = {
+            nombres: v('cons-nombres'), apellidos: v('cons-apellidos'),
+            tipoDocumento: v('cons-tipoDoc'), numeroDocumento: v('cons-numDoc'),
+            fechaNacimiento: v('cons-fechaNac'), correoElectronico: v('cons-correo'),
+            telefono: v('cons-telefono'), domicilio: v('cons-domicilio'),
+            placaAuto: v('cons-placa').toUpperCase(),
+            marcaAuto: v('cons-marca') || null, modeloAuto: v('cons-modelo') || null, colorAuto: v('cons-color') || null
+        };
+
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+        try {
+            const response = await fetch(`/api/taxistas/${this.consultaId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let msg = 'No se pudo guardar la información del conductor.';
+                try {
+                    const data = await response.json();
+                    if (data.message) msg = data.message;
+                } catch (e) { }
+                throw new Error(msg);
+            }
+            const actualizado = await response.json();
+            this.drivers = this.drivers.map(d => d.id === actualizado.id ? { ...d, ...actualizado } : d);
+            this.renderConsultaLista();
+            this.renderConsultaDetalle();
+            this.mostrarToast('Información del conductor actualizada');
+        } catch (e) {
+            errorEl.textContent = e.message;
+            errorEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Guardar cambios';
+        }
+    },
+
+    async cargarServiciosConductor(id) {
+        const tbody = document.getElementById('ficha-servicios');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-row">Cargando...</td></tr>';
+        try {
+            const response = await fetch(`/api/viajes?taxistaId=${id}`);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const viajes = (await response.json()).slice(0, 6);
+            if (id !== this.consultaId) return; // se eligió otro conductor mientras cargaba
+            const e = t => this.escapeHtml(t);
+            tbody.innerHTML = viajes.length === 0
+                ? '<tr><td colspan="4" class="empty-row">Este conductor aún no tiene servicios.</td></tr>'
+                : viajes.map(v => {
+                    const est = this.ESTADOS_VIAJE[v.estado] || { texto: v.estado, clase: '' };
+                    return `<tr>
+                        <td><b style="font-family: monospace; font-size: 12.5px;">${e(v.codigoReserva)}</b></td>
+                        <td><span style="color: var(--text-secondary); font-size: 12.5px;">${this.formatearFecha(v.fechaSolicitud)}</span></td>
+                        <td>${e(v.pasajero)}</td>
+                        <td><span class="badge ${est.clase}">${est.texto}</span></td>
+                    </tr>`;
+                }).join('');
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-row">No se pudieron cargar los servicios.</td></tr>';
+        }
+    },
+
+    // ═══════════════ Administradores de hotel (Superadmin) ═══════════════
+    administradores: [],
+    hoteles: [],
+    resetId: null,
+    CAMPOS_ADMIN: { nombres: 'adm-nombres', apellidos: 'adm-apellidos', correoElectronico: 'adm-correo', telefono: 'adm-telefono' },
+
+    cerrarModal(id) {
+        document.getElementById(id).classList.remove('show');
+    },
+
+    async loadAdministradoresData() {
+        const tbody = document.getElementById('administradores-tbody');
+        if (!tbody) return;
+        try {
+            const [rA, rH] = await Promise.all([fetch('/api/administradores'), fetch('/api/hoteles')]);
+            if (!rA.ok) throw new Error('HTTP ' + rA.status);
+            this.administradores = await rA.json();
+            this.hoteles = rH.ok ? await rH.json() : [];
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-row">No se pudo cargar la lista de administradores.</td></tr>';
+            return;
+        }
+        const sel = document.getElementById('adm-hotel');
+        sel.innerHTML = '<option value="">Sin hotel asignado</option>' +
+            this.hoteles.map(h => `<option value="${h.id}">${this.escapeHtml(h.nombre)}</option>`).join('');
+        if (!this._admEnlazado) {
+            HGValidar.enlazar({ ...this.CAMPOS_ADMIN });
+            this._admEnlazado = true;
+        }
+        this.renderAdministradores();
+    },
+
+    renderAdministradores() {
+        const tbody = document.getElementById('administradores-tbody');
+        if (!tbody) return;
+        const q = (document.getElementById('buscar-admin')?.value || '').trim().toLowerCase();
+        const visibles = this.administradores.filter(a =>
+            !q || `${a.nombres} ${a.apellidos} ${a.correo} ${a.hotelNombre || ''}`.toLowerCase().includes(q));
+        const e = t => this.escapeHtml(t);
+        tbody.innerHTML = visibles.length === 0
+            ? `<tr><td colspan="6" class="empty-row">${this.administradores.length === 0
+                ? 'Aún no hay administradores. Crea el primero con «Nuevo administrador».'
+                : 'Ningún administrador coincide con la búsqueda.'}</td></tr>`
+            : visibles.map(a => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${e(a.nombres)} ${e(a.apellidos)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${e(a.correo)}</div>
+                    </td>
+                    <td>${a.rol === 'SUPERADMIN' ? '<span class="badge active">Superadministrador</span>' : (a.hotelNombre ? e(a.hotelNombre) : '<span class="muted">Sin asignar</span>')}</td>
+                    <td><span class="badge ${a.activo ? 'active' : 'suspended'}">${a.activo ? 'Activa' : 'Desactivada'}</span></td>
+                    <td><span class="badge ${a.debeCambiarPassword ? 'inactive' : 'active'}">${a.debeCambiarPassword ? 'Temporal sin cambiar' : 'Cambiada por el admin'}</span></td>
+                    <td><span style="color: var(--text-secondary); font-size: 12.5px;">${this.formatearFechaRegistro(a.fechaCreacion)}</span></td>
+                    <td class="text-right">
+                        <div class="table-actions">
+                            <select class="action-select" onchange="app.accionAdmin(this)">
+                                <option value="" disabled selected>Acciones ▾</option>
+                                <option value="reset:${a.id}">🔑 Nueva contraseña temporal</option>
+                                <option value="activo:${a.id}:${a.activo ? 'false' : 'true'}">${a.activo ? '⛔ Desactivar cuenta' : '✓ Activar cuenta'}</option>
+                            </select>
+                        </div>
+                    </td>
+                </tr>`).join('');
+        const c = document.getElementById('administradores-count');
+        if (c) c.textContent = `${visibles.length} de ${this.administradores.length} administradores`;
+    },
+
+    accionAdmin(selectEl) {
+        const val = selectEl.value;
+        selectEl.selectedIndex = 0;
+        const [cmd, idTxt, extra] = val.split(':');
+        const id = Number(idTxt);
+        if (cmd === 'reset') this.abrirReset(id);
+        else if (cmd === 'activo') this.cambiarActivoAdmin(id, extra === 'true');
+    },
+
+    generarPasswordAdmin(inputId) {
+        document.getElementById(inputId).value = HGValidar.generarPassword();
+    },
+
+    alCambiarRolAdmin() {
+        const superadmin = document.getElementById('adm-rol').value === 'SUPERADMIN';
+        document.getElementById('adm-hotel-grupo').style.display = superadmin ? 'none' : '';
+        if (superadmin) document.getElementById('adm-hotel').value = '';
+    },
+
+    abrirModalAdmin() {
+        document.getElementById('form-admin').reset();
+        this.alCambiarRolAdmin();
+        HGValidar.limpiar({ ...this.CAMPOS_ADMIN, password: 'adm-password' });
+        document.getElementById('adm-error').style.display = 'none';
+        this.generarPasswordAdmin('adm-password');
+        document.getElementById('modal-admin').classList.add('show');
+    },
+
+    async submitAdmin(event) {
+        event.preventDefault();
+        const errorEl = document.getElementById('adm-error');
+        const btn = document.getElementById('adm-guardar');
+        errorEl.style.display = 'none';
+
+        const v = id => document.getElementById(id).value.trim();
+        const errores = {};
+        const base = HGValidar.validarTaxista({
+            nombres: v('adm-nombres'), apellidos: v('adm-apellidos'), correoElectronico: v('adm-correo'),
+            telefono: v('adm-telefono') || '+51 900 000 000', // el teléfono es opcional aquí
+            tipoDocumento: 'DNI', numeroDocumento: '00000000', fechaNacimiento: '1990-01-01',
+            domicilio: 'xxxxx', placaAuto: 'AAA-111'
+        });
+        ['nombres', 'apellidos', 'correoElectronico'].forEach(c => { if (base[c]) errores[c] = base[c]; });
+        if (v('adm-telefono') && base.telefono) errores.telefono = base.telefono;
+        const pw = document.getElementById('adm-password').value;
+        const errPw = HGValidar.validarPassword(pw);
+        if (errPw) errores.password = errPw;
+        if (HGValidar.mostrar({ ...this.CAMPOS_ADMIN, password: 'adm-password' }, errores)) {
+            errorEl.textContent = 'Revisa los campos marcados en rojo.';
+            errorEl.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Creando...';
+        try {
+            const response = await fetch('/api/administradores', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nombres: v('adm-nombres'), apellidos: v('adm-apellidos'), correo: v('adm-correo'),
+                    telefono: v('adm-telefono') || null,
+                    rol: document.getElementById('adm-rol').value,
+                    hotelId: document.getElementById('adm-hotel').value ? Number(document.getElementById('adm-hotel').value) : null,
+                    passwordTemporal: pw
+                })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || 'No se pudo crear el administrador.');
+            this.cerrarModal('modal-admin');
+            await this.loadAdministradoresData();
+            this.mostrarResultado(data.administrador.rol === 'SUPERADMIN' ? 'Superadministrador creado' : 'Administrador creado',
+                `Se creó la cuenta de ${data.administrador.nombres} ${data.administrador.apellidos} (${data.administrador.correo}).`,
+                data);
+        } catch (e) {
+            errorEl.textContent = e.message;
+            errorEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Crear y enviar por correo';
+        }
+    },
+
+    abrirReset(id) {
+        const a = this.administradores.find(x => x.id === id);
+        if (!a) return;
+        this.resetId = id;
+        document.getElementById('reset-texto').textContent =
+            `Se creará una contraseña temporal nueva para ${a.nombres} ${a.apellidos}. La anterior dejará de funcionar y se la enviamos por correo.`;
+        this.generarPasswordAdmin('reset-password');
+        document.getElementById('reset-error').style.display = 'none';
+        document.getElementById('modal-reset').classList.add('show');
+    },
+
+    async confirmarReset() {
+        const errorEl = document.getElementById('reset-error');
+        const btn = document.getElementById('reset-guardar');
+        const pw = document.getElementById('reset-password').value;
+        errorEl.style.display = 'none';
+        const errPw = HGValidar.validarPassword(pw);
+        if (errPw) { errorEl.textContent = errPw; errorEl.style.display = 'block'; return; }
+
+        btn.disabled = true;
+        try {
+            const response = await fetch(`/api/administradores/${this.resetId}/restablecer`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ passwordTemporal: pw })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || 'No se pudo restablecer la contraseña.');
+            this.cerrarModal('modal-reset');
+            await this.loadAdministradoresData();
+            this.mostrarResultado('Contraseña temporal creada',
+                `${data.administrador.nombres} ${data.administrador.apellidos} deberá cambiarla en su próximo ingreso.`, data);
+        } catch (e) {
+            errorEl.textContent = e.message;
+            errorEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+        }
+    },
+
+    mostrarResultado(titulo, texto, data) {
+        document.getElementById('resultado-titulo').textContent = titulo;
+        document.getElementById('resultado-texto').textContent = texto;
+        document.getElementById('resultado-password').textContent = data.passwordTemporal;
+        document.getElementById('resultado-aviso').textContent = data.correoConfigurado
+            ? `Enviamos un correo de bienvenida a ${data.administrador.correo} con estos datos. Guarda esta contraseña: no volverá a mostrarse.`
+            : 'El servidor de correo aún no está configurado, así que NO se envió ningún correo. Entrega esta contraseña al administrador por otro medio. No volverá a mostrarse.';
+        document.getElementById('modal-resultado').classList.add('show');
+    },
+
+    async copiarPassword() {
+        const pw = document.getElementById('resultado-password').textContent;
+        try {
+            await navigator.clipboard.writeText(pw);
+            this.mostrarToast('Contraseña copiada');
+        } catch (e) {
+            window.prompt('Copia la contraseña:', pw);
+        }
+    },
+
+    async cambiarActivoAdmin(id, activo) {
+        try {
+            const response = await fetch(`/api/administradores/${id}/activo`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ activo })
+            });
+            if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'No se pudo cambiar el estado.');
+            await this.loadAdministradoresData();
+            this.mostrarToast(activo ? 'Cuenta activada' : 'Cuenta desactivada');
+        } catch (e) {
+            this.mostrarToast(e.message);
+        }
     },
 
     config: null,

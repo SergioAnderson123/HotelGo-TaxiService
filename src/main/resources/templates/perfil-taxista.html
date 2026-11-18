@@ -106,7 +106,7 @@
             </div>
 
             <!-- Formulario de Edición -->
-            <form id="form-actualizar" onsubmit="guardarCambiosTaxista(event)">
+            <form id="form-actualizar" onsubmit="guardarCambiosTaxista(event)" novalidate>
                 <input type="hidden" id="edit-id">
 
                 <!-- 1. Información Personal -->
@@ -170,7 +170,7 @@
                 <!-- 3. Vehículo y Fotografías -->
                 <div class="form-section-title">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="8" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    Información del Vehículo y Fotografías
+                    Información del Vehículo
                 </div>
 
                 <div class="form-grid-2">
@@ -199,19 +199,6 @@
                     </div>
                 </div>
 
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label for="edit-fotoUrl">URL Fotografía Personal del Conductor</label>
-                        <input type="url" id="edit-fotoUrl" placeholder="https://ejemplo.com/fotos/carlos.jpg" oninput="actualizarPreviewEnVivo('side-foto-conductor', this.value)">
-                        <small style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; display: block;">Enlace directo a tu foto de perfil.</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-fotoAutoUrl">URL Fotografía del Automóvil</label>
-                        <input type="url" id="edit-fotoAutoUrl" placeholder="https://ejemplo.com/fotos/auto.jpg" oninput="actualizarPreviewEnVivo('side-foto-auto', this.value)">
-                        <small style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; display: block;">Enlace directo a la imagen exterior de tu auto.</small>
-                    </div>
-                </div>
-
                 <!-- Avisos de Éxito / Error -->
                 <div id="edit-error" class="form-error" style="display: none; margin-top: 20px;"></div>
                 <div id="edit-success" class="form-success" style="display: none; margin-top: 20px;"></div>
@@ -228,6 +215,7 @@
 
     </main>
 
+    <script th:src="@{/js/validaciones.js(v=3.1)}"></script>
     <!-- Datos inyectados desde el servidor -->
     <script th:inline="javascript">
         /*<![CDATA[*/
@@ -326,6 +314,7 @@
             document.getElementById('edit-nombres').value = t.nombres || '';
             document.getElementById('edit-apellidos').value = t.apellidos || '';
             document.getElementById('edit-tipoDoc').value = t.tipoDocumento || 'DNI';
+            document.getElementById('edit-tipoDoc').dispatchEvent(new Event('change')); // ajusta longitud del documento
             document.getElementById('edit-numDoc').value = t.numeroDocumento || '';
             document.getElementById('edit-fechaNac').value = t.fechaNacimiento || '';
             document.getElementById('edit-telefono').value = t.telefono || '';
@@ -340,8 +329,7 @@
             document.getElementById('edit-rating').value = ratingTexto;
             document.getElementById('side-rating').textContent = t.valoracionPromedio ? `★ ${t.valoracionPromedio.toFixed(1)} · Calificación` : '★ Nuevo Conductor';
 
-            document.getElementById('edit-fotoUrl').value = t.fotoUrl || '';
-            document.getElementById('edit-fotoAutoUrl').value = t.fotoAutoUrl || '';
+            HGValidar.limpiar(CAMPOS_PERFIL);
 
             // Resumen lateral
             actualizarPreviewTexto();
@@ -390,6 +378,13 @@
                 return;
             }
 
+            const errores = HGValidar.validarTaxista(HGValidar.leer(CAMPOS_PERFIL), { vehiculoObligatorio: false });
+            if (HGValidar.mostrar(CAMPOS_PERFIL, errores)) {
+                errorEl.textContent = 'Revisa los campos marcados en rojo antes de guardar.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
             const payload = {
                 nombres: document.getElementById('edit-nombres').value.trim(),
                 apellidos: document.getElementById('edit-apellidos').value.trim(),
@@ -400,11 +395,10 @@
                 telefono: document.getElementById('edit-telefono').value.trim(),
                 domicilio: document.getElementById('edit-domicilio').value.trim(),
                 placaAuto: document.getElementById('edit-placa').value.trim().toUpperCase(),
-                marcaAuto: document.getElementById('edit-marca').value.trim(),
-                modeloAuto: document.getElementById('edit-modelo').value.trim(),
-                colorAuto: document.getElementById('edit-color').value.trim(),
-                fotoUrl: document.getElementById('edit-fotoUrl').value.trim(),
-                fotoAutoUrl: document.getElementById('edit-fotoAutoUrl').value.trim()
+                marcaAuto: document.getElementById('edit-marca').value.trim() || null,
+                modeloAuto: document.getElementById('edit-modelo').value.trim() || null,
+                colorAuto: document.getElementById('edit-color').value.trim() || null
+                // Las fotos no se editan aquí: el servidor conserva las que ya están registradas
             };
 
             submitBtn.disabled = true;
@@ -442,6 +436,15 @@
                 submitBtn.textContent = 'Guardar y Actualizar Información';
             }
         }
+
+        // Campo -> id del input; las reglas viven en /js/validaciones.js (mismas que el servidor)
+        const CAMPOS_PERFIL = {
+            nombres: 'edit-nombres', apellidos: 'edit-apellidos', tipoDocumento: 'edit-tipoDoc',
+            numeroDocumento: 'edit-numDoc', fechaNacimiento: 'edit-fechaNac', telefono: 'edit-telefono',
+            correoElectronico: 'edit-correo', domicilio: 'edit-domicilio', placaAuto: 'edit-placa',
+            marcaAuto: 'edit-marca', modeloAuto: 'edit-modelo', colorAuto: 'edit-color'
+        };
+        HGValidar.enlazar(CAMPOS_PERFIL);
 
         // Carga inicial automática al abrir la página
         document.addEventListener('DOMContentLoaded', cargarMiPerfil);

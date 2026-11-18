@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.provisioning.JdbcUserDetailsManager;
@@ -60,7 +61,9 @@ public class WebSecurityConfig {
     public UserDetailsManager users(DataSource dataSource) {
         JdbcUserDetailsManager users = new JdbcUserDetailsManager(dataSource);
         String sql1 = "SELECT correo, password_hash, activo FROM usuarios WHERE correo = ?";
-        String sql2 = "SELECT correo, rol FROM usuarios WHERE correo = ? AND activo = 1";
+        // Sin filtrar por activo: una cuenta deshabilitada se carga con enabled=false (sql1) y Spring Security la rechaza
+        // con DisabledException; si no tuviera roles, se confundiría con "usuario inexistente".
+        String sql2 = "SELECT correo, rol FROM usuarios WHERE correo = ?";
         users.setUsersByUsernameQuery(sql1);
         users.setAuthoritiesByUsernameQuery(sql2);
         return users;
@@ -79,6 +82,8 @@ public class WebSecurityConfig {
 
         // Registrar el filtro JWT antes del filtro de usuario/contraseña tradicional
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        // Quien entró con una contraseña temporal solo puede cambiarla (o cerrar sesión)
+        http.addFilterAfter(new CambioPasswordObligatorioFilter(), JwtAuthenticationFilter.class);
 
         // Respuestas JSON 401/403 para clientes de la API REST (/api/**) en lugar de redirecciones HTML
         http.exceptionHandling(ex -> ex
@@ -110,6 +115,19 @@ public class WebSecurityConfig {
             .loginProcessingUrl("/processLogin")
             .usernameParameter("correo")
             .passwordParameter("password")
+            .failureHandler((request, response, exception) -> {
+                // Cuenta deshabilitada por el Superadmin: se avisa con un mensaje propio en vez de "clave incorrecta"
+                // Solo se revela que está deshabilitada a quien escribió la contraseña correcta
+                boolean deshabilitada = false;
+                if (exception instanceof DisabledException) {
+                    String correo = request.getParameter("correo");
+                    String clave = request.getParameter("password");
+                    deshabilitada = correo != null && clave != null
+                            && usuarioRepository.findByCorreoIgnoreCase(correo.trim())
+                                    .map(u -> passwordEncoder().matches(clave, u.getPasswordHash())).orElse(false);
+                }
+                response.sendRedirect(deshabilitada ? "/login-admin?disabled" : "/login-admin?error");
+            })
             .successHandler((request, response, authentication) -> {
                 DefaultSavedRequest defaultSavedRequest =
                         (DefaultSavedRequest) request.getSession().getAttribute("SPRING_SECURITY_SAVED_REQUEST");
@@ -126,9 +144,13 @@ public class WebSecurityConfig {
                         session.setAttribute(AuthController.SESSION_TAXISTA, usuario.getTaxistaId());
                     }
                     session.setAttribute(AuthController.SESSION_USUARIO, usuario.getId());
+                    session.setAttribute(AuthController.SESSION_DEBE_CAMBIAR_PASSWORD,
+                            Boolean.TRUE.equals(usuario.getDebeCambiarPassword()));
                 }
 
-                if (defaultSavedRequest != null) {
+                if (usuario != null && Boolean.TRUE.equals(usuario.getDebeCambiarPassword())) {
+                    response.sendRedirect("/cambiar-password");
+                } else if (defaultSavedRequest != null) {
                     String targetURL = defaultSavedRequest.getRedirectUrl();
                     redirectStrategy.sendRedirect(request, response, targetURL);
                 } else {
@@ -176,6 +198,10 @@ public class WebSecurityConfig {
             auth.requestMatchers("/api/auth/me", "/api/taxistas/me", "/api/taxistas/mi-perfil", "/api/viajes/mis-viajes")
                 .authenticated();
 
+            // Cuentas de administrador: solo el Superadmin (siempre, aunque protect-all-api sea false)
+            auth.requestMatchers("/api/administradores/**", "/api/administradores").hasAuthority("SUPERADMIN");
+            auth.requestMatchers("/api/auth/cambiar-password", "/cambiar-password").authenticated();
+
             // Si hotelgo.jwt.protect-all-api=true, exigir autenticacion en todo el resto de /api/**
             if (protectAllApi) {
                 // Operaciones de administracion: solo el Superadmin (sesion web o JWT de superadmin)
@@ -192,7 +218,8 @@ public class WebSecurityConfig {
 
             // Rutas web exclusivas para el Superadministrador y Admin de hotel
             auth.requestMatchers("/viajes").hasAnyAuthority("SUPERADMIN", "ADMIN_HOTEL");
-            auth.requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/hoteles", "/configuracion", "/perfil")
+            auth.requestMatchers("/dashboard", "/conductores", "/aprobaciones", "/consulta-conductor", "/administradores",
+                    "/hoteles", "/configuracion", "/perfil")
                 .hasAuthority("SUPERADMIN");
             // Rutas web para el Conductor
             auth.requestMatchers("/perfil-taxista").hasAnyAuthority("TAXISTA", "SUPERADMIN");

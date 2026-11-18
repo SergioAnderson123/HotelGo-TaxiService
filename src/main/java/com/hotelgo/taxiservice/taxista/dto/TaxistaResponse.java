@@ -1,9 +1,11 @@
 package com.hotelgo.taxiservice.taxista.dto;
 
+import com.hotelgo.taxiservice.common.FechaLimaSerializer;
 import com.hotelgo.taxiservice.taxista.EstadoTaxista;
 import com.hotelgo.taxiservice.taxista.Taxista;
 import com.hotelgo.taxiservice.taxista.TipoDocumento;
 import lombok.Getter;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,6 +35,7 @@ public class TaxistaResponse {
     private final String fotoAutoUrl;
     private final EstadoTaxista estado;
     private final boolean habilitado;
+    @JsonSerialize(using = FechaLimaSerializer.class)
     private final LocalDateTime fechaRegistro;
     private final Double valoracionPromedio;
 
