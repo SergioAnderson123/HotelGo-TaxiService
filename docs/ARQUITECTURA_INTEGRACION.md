@@ -209,3 +209,7 @@ Nota de Learner Lab: las funciones deben usar el rol `LabRole` existente (no se 
 - [API Gateway: integraciones HTTP proxy (CDK)](https://docs.aws.amazon.com/cdk/api/latest/docs/aws-apigatewayv2-integrations-readme.html)
 - [Desplegar FastAPI en EC2 con HTTPS vía API Gateway (ejemplo)](https://dev.to/blumenbluu/how-i-deployed-fastapi-to-ec2-with-https-using-api-gateway-2gb5)
 - [AWS Academy Learner Lab: restricciones](https://deepwiki.com/wongcyrus/aws-cdk-hack-for-aws-academy-learner-lab/1.2-aws-academy-learner-lab-constraints)
+
+## 8. Limitaciones conocidas
+- **Contraseña del conductor en dos sitios.** Al registrarse en la web, la misma contraseña se guarda en MySQL y en Firebase Auth. Si el conductor la cambia después (p. ej. con "¿Olvidaste tu contraseña?" de la app, que usa Firebase), la de MySQL queda con la anterior. La app sigue funcionando (si la web rechaza la contraseña, entra por Firebase y la API vuelve a comprobar su estado), pero el perfil web seguiría pidiendo la antigua. Mejora futura: restablecimiento propio en la web que actualice ambas.
+- **Caída de la web de taxistas.** El inicio de sesión de la app espera como máximo 8 s a la API de taxistas y, si no responde, continúa por Firebase: huéspedes y administradores no se ven afectados. Un conductor sí necesita la API para validar su estado de aprobación.

@@ -28,6 +28,11 @@ public class ViajeResponse {
     private Double destinoLatitud;
     private Double destinoLongitud;
     private String notas;
+    private String fechaHoraProgramada;
+    private Integer cantidadPasajeros;
+    private Integer cantidadNinos;
+    private Integer cantidadMascotas;
+    private String pasajeroFotoUrl;
     private EstadoViaje estado;
 
     /** Datos del taxista asignado (null mientras está SOLICITADO). */

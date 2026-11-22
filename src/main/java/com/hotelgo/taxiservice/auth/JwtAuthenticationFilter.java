@@ -50,7 +50,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 1) Token propio (panel web / login por correo)  2) ID token de Firebase (app móvil)
             Optional<JwtService.JwtClaims> claimsOpt = jwtService.validarToken(token);
             if (claimsOpt.isEmpty()) {
-                claimsOpt = firebaseTokenService.verificar(token).map(firebaseAuthService::resolver);
+                claimsOpt = firebaseTokenService.verificar(token).map(id -> firebaseAuthService.resolver(id, token));
             }
 
             if (claimsOpt.isEmpty()) {

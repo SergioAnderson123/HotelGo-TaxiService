@@ -99,12 +99,6 @@ public class WebController {
         return "consulta-conductor";
     }
 
-    /** Cuentas de administrador de hotel y sus contraseñas temporales (Superadmin). */
-    @GetMapping("/administradores")
-    public String administradores() {
-        return "administradores";
-    }
-
     /** Pantalla obligatoria en el primer ingreso con una contraseña temporal. */
     @GetMapping("/cambiar-password")
     public String cambiarPassword() {

@@ -36,12 +36,6 @@
                     <span>Servicios de taxi</span>
                 </a>
 
-                <div class="nav-eyebrow" style="margin-top: 18px;">Administración</div>
-                <a th:href="@{/administradores}" th:class="'nav-item ' + (${active_menu == 'administradores'} ? 'active' : '')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 10-4.1-1.7-7-5.6-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Administradores</span>
-                </a>
-
                 <div class="nav-eyebrow" style="margin-top: 18px;">Sistema</div>
                 <a th:href="@{/configuracion}" th:class="'nav-item ' + (${active_menu == 'configuracion'} ? 'active' : '')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>

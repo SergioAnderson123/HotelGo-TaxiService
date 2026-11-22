@@ -55,6 +55,14 @@ public class TaxistaService {
         this.fotoUrlPolicy = fotoUrlPolicy;
     }
 
+    /** Opcional (pruebas unitarias sin Spring): al deshabilitar cierra la sesion de Firebase del taxista. */
+    private com.hotelgo.taxiservice.auth.FirebaseAdminService firebaseAdmin;
+
+    @Autowired(required = false)
+    public void setFirebaseAdmin(com.hotelgo.taxiservice.auth.FirebaseAdminService firebaseAdmin) {
+        this.firebaseAdmin = firebaseAdmin;
+    }
+
     private String foto(String valor, String campo) {
         return fotoUrlPolicy == null ? valor : fotoUrlPolicy.validar(valor, campo);
     }
@@ -273,6 +281,11 @@ public class TaxistaService {
                 usuarioRepository.save(u);
             }
         });
+
+        // La sesion de Firebase de la app sigue viva (se renueva sola) hasta que se revoquen sus refresh tokens
+        if (nuevoEstado == EstadoTaxista.DESHABILITADO && firebaseAdmin != null) {
+            firebaseAdmin.revocarSesiones(guardado.getFirebaseUid());
+        }
 
         // Notificar por correo con diseño institucional si fue aprobado / habilitado o deshabilitado
         if (nuevoEstado == EstadoTaxista.HABILITADO && estadoAnterior != EstadoTaxista.HABILITADO) {

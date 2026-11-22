@@ -38,7 +38,23 @@ public class FirebaseAuthService {
         this.hotelRepository = hotelRepository;
     }
 
+    /** Administrador de hotel que solo existe en Firestore (app móvil). Opcional: sin él (pruebas) no se consulta. */
+    private FirestoreAdminLookup firestoreAdmin;
+
+    @Autowired(required = false)
+    public void setFirestoreAdmin(FirestoreAdminLookup firestoreAdmin) {
+        this.firestoreAdmin = firestoreAdmin;
+    }
+
     public JwtService.JwtClaims resolver(FirebaseTokenService.FirebaseIdentity id) {
+        return resolver(id, null);
+    }
+
+    /**
+     * @param idToken el ID token de Firebase de la petición; con él se reconoce al administrador de hotel creado
+     *                en la app (ver {@link FirestoreAdminLookup}). {@code null} omite esa consulta.
+     */
+    public JwtService.JwtClaims resolver(FirebaseTokenService.FirebaseIdentity id, String idToken) {
         String correo = id.email() != null ? id.email() : "";
         String nombre = id.nombre() != null ? id.nombre() : "";
 
@@ -74,6 +90,12 @@ public class FirebaseAuthService {
                     t = taxistaRepository.save(t);
                 }
                 return claims(id, correo, nombre, Rol.TAXISTA, usuarioDe(t), t.getId(), null);
+            }
+        }
+        if (firestoreAdmin != null && idToken != null) {
+            Optional<FirestoreAdminLookup.AdminDeHotel> admin = firestoreAdmin.buscar(id.uid(), id.email(), idToken);
+            if (admin.isPresent()) {
+                return claims(id, correo, nombre, Rol.ADMIN_HOTEL, null, null, admin.get().hotelId());
             }
         }
         return claims(id, correo, nombre, Rol.CLIENTE, null, null, null);

@@ -89,6 +89,13 @@ public class ViajeService {
         viaje.setDestinoLatitud(request.getDestinoLatitud());
         viaje.setDestinoLongitud(request.getDestinoLongitud());
         viaje.setNotas(request.getNotas());
+        viaje.setFechaHoraProgramada(request.getFechaHoraProgramada());
+        viaje.setCantidadPasajeros(request.getCantidadPasajeros());
+        viaje.setCantidadNinos(request.getCantidadNinos());
+        viaje.setCantidadMascotas(request.getCantidadMascotas());
+        // La foto la carga la app del taxista: solo se acepta una URL https (nada de esquemas raros)
+        String foto = request.getPasajeroFotoUrl();
+        viaje.setPasajeroFotoUrl(foto != null && foto.startsWith("https://") ? foto : null);
         viaje.setEstado(EstadoViaje.SOLICITADO);
         viaje.setFechaSolicitud(LocalDateTime.now());
         viaje.setCodigoQr(generarCodigoQr());
@@ -380,6 +387,11 @@ public class ViajeService {
         dto.setDestinoLatitud(viaje.getDestinoLatitud());
         dto.setDestinoLongitud(viaje.getDestinoLongitud());
         dto.setNotas(viaje.getNotas());
+        dto.setFechaHoraProgramada(viaje.getFechaHoraProgramada());
+        dto.setCantidadPasajeros(viaje.getCantidadPasajeros());
+        dto.setCantidadNinos(viaje.getCantidadNinos());
+        dto.setCantidadMascotas(viaje.getCantidadMascotas());
+        dto.setPasajeroFotoUrl(viaje.getPasajeroFotoUrl());
         dto.setEstado(viaje.getEstado());
         dto.setFechaSolicitud(viaje.getFechaSolicitud());
         dto.setFechaAsignacion(viaje.getFechaAsignacion());

@@ -36,6 +36,7 @@ public class AuthController {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final FirebaseTokenService firebaseTokenService;
+    private final FirebaseAdminService firebaseAdminService;
 
     /**
      * Acepta tanto "correo" como "correoElectronico" para máxima compatibilidad con la app móvil.
@@ -224,11 +225,45 @@ public class AuthController {
             session.setAttribute(SESSION_TAXISTA, u.getTaxistaId());
             res.put("taxistaId", u.getTaxistaId());
             res.put("redirect", "/perfil-taxista");
+            agregarSesionFirebase(res, u);
         } else {
             res.put("redirect", "/landing");
         }
 
         return ResponseEntity.ok(res);
+    }
+
+    /**
+     * Una sola contraseña (la de MySQL) y sesión real de Firebase en la app: si el taxista está HABILITADO se firma
+     * un Custom Token de Firebase que la app canjea con signInWithCustomToken. Un taxista PENDIENTE o DESHABILITADO
+     * sigue pudiendo entrar a la web (perfil), pero no recibe firebaseToken: la app lee {@code habilitado}/{@code estado}.
+     * El uid queda guardado en taxistas.firebase_uid para que /api/auth/firebase y los roles lo reconozcan sin correo.
+     */
+    private void agregarSesionFirebase(Map<String, Object> res, Usuario u) {
+        Taxista taxista = u.getTaxistaId() != null ? taxistaRepository.findById(u.getTaxistaId()).orElse(null) : null;
+        if (taxista == null) {
+            return;
+        }
+        boolean habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;
+        res.put("estado", taxista.getEstado().name());
+        res.put("habilitado", habilitado);
+        if (!habilitado || !firebaseAdminService.habilitado()) {
+            return;
+        }
+        String uid = taxista.getFirebaseUid() != null && !taxista.getFirebaseUid().isBlank()
+                ? taxista.getFirebaseUid()
+                : "taxista_" + taxista.getId();
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("role", "taxista");
+        claims.put("taxistaId", taxista.getId());
+        firebaseAdminService.crearCustomToken(uid, claims).ifPresent(firebaseToken -> {
+            if (!uid.equals(taxista.getFirebaseUid())) {
+                taxista.setFirebaseUid(uid);
+                taxistaRepository.save(taxista);
+            }
+            res.put("firebaseToken", firebaseToken);
+            res.put("firebaseUid", uid);
+        });
     }
 
     /**

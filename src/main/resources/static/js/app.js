@@ -303,7 +303,8 @@ const app = {
         if (!badge) return;
         if (pendientes > 0) {
             badge.textContent = pendientes;
-            badge.style.display = 'inline-block';
+            // inline-grid (no inline-block) para que el CSS centre el numero dentro del circulo
+            badge.style.display = 'inline-grid';
         } else {
             badge.style.display = 'none';
         }
@@ -371,13 +372,11 @@ const app = {
                 const docHtml = this.formatearDocumento(d.tipoDocumento, d.numeroDocumento);
                 const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: 'Pendiente de aprobación', clase: 'inactive' };
 
+                // Botones a la vista (sin menú desplegable): la acción principal, Aprobar, destaca en dorado
                 const acciones = `
-                    <select class="action-select" onchange="app.ejecutarAccion(this)">
-                        <option value="" disabled selected>Acciones ▾</option>
-                        <option value="evaluar:${d.id}">📋 Evaluar Expediente</option>
-                        <option value="estado:${d.id}:HABILITADO">✓ Aprobar Solicitud</option>
-                        <option value="estado:${d.id}:DESHABILITADO">✕ Rechazar Solicitud</option>
-                    </select>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="app.evaluarConductor(${d.id})">Evaluar</button>
+                    <button type="button" class="btn btn-sm btn-danger-soft" onclick="app.pedirCambioEstado(null, ${d.id}, 'DESHABILITADO')">Rechazar</button>
+                    <button type="button" class="btn btn-sm" onclick="app.pedirCambioEstado(null, ${d.id}, 'HABILITADO')">Aprobar</button>
                 `;
 
                 return `
@@ -450,7 +449,7 @@ const app = {
         const visibles = aprobados.filter(d => {
             const pasaEstado = this.filtroEstadoAprobados === 'TODOS' || d.estado === this.filtroEstadoAprobados;
             const doc = d.numeroDocumento || '';
-            const texto = `${d.nombres} ${d.apellidos} ${d.placaAuto} ${doc}`.toLowerCase();
+            const texto = `${d.nombres} ${d.apellidos} ${d.placaAuto} ${doc} ${d.correoElectronico || ''}`.toLowerCase();
             return pasaEstado && (!busqueda || texto.includes(busqueda));
         });
 
@@ -485,6 +484,7 @@ const app = {
                                 <div>
                                     <div style="font-weight: 700; color: var(--text-primary);">${this.escapeHtml(d.nombres)} ${this.escapeHtml(d.apellidos)}</div>
                                     <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${this.escapeHtml(d.telefono || '—')}</div>
+                                    <div class="driver-email" title="${this.escapeHtml(d.correoElectronico || '')}">${this.escapeHtml(d.correoElectronico || 'Sin correo')}</div>
                                 </div>
                             </div>
                         </td>
@@ -529,9 +529,9 @@ const app = {
         const footerEl = document.getElementById('evaluacion-footer');
         const etiqueta = this.ETIQUETAS_ESTADO[d.estado] || { texto: d.estado, clase: '' };
 
-        const fotoBox = (url, alt, ancho) => url
-            ? `<img src="${this.escapeHtml(url)}" alt="${alt}" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">`
-            : `<div style="height: 160px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px dashed var(--border-color); color: var(--text-secondary); font-size: 13px;">Sin foto</div>`;
+        const fotoBox = (url, alt, circulo) => url
+            ? `<img src="${this.escapeHtml(url)}" alt="${alt}" class="${circulo ? 'expediente-foto-circulo' : ''}" style="${circulo ? '' : 'width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);'}">`
+            : `<div class="${circulo ? 'expediente-foto-circulo vacia' : ''}" style="${circulo ? '' : 'height: 160px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px dashed var(--border-color); color: var(--text-secondary); font-size: 13px;'}">Sin foto</div>`;
         const fotoUser = d.fotoUrl;
         const fotoAuto = d.fotoAutoUrl;
 
@@ -539,7 +539,7 @@ const app = {
             <div style="display: flex; gap: 20px; margin-bottom: 24px;">
                 <div style="flex: 1; text-align: center; background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px;">
                     <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px;">Fotografía del Conductor</div>
-                    ${fotoBox(fotoUser, 'Foto Conductor')}
+                    ${fotoBox(fotoUser, 'Foto Conductor', true)}
                 </div>
                 <div style="flex: 1; text-align: center; background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px;">
                     <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px;">Fotografía del Vehículo</div>
@@ -926,10 +926,10 @@ const app = {
         badge.className = `badge ${et.clase}`;
         badge.textContent = et.texto;
 
-        const foto = (url, alt) => url
-            ? `<img src="${e(url)}" alt="${alt}" class="ficha-foto">`
-            : '<div class="ficha-foto vacia">Sin foto</div>';
-        document.getElementById('ficha-foto-conductor').innerHTML = foto(d.fotoUrl, 'Foto del conductor');
+        const foto = (url, alt, circulo) => url
+            ? `<img src="${e(url)}" alt="${alt}" class="ficha-foto${circulo ? ' circulo' : ''}">`
+            : `<div class="ficha-foto${circulo ? ' circulo' : ''} vacia">Sin foto</div>`;
+        document.getElementById('ficha-foto-conductor').innerHTML = foto(d.fotoUrl, 'Foto del conductor', true);
         document.getElementById('ficha-foto-auto').innerHTML = foto(d.fotoAutoUrl, 'Foto del vehículo');
 
         const dato = (etiqueta, valor, ancho2) => `

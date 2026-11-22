@@ -389,6 +389,10 @@ La app móvil solicita el taxi. Queda en `SOLICITADO`.
 
 `destinoLatitud`, `destinoLongitud` y `notas` son opcionales.
 
+También son opcionales, y el servidor los guarda y los devuelve para que el taxista los vea: `fechaHoraProgramada`
+(ISO local, p. ej. `2026-11-23T04:11`), `cantidadPasajeros`, `cantidadNinos`, `cantidadMascotas` y `pasajeroFotoUrl`
+(solo se guarda si es una URL `https`).
+
 **Respuesta `201 Created`**: `ViajeResponse` **con** `"codigoQr": "TX-3Y6YPFZE"`.
 **Errores**: `400` validación; `409` si esa reserva ya tiene un servicio abierto.
 
