@@ -107,37 +107,4 @@ class TaxistaServiceTest {
         assertEquals(EstadoTaxista.HABILITADO, response.getEstado());
         assertTrue(response.isHabilitado());
     }
-
-    @Test
-    void listarCalificaciones_DebeDevolverLasDelTaxistaMasRecientesPrimero() {
-        Taxista taxista = new Taxista();
-        taxista.setId(1L);
-        Calificacion nueva = new Calificacion();
-        nueva.setTaxista(taxista);
-        nueva.setPuntuacion(5);
-        nueva.setComentario("Muy puntual");
-        nueva.setReferenciaServicio("HG-1");
-        Calificacion vieja = new Calificacion();
-        vieja.setTaxista(taxista);
-        vieja.setPuntuacion(4);
-        vieja.setComentario("Bien");
-
-        when(taxistaRepository.findById(1L)).thenReturn(Optional.of(taxista));
-        when(calificacionRepository.findByTaxistaIdOrderByFechaDesc(1L)).thenReturn(java.util.List.of(nueva, vieja));
-
-        var lista = taxistaService.listarCalificaciones(1L);
-
-        assertEquals(2, lista.size());
-        assertEquals("Muy puntual", lista.get(0).comentario());
-        assertEquals(5, lista.get(0).puntuacion());
-        assertEquals("HG-1", lista.get(0).referenciaServicio());
-        assertEquals(4, lista.get(1).puntuacion());
-    }
-
-    @Test
-    void listarCalificaciones_TaxistaInexistente_DebeFallar() {
-        when(taxistaRepository.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(com.hotelgo.taxiservice.common.ResourceNotFoundException.class,
-                () -> taxistaService.listarCalificaciones(99L));
-    }
 }

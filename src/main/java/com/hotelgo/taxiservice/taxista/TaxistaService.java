@@ -257,15 +257,6 @@ public class TaxistaService {
         return toResponse(guardado);
     }
 
-    /** Calificaciones recibidas por el taxista, la más reciente primero. */
-    @Transactional(readOnly = true)
-    public List<com.hotelgo.taxiservice.taxista.dto.CalificacionResponse> listarCalificaciones(Long taxistaId) {
-        buscarOFallar(taxistaId);
-        return calificacionRepository.findByTaxistaIdOrderByFechaDesc(taxistaId).stream()
-                .map(com.hotelgo.taxiservice.taxista.dto.CalificacionResponse::desde)
-                .toList();
-    }
-
     @Transactional
     public void calificar(Long taxistaId, CalificacionRequest request) {
         calificar(taxistaId, request, null);
