@@ -6,6 +6,7 @@ import com.hotelgo.taxiservice.auth.JwtService;
 import com.hotelgo.taxiservice.auth.Rol;
 import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.taxista.dto.CalificacionRequest;
+import com.hotelgo.taxiservice.taxista.dto.CalificacionResponse;
 import com.hotelgo.taxiservice.taxista.dto.CambiarEstadoRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
@@ -152,6 +153,25 @@ public class TaxistaController {
             throw new ForbiddenException("Solo el Superadmin puede habilitar o deshabilitar taxistas");
         }
         return taxistaService.cambiarEstado(id, request.getEstado());
+    }
+
+    /**
+     * Comentarios y puntajes que recibió el taxista, el más reciente primero. Solo los ve el propio taxista
+     * o el Superadmin; un huésped no.
+     */
+    @GetMapping("/{id}/calificaciones")
+    public List<CalificacionResponse> listarCalificaciones(@PathVariable Long id) {
+        Optional<JwtService.JwtClaims> claims = JwtAuthenticationFilter.obtenerClaimsActuales();
+        if (claims.isPresent()) {
+            Rol rol = claims.get().rol();
+            if (rol == Rol.CLIENTE) {
+                throw new ForbiddenException("Un huesped no puede ver las calificaciones de un taxista");
+            }
+            if (rol == Rol.TAXISTA && !id.equals(claims.get().taxistaId())) {
+                throw new ForbiddenException("Un taxista solo puede ver sus propias calificaciones");
+            }
+        }
+        return taxistaService.listarCalificaciones(id);
     }
 
     /** La app móvil registra la calificación que el cliente dejó al taxista. */
