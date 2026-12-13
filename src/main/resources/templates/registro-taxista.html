@@ -32,7 +32,7 @@
             <h1 class="reg-title">Autoregistro de <em>conductor</em></h1>
             <p class="reg-sub">Completa tus datos personales, información del vehículo y adjunta los documentos fotográficos requeridos.</p>
 
-            <form id="form-autoregistro" onsubmit="enviarAutoregistro(event)">
+            <form id="form-autoregistro" onsubmit="enviarAutoregistro(event)" novalidate autocomplete="on">
                 
                 <div class="reg-section" data-step="1">
 <!-- Sección 1: Datos Personales -->
@@ -89,12 +89,12 @@
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="reg-password">Contraseña de Acceso <span class="required">*</span></label>
-                        <input type="password" id="reg-password" required minlength="6" placeholder="Mínimo 6 caracteres">
-                        <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Para iniciar sesión en tu cuenta de conductor</span>
+                        <input type="password" id="reg-password" required minlength="8" maxlength="72" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                        <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Mínimo 8 caracteres, con al menos una letra y un número</span>
                     </div>
                     <div class="form-group">
                         <label for="reg-password-confirm">Confirmar Contraseña <span class="required">*</span></label>
-                        <input type="password" id="reg-password-confirm" required minlength="6" placeholder="Repite tu contraseña">
+                        <input type="password" id="reg-password-confirm" required minlength="8" maxlength="72" placeholder="Repite tu contraseña" autocomplete="new-password">
                         <span style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Asegúrate de que ambas contraseñas coincidan</span>
                     </div>
                 </div>
@@ -224,10 +224,6 @@
             <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; max-width: 480px; margin: 0 auto 30px auto; text-align: left;">
                 <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">Documento registrado:</p>
                 <p style="font-size: 18px; font-weight: 700; color: var(--accent-dark);" id="resumen-documento">—</p>
-                <div id="resumen-uid-container" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
-                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">UID de Firebase Authentication:</p>
-                    <p style="font-size: 13px; font-weight: 700; font-family: monospace; color: var(--accent-dark); word-break: break-all;" id="resumen-firebase-uid">—</p>
-                </div>
                 <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px; margin-bottom: 4px;">El Superadministrador evaluará tu información para habilitar tu cuenta en el sistema.</p>
             </div>
 
@@ -266,10 +262,6 @@
                 <div style="background: #FAF9F6; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 18px; text-align: left; margin-bottom: 26px;">
                     <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Documento de identificación registrado:</div>
                     <div id="modal-resumen-doc" style="font-size: 17px; font-weight: 700; color: var(--accent-dark);">—</div>
-                    <div id="modal-resumen-uid-box" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color);">
-                        <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 2px;">Identificador Único (Firebase UID):</div>
-                        <div id="modal-resumen-uid" style="font-size: 12.5px; font-weight: 700; font-family: monospace; color: var(--accent-dark); word-break: break-all;">—</div>
-                    </div>
                 </div>
 
                 <div style="display: flex; justify-content: center;">
@@ -281,6 +273,7 @@
         </div>
     </div>
 
+    <script th:src="@{/js/validaciones.js(v=3.1)}"></script>
     <!-- Firebase SDK (Authentication y Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -463,27 +456,32 @@
             }
         }
 
+        // Campo -> id del input; las reglas viven en /js/validaciones.js (mismas que el servidor)
+        const CAMPOS_REGISTRO = {
+            nombres: 'reg-nombres', apellidos: 'reg-apellidos', tipoDocumento: 'reg-tipoDoc',
+            numeroDocumento: 'reg-numDoc', fechaNacimiento: 'reg-fechaNac', telefono: 'reg-telefono',
+            correoElectronico: 'reg-correo', domicilio: 'reg-domicilio', password: 'reg-password',
+            passwordConfirm: 'reg-password-confirm', placaAuto: 'reg-placa', marcaAuto: 'reg-marca',
+            modeloAuto: 'reg-modelo', colorAuto: 'reg-color'
+        };
+        const OPCIONES_REGISTRO = { conPassword: true, vehiculoObligatorio: true };
+        HGValidar.enlazar(CAMPOS_REGISTRO, OPCIONES_REGISTRO);
+
         async function enviarAutoregistro(event) {
             event.preventDefault();
             const errorEl = document.getElementById('reg-error');
             const submitBtn = document.getElementById('btn-enviar-registro');
             errorEl.style.display = 'none';
 
+            // Validar TODOS los campos antes de crear nada en Firebase
+            const errores = HGValidar.validarTaxista(HGValidar.leer(CAMPOS_REGISTRO), OPCIONES_REGISTRO);
+            if (HGValidar.mostrar(CAMPOS_REGISTRO, errores)) {
+                errorEl.textContent = 'Revisa los campos marcados en rojo antes de enviar tu solicitud.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
             const password = document.getElementById('reg-password').value;
-            const passwordConfirm = document.getElementById('reg-password-confirm').value;
-
-            if (password.length < 6) {
-                errorEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
-                errorEl.style.display = 'block';
-                return;
-            }
-
-            if (password !== passwordConfirm) {
-                errorEl.textContent = 'Las contraseñas no coinciden. Por favor, asegúrate de ingresarlas iguales.';
-                errorEl.style.display = 'block';
-                return;
-            }
-
             const correo = document.getElementById('reg-correo').value.trim();
 
             submitBtn.disabled = true;
@@ -595,13 +593,6 @@
                 const docText = `${taxista.tipoDocumento}: ${taxista.numeroDocumento}`;
                 document.getElementById('resumen-documento').textContent = docText;
                 document.getElementById('modal-resumen-doc').textContent = docText;
-
-                if (taxista.firebaseUid) {
-                    document.getElementById('resumen-firebase-uid').textContent = taxista.firebaseUid;
-                    document.getElementById('resumen-uid-container').style.display = 'block';
-                    document.getElementById('modal-resumen-uid').textContent = taxista.firebaseUid;
-                    document.getElementById('modal-resumen-uid-box').style.display = 'block';
-                }
 
                 document.getElementById('contenedor-formulario').style.display = 'none';
                 document.getElementById('pantalla-exito').style.display = 'block';

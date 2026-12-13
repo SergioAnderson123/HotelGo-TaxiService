@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: main(title='HotelGo - Consulta de conductores', view_title='Consulta y actualización de conductores', active_menu='consulta', content=~{::#consulta-content})}">
+<head>
+</head>
+<body>
+<div id="consulta-content">
+
+    <div class="consulta-grid">
+
+        <!-- ═════════ Buscador ═════════ -->
+        <div class="card consulta-lista">
+            <h3 class="consulta-titulo">Buscar conductor</h3>
+            <input type="text" class="search-input" id="consulta-buscar" autocomplete="off"
+                   placeholder="Nombre, documento, placa, correo o teléfono..."
+                   oninput="app.renderConsultaLista()">
+            <div class="filter-pills" id="consulta-filtro-estado" style="margin: 12px 0;">
+                <div class="pill active" data-estado="TODOS" onclick="app.setFiltroConsulta(this)">Todos</div>
+                <div class="pill" data-estado="PENDIENTE" onclick="app.setFiltroConsulta(this)">Pendientes</div>
+                <div class="pill" data-estado="HABILITADO" onclick="app.setFiltroConsulta(this)">Habilitados</div>
+                <div class="pill" data-estado="DESHABILITADO" onclick="app.setFiltroConsulta(this)">Deshabilitados</div>
+            </div>
+            <div id="consulta-resultados" class="consulta-resultados">
+                <div class="empty-row">Cargando conductores...</div>
+            </div>
+            <div id="consulta-conteo" class="hint" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- ═════════ Ficha ═════════ -->
+        <div class="consulta-ficha">
+
+            <div id="consulta-vacio" class="card consulta-vacio">
+                <h3>Selecciona un conductor</h3>
+                <p>Busca a un conductor por nombre, documento, placa, correo o teléfono y elígelo de la lista para consultar su información, cambiar su estado o actualizar sus datos.</p>
+            </div>
+
+            <div id="consulta-detalle" style="display: none;">
+
+                <!-- Cabecera: quién es y en qué estado está -->
+                <div class="card ficha-cabecera">
+                    <div id="ficha-avatar"></div>
+                    <div class="ficha-quien">
+                        <h3 id="ficha-nombre">—</h3>
+                        <div class="hint" id="ficha-sub">—</div>
+                    </div>
+                    <div class="ficha-estado">
+                        <span class="hint">Estado actual</span>
+                        <span id="ficha-badge" class="badge">—</span>
+                    </div>
+                </div>
+
+                <!-- 1. Consulta: información registrada -->
+                <div class="card">
+                    <h3 class="consulta-titulo">Información registrada</h3>
+                    <div class="ficha-fotos">
+                        <div><span class="ficha-etiqueta">Fotografía del conductor</span><div id="ficha-foto-conductor"></div></div>
+                        <div><span class="ficha-etiqueta">Fotografía del vehículo</span><div id="ficha-foto-auto"></div></div>
+                    </div>
+                    <div class="ficha-datos" id="ficha-datos"></div>
+                </div>
+
+                <!-- 2. Estado -->
+                <div class="card">
+                    <h3 class="consulta-titulo">Estado del conductor</h3>
+                    <p class="hint" id="ficha-estado-texto" style="margin: 0 0 14px 0;"></p>
+                    <div id="ficha-estado-acciones" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+                </div>
+
+                <!-- 3. Actualización de datos -->
+                <div class="card">
+                    <h3 class="consulta-titulo">Actualizar información</h3>
+                    <p class="hint" style="margin: 0 0 16px 0;">Los cambios se guardan en la base de datos y se ven al instante en la web y en la aplicación móvil.</p>
+                    <form id="form-consulta" onsubmit="app.guardarConsulta(event)" novalidate>
+                        <input type="hidden" id="cons-id">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-nombres">Nombres <span class="required">*</span></label>
+                                <input type="text" id="cons-nombres" placeholder="Ej: Carlos Alberto" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-apellidos">Apellidos <span class="required">*</span></label>
+                                <input type="text" id="cons-apellidos" placeholder="Ej: Quispe Torres" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-tipoDoc">Tipo de documento <span class="required">*</span></label>
+                                <select id="cons-tipoDoc">
+                                    <option value="DNI">DNI</option>
+                                    <option value="PASAPORTE">Pasaporte</option>
+                                    <option value="CARNET_EXTRANJERIA">Carnet de extranjería</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-numDoc">Número de documento <span class="required">*</span></label>
+                                <input type="text" id="cons-numDoc" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-fechaNac">Fecha de nacimiento <span class="required">*</span></label>
+                                <input type="date" id="cons-fechaNac">
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-telefono">Teléfono <span class="required">*</span></label>
+                                <input type="tel" id="cons-telefono" placeholder="Ej: +51 987 654 321" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-correo">Correo electrónico <span class="required">*</span></label>
+                                <input type="email" id="cons-correo" placeholder="Ej: carlos@email.com" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-domicilio">Domicilio <span class="required">*</span></label>
+                                <input type="text" id="cons-domicilio" placeholder="Ej: Av. El Sol 123, Cusco" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-placa">Placa del auto <span class="required">*</span></label>
+                                <input type="text" id="cons-placa" placeholder="Ej: ABC-123" style="text-transform: uppercase; font-weight: 700;" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-marca">Marca del auto</label>
+                                <input type="text" id="cons-marca" placeholder="Ej: Toyota" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cons-modelo">Modelo del auto</label>
+                                <input type="text" id="cons-modelo" placeholder="Ej: Corolla" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="cons-color">Color del auto</label>
+                                <input type="text" id="cons-color" placeholder="Ej: Blanco" autocomplete="off">
+                            </div>
+                        </div>
+
+                        <div id="cons-error" class="form-error" style="display: none; margin-bottom: 12px;"></div>
+                        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                            <button type="button" class="btn btn-outline" onclick="app.restaurarConsulta()">Descartar cambios</button>
+                            <button type="submit" class="btn" id="cons-guardar">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 4. Servicios del conductor -->
+                <div class="card">
+                    <h3 class="consulta-titulo">Servicios recientes</h3>
+                    <div class="table-responsive" style="margin-bottom: 0;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 110px;">Reserva</th>
+                                    <th style="min-width: 130px;">Fecha</th>
+                                    <th style="min-width: 130px;">Pasajero</th>
+                                    <th style="min-width: 110px;">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ficha-servicios">
+                                <tr><td colspan="4" class="empty-row">—</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MODAL: Confirmar cambio de estado ═══════════════ -->
+    <div class="modal-overlay" id="modal-estado">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="estado-titulo">Cambiar estado</h3>
+                <button class="modal-close" onclick="app.cerrarModalEstado()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="estado-mensaje" class="modal-text"></p>
+                <div id="estado-error" class="form-error" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="app.cerrarModalEstado()">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="app.confirmarCambioEstado()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+</div>
+</body>
+</html>

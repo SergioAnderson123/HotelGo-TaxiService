@@ -344,6 +344,7 @@ sudo nano /etc/hotelgo.env && sudo systemctl restart hotelgo-taxi # cambiar vari
 ```
 
 **Desplegar una nueva versión:** `./mvnw -DskipTests package` → `KEY=… ./deploy/deploy-ec2.sh` (conserva `/etc/hotelgo.env`).
+**Despliegue liviano (con internet lento):** tras el mismo `package`, `KEY=… ./deploy/deploy-rapido.sh` sube solo tus clases (~1,5 MB en vez de 63 MB) y reutiliza las librerías del `.jar` ya instalado. Requiere haber hecho antes un despliegue completo; si cambias el `pom.xml` el script lo detecta y pide el completo. La versión anterior queda en `/opt/hotelgo/app.anterior`.
 **Rotar contraseñas (RDS/Gmail):** cámbiala en AWS/Google y enseguida `KEY=… ./deploy/rotar-credenciales.sh`.
 
 ---

@@ -1,5 +1,6 @@
 package com.hotelgo.taxiservice.email;
 
+import com.hotelgo.taxiservice.auth.Usuario;
 import com.hotelgo.taxiservice.taxista.EstadoTaxista;
 import com.hotelgo.taxiservice.taxista.Taxista;
 import com.hotelgo.taxiservice.taxista.TipoDocumento;
@@ -104,6 +105,70 @@ class EmailServiceTest {
         Taxista vacio = new Taxista();
         assertDoesNotThrow(() -> emailService.enviarNotificacionAprobacion(null));
         assertDoesNotThrow(() -> emailService.enviarNotificacionAprobacion(vacio));
+        verify(mailSender, never()).send(any(MimeMessage.class));
+    }
+
+    // ───────── Correos nuevos ─────────
+
+    private Usuario adminEjemplo() {
+        Usuario u = new Usuario();
+        u.setNombres("María Elena");
+        u.setApellidos("Rojas Vega");
+        u.setCorreo("maria@hotelcusco.com");
+        return u;
+    }
+
+    @Test
+    void bienvenidaAdministrador_LlevaLaClaveTemporalElCorreoYElHotel() {
+        String html = emailService.generarHtmlBienvenidaAdmin(adminEjemplo(), "Temporal123", "Kuntur Wasi", false);
+
+        assertTrue(html.contains("Temporal123"), "Debe incluir la contraseña temporal");
+        assertTrue(html.contains("maria@hotelcusco.com"));
+        assertTrue(html.contains("Kuntur Wasi"));
+        assertTrue(html.contains("María Elena"));
+        assertTrue(html.contains("/login-admin"), "Debe llevar el enlace para iniciar sesión");
+        assertTrue(html.contains("TAXI SERVICE"));
+    }
+
+    @Test
+    void bienvenidaAdministrador_RestablecidaCambiaElTexto() {
+        String html = emailService.generarHtmlBienvenidaAdmin(adminEjemplo(), "Otra1234567", null, true);
+        assertTrue(html.contains("ACCESO RESTABLECIDO"));
+        assertTrue(html.contains("Otra1234567"));
+    }
+
+    @Test
+    void solicitudRecibida_ResumeLosDatosYElEstadoPendiente() {
+        String html = emailService.generarHtmlSolicitudRecibida(crearTaxistaEjemplo());
+        assertTrue(html.contains("Juan Carlos"));
+        assertTrue(html.contains("XYZ-789"));
+        assertTrue(html.contains("PENDIENTE DE APROBACIÓN"));
+    }
+
+    @Test
+    void deshabilitacion_DistingueRechazoDeSuspension() {
+        String rechazo = emailService.generarHtmlDeshabilitacion(crearTaxistaEjemplo(), true);
+        String suspension = emailService.generarHtmlDeshabilitacion(crearTaxistaEjemplo(), false);
+        assertTrue(rechazo.contains("No pudimos aprobar tu solicitud"));
+        assertTrue(suspension.contains("Tu cuenta fue deshabilitada"));
+        assertTrue(suspension.contains("XYZ-789"));
+    }
+
+    @Test
+    void bienvenidaAdministrador_ConMailSender_EnviaElCorreoAlAdministrador() {
+        MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+
+        emailService.enviarBienvenidaAdministrador(adminEjemplo(), "Temporal123", "Kuntur Wasi", false);
+
+        verify(mailSender, times(1)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void correosNuevos_SinDestinatarioNoLanzanExcepcion() {
+        assertDoesNotThrow(() -> emailService.enviarSolicitudRecibida(new Taxista()));
+        assertDoesNotThrow(() -> emailService.enviarNotificacionDeshabilitacion(null, false));
+        assertDoesNotThrow(() -> emailService.enviarBienvenidaAdministrador(new Usuario(), "x", null, false));
         verify(mailSender, never()).send(any(MimeMessage.class));
     }
 }

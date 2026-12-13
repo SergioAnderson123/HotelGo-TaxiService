@@ -2,6 +2,8 @@ package com.hotelgo.taxiservice.viaje.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -51,4 +53,21 @@ public class SolicitarViajeRequest {
 
     @Size(max = 500)
     private String notas;
+
+    /** Hora programada del traslado, ISO local (p. ej. 2026-11-23T04:11). La app la manda y el taxista la ve. */
+    @Size(max = 40)
+    private String fechaHoraProgramada;
+
+    @Min(1) @Max(30)
+    private Integer cantidadPasajeros;
+
+    @Min(0) @Max(30)
+    private Integer cantidadNinos;
+
+    @Min(0) @Max(30)
+    private Integer cantidadMascotas;
+
+    /** Foto del huésped (solo se guarda si es una URL https). */
+    @Size(max = 500)
+    private String pasajeroFotoUrl;
 }

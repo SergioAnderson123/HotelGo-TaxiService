@@ -1,9 +1,11 @@
 package com.hotelgo.taxiservice.viaje.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.hotelgo.taxiservice.common.FechaLimaSerializer;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
 import lombok.Data;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.time.LocalDateTime;
 
@@ -26,6 +28,11 @@ public class ViajeResponse {
     private Double destinoLatitud;
     private Double destinoLongitud;
     private String notas;
+    private String fechaHoraProgramada;
+    private Integer cantidadPasajeros;
+    private Integer cantidadNinos;
+    private Integer cantidadMascotas;
+    private String pasajeroFotoUrl;
     private EstadoViaje estado;
 
     /** Datos del taxista asignado (null mientras está SOLICITADO). */
@@ -34,8 +41,12 @@ public class ViajeResponse {
     /** Última ubicación del taxista (null si aún no reportó). */
     private Ubicacion ubicacion;
 
+    // Guardadas en UTC; se entregan en hora de Lima con su desfase (ver ZonaHoraria)
+    @JsonSerialize(using = FechaLimaSerializer.class)
     private LocalDateTime fechaSolicitud;
+    @JsonSerialize(using = FechaLimaSerializer.class)
     private LocalDateTime fechaAsignacion;
+    @JsonSerialize(using = FechaLimaSerializer.class)
     private LocalDateTime fechaFinalizacion;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -45,6 +56,7 @@ public class ViajeResponse {
     public static class Ubicacion {
         private final Double latitud;
         private final Double longitud;
+        @JsonSerialize(using = FechaLimaSerializer.class)
         private final LocalDateTime actualizada;
     }
 }

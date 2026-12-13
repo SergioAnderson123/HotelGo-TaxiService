@@ -27,6 +27,8 @@ public class AuthController {
     public static final String SESSION_TAXISTA = "taxistaId";
     public static final String SESSION_HOTEL = "hotelId";
     public static final String SESSION_USUARIO = "usuarioId";
+    /** Boolean en la sesión web: true mientras el usuario deba cambiar su contraseña temporal. */
+    public static final String SESSION_DEBE_CAMBIAR_PASSWORD = "debeCambiarPassword";
 
     private final UsuarioRepository usuarioRepository;
     private final TaxistaRepository taxistaRepository;
@@ -34,6 +36,7 @@ public class AuthController {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final FirebaseTokenService firebaseTokenService;
+    private final FirebaseAdminService firebaseAdminService;
 
     /**
      * Acepta tanto "correo" como "correoElectronico" para máxima compatibilidad con la app móvil.
@@ -180,9 +183,13 @@ public class AuthController {
             }
         }
 
-        boolean ok = u != null
-                && Boolean.TRUE.equals(u.getActivo())
-                && passwordEncoder.matches(req.password(), u.getPasswordHash());
+        boolean passwordCorrecta = u != null && passwordEncoder.matches(req.password(), u.getPasswordHash());
+        if (passwordCorrecta && !Boolean.TRUE.equals(u.getActivo())) {
+            // Solo se revela que está deshabilitada a quien conoce la contraseña
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Tu cuenta está deshabilitada. Comunícate con la administración."));
+        }
+        boolean ok = passwordCorrecta && Boolean.TRUE.equals(u.getActivo());
 
         if (!ok) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -191,11 +198,13 @@ public class AuthController {
 
         session.setAttribute(SESSION_USUARIO, u.getId());
         session.setAttribute("usuario", u);
+        session.setAttribute(SESSION_DEBE_CAMBIAR_PASSWORD, Boolean.TRUE.equals(u.getDebeCambiarPassword()));
 
         String token = jwtService.generarToken(u);
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("message", "ok");
+        res.put("debeCambiarPassword", Boolean.TRUE.equals(u.getDebeCambiarPassword()));
         res.put("token", token);
         res.put("tokenType", "Bearer");
         res.put("expiresIn", jwtService.getExpirationSeconds());
@@ -216,11 +225,45 @@ public class AuthController {
             session.setAttribute(SESSION_TAXISTA, u.getTaxistaId());
             res.put("taxistaId", u.getTaxistaId());
             res.put("redirect", "/perfil-taxista");
+            agregarSesionFirebase(res, u);
         } else {
             res.put("redirect", "/landing");
         }
 
         return ResponseEntity.ok(res);
+    }
+
+    /**
+     * Una sola contraseña (la de MySQL) y sesión real de Firebase en la app: si el taxista está HABILITADO se firma
+     * un Custom Token de Firebase que la app canjea con signInWithCustomToken. Un taxista PENDIENTE o DESHABILITADO
+     * sigue pudiendo entrar a la web (perfil), pero no recibe firebaseToken: la app lee {@code habilitado}/{@code estado}.
+     * El uid queda guardado en taxistas.firebase_uid para que /api/auth/firebase y los roles lo reconozcan sin correo.
+     */
+    private void agregarSesionFirebase(Map<String, Object> res, Usuario u) {
+        Taxista taxista = u.getTaxistaId() != null ? taxistaRepository.findById(u.getTaxistaId()).orElse(null) : null;
+        if (taxista == null) {
+            return;
+        }
+        boolean habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;
+        res.put("estado", taxista.getEstado().name());
+        res.put("habilitado", habilitado);
+        if (!habilitado || !firebaseAdminService.habilitado()) {
+            return;
+        }
+        String uid = taxista.getFirebaseUid() != null && !taxista.getFirebaseUid().isBlank()
+                ? taxista.getFirebaseUid()
+                : "taxista_" + taxista.getId();
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("role", "taxista");
+        claims.put("taxistaId", taxista.getId());
+        firebaseAdminService.crearCustomToken(uid, claims).ifPresent(firebaseToken -> {
+            if (!uid.equals(taxista.getFirebaseUid())) {
+                taxista.setFirebaseUid(uid);
+                taxistaRepository.save(taxista);
+            }
+            res.put("firebaseToken", firebaseToken);
+            res.put("firebaseUid", uid);
+        });
     }
 
     /**
@@ -268,6 +311,50 @@ public class AuthController {
                         "error", "Unauthorized",
                         "message", "Token Bearer inválido, expirado o no proporcionado"
                 ));
+    }
+
+    public record CambiarPasswordRequest(String passwordActual, String passwordNueva) {}
+
+    /**
+     * Cambio de contraseña del usuario autenticado (administradores y superadmin). Es lo que se exige en el primer
+     * ingreso con una contraseña temporal. Los taxistas usan la contraseña de Firebase y la cambian desde la app.
+     */
+    @PostMapping("/cambiar-password")
+    public ResponseEntity<?> cambiarPassword(@RequestBody CambiarPasswordRequest req, HttpSession session) {
+        Long usuarioId = JwtAuthenticationFilter.obtenerClaimsActuales().map(JwtService.JwtClaims::usuarioId)
+                .orElseGet(() -> session != null && session.getAttribute(SESSION_USUARIO) instanceof Long id ? id : null);
+        Usuario u = usuarioId == null ? null : usuarioRepository.findById(usuarioId).orElse(null);
+        if (u == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Inicia sesión para cambiar tu contraseña."));
+        }
+        if (u.getRol() == Rol.TAXISTA) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Los conductores cambian su contraseña desde la aplicación móvil."));
+        }
+        if (req == null || req.passwordActual() == null || req.passwordNueva() == null
+                || !passwordEncoder.matches(req.passwordActual(), u.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "La contraseña actual no es correcta."));
+        }
+        try {
+            com.hotelgo.taxiservice.common.ValidadorTaxista.validarPassword(req.passwordNueva());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+        if (req.passwordNueva().equals(req.passwordActual())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "La contraseña nueva debe ser distinta de la temporal."));
+        }
+        u.setPasswordHash(passwordEncoder.encode(req.passwordNueva()));
+        u.setDebeCambiarPassword(false);
+        u = usuarioRepository.save(u);
+        if (session != null) {
+            session.setAttribute("usuario", u);
+            session.setAttribute(SESSION_DEBE_CAMBIAR_PASSWORD, Boolean.FALSE);
+        }
+        String destino = u.getRol() == Rol.SUPERADMIN ? "/dashboard" : "/viajes";
+        return ResponseEntity.ok(Map.of("message", "ok", "redirect", destino));
     }
 
     @PostMapping("/logout")

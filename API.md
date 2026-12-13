@@ -199,7 +199,22 @@ Autoregistro de un taxista desde la aplicación web. Queda en estado `PENDIENTE`
 }
 ```
 
-**Errores**: `400` si el correo o el número de documento ya están registrados, o si falta un campo requerido.
+**Errores**: `400` si el correo o el número de documento ya están registrados, o si falta o no es válido un campo (el cuerpo trae `message` y, para errores de formato, `errores` con el detalle por campo).
+
+**Reglas de validación** (las mismas en `POST /taxistas`, `PUT /taxistas/{id}` y `PUT /taxistas/me`; el navegador las aplica con `static/js/validaciones.js` y el servidor siempre las repite):
+
+| Campo | Regla |
+|---|---|
+| `nombres`, `apellidos` | Obligatorios; letras (con tildes y ñ), espacios, apóstrofo y guion; 2 a 60 caracteres |
+| `tipoDocumento` + `numeroDocumento` | `DNI`: exactamente 8 dígitos · `CARNET_EXTRANJERIA`: 9 a 12 letras o números · `PASAPORTE`: 6 a 12 letras o números |
+| `fechaNacimiento` | Anterior a hoy; mayor de 18 años y no más de 90 |
+| `correoElectronico` | Formato `nombre@dominio.ext`, máx. 150; único |
+| `telefono` | Dígitos, espacios y un `+` inicial; entre 9 y 15 dígitos |
+| `domicilio` | 5 a 200 caracteres |
+| `placaAuto` | Formato `ABC-123` (3 caracteres, guion, 3 caracteres); se guarda en mayúsculas; única |
+| `marcaAuto`, `modeloAuto`, `colorAuto` | Opcionales; marca/modelo: letras, números, espacio, guion y punto (hasta 60); color: solo letras (2 a 40) |
+| `password` (solo registro) | Mínimo 8 caracteres, con al menos una letra y un número |
+| `fotoUrl`, `fotoAutoUrl` | Opcionales. En `PUT`, si no se envían **se conservan** las fotos actuales (la web ya no las edita por URL) |
 
 ---
 
@@ -231,6 +246,11 @@ El Superadmin habilita o deshabilita a un taxista (desde la app móvil, sección
 
 Valores válidos: `HABILITADO`, `DESHABILITADO`. `PENDIENTE` solo existe al autoregistrarse: intentar volver a él responde **`400`**.
 
+**Efectos de deshabilitar** (`DESHABILITADO`, también al rechazar una solicitud `PENDIENTE`):
+- La cuenta de acceso del taxista (`usuarios.activo`) queda inactiva: `POST /auth/login` responde `403` `Tu cuenta está deshabilitada…` y el portal web muestra el mismo aviso. Al volver a `HABILITADO` se reactiva.
+- Deja de poder aceptar o realizar servicios (`403`) y de aparecer en `GET /taxistas/disponibles`.
+- Recibe un correo avisándole. Al pasar a `HABILITADO` recibe el correo de bienvenida.
+
 **Respuesta `200 OK`**: el taxista actualizado.
 
 ---
@@ -252,6 +272,50 @@ La app móvil registra la calificación que el cliente le dio al taxista al fina
 `puntuacion` entre 1 y 5. `comentario` y `referenciaServicio` son opcionales.
 
 **Respuesta**: `201 Created` sin body. La valoración promedio del taxista (`valoracionPromedio` en `GET /taxistas/{id}`) se recalcula automáticamente.
+
+---
+
+# Administradores de hotel y contraseña temporal
+
+Solo `SUPERADMIN`. El Superadmin crea la cuenta con una **contraseña temporal** (la escribe o el servidor genera una de 10
+caracteres), el administrador la recibe por correo y debe cambiarla en su primer ingreso. Mientras no la cambie, la web solo le
+deja ir a `/cambiar-password` y `/api/**` responde `403` con `debeCambiarPassword: true`.
+
+## GET `/administradores`
+
+Lista las cuentas con `rol = ADMIN_HOTEL`: `id`, `nombres`, `apellidos`, `correo`, `telefono`, `hotelId`, `hotelNombre`, `activo`,
+`debeCambiarPassword`, `fechaCreacion`.
+
+## POST `/administradores`
+
+```json
+{ "nombres": "María Elena", "apellidos": "Rojas Vega", "correo": "maria@hotel.com",
+  "telefono": "+51 987 654 321", "hotelId": 1, "passwordTemporal": "Temporal123" }
+```
+
+`telefono`, `hotelId` y `passwordTemporal` son opcionales (sin clave se genera una). **`201`**:
+`{ "administrador": {…}, "passwordTemporal": "…", "correoConfigurado": true }` — la clave solo se devuelve en esta respuesta.
+Envía el correo de bienvenida con la clave. **Errores**: `400` datos o clave débil, `404` hotel inexistente, `409` correo ya registrado.
+
+## POST `/administradores/{id}/restablecer`
+
+Body opcional `{ "passwordTemporal": "…" }`. Crea otra contraseña temporal, vuelve a exigir el cambio y la envía por correo.
+Misma forma de respuesta que el alta.
+
+## PATCH `/administradores/{id}/activo`
+
+`{ "activo": false }` desactiva (o reactiva) la cuenta; una cuenta desactivada no puede iniciar sesión.
+
+## POST `/auth/cambiar-password`
+
+Usuario autenticado (administrador o superadmin; los taxistas cambian su clave en Firebase desde la app).
+
+```json
+{ "passwordActual": "la temporal", "passwordNueva": "MiClaveNueva9" }
+```
+
+La nueva debe cumplir la regla (8+ caracteres con letra y número) y ser distinta de la actual. `200` → `{ "message": "ok", "redirect": "/viajes" }`;
+`400` si la actual es incorrecta o la nueva no cumple. `POST /auth/login` también devuelve `debeCambiarPassword`.
 
 ---
 
@@ -324,6 +388,10 @@ La app móvil solicita el taxi. Queda en `SOLICITADO`.
 ```
 
 `destinoLatitud`, `destinoLongitud` y `notas` son opcionales.
+
+También son opcionales, y el servidor los guarda y los devuelve para que el taxista los vea: `fechaHoraProgramada`
+(ISO local, p. ej. `2026-11-23T04:11`), `cantidadPasajeros`, `cantidadNinos`, `cantidadMascotas` y `pasajeroFotoUrl`
+(solo se guarda si es una URL `https`).
 
 **Respuesta `201 Created`**: `ViajeResponse` **con** `"codigoQr": "TX-3Y6YPFZE"`.
 **Errores**: `400` validación; `409` si esa reserva ya tiene un servicio abierto.

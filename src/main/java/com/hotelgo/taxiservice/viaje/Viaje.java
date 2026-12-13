@@ -66,6 +66,15 @@ public class Viaje {
     @Column(length = 500)
     private String notas;
 
+    /** Datos del pedido que el taxista necesita ver: hora programada (ISO local), acompañantes y foto del huésped. */
+    @Column(length = 40)
+    private String fechaHoraProgramada;
+    private Integer cantidadPasajeros;
+    private Integer cantidadNinos;
+    private Integer cantidadMascotas;
+    @Column(length = 500)
+    private String pasajeroFotoUrl;
+
     /** Null mientras el servicio está SOLICITADO. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "taxista_id")

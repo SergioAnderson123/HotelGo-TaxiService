@@ -47,8 +47,13 @@ public class AdminInitializer implements CommandLineRunner {
     @Value("${ADMIN_PASSWORD:}")
     private String adminPassword;
 
+    /** true: al arrancar, deja la clave del superadmin (ADMIN_EMAIL) igual a ADMIN_PASSWORD. Usar una vez y quitarlo. */
+    @Value("${ADMIN_RESET_PASSWORD:false}")
+    private boolean resetPassword;
+
     @Override
     public void run(String... args) {
+        restablecerClaveSiSePidio();
         completarVehiculosSeed();
         vincularHotelesEnViajes();
         if (usuarioRepository.existsByRol(Rol.SUPERADMIN)) {
@@ -73,6 +78,29 @@ public class AdminInitializer implements CommandLineRunner {
         if (generada) {
             System.out.println("ADMIN_PASSWORD no estaba definida. Contrasena temporal generada (cambiala): " + password);
         }
+    }
+
+    /**
+     * Recuperacion de acceso: con ADMIN_RESET_PASSWORD=true y ADMIN_PASSWORD definida, el superadmin de ADMIN_EMAIL
+     * vuelve a tener esa clave (y queda activo). Solo lo puede pedir quien controla las variables del servidor.
+     */
+    void restablecerClaveSiSePidio() {
+        if (!resetPassword) {
+            return;
+        }
+        if (adminPassword == null || adminPassword.isBlank()) {
+            System.out.println("ADMIN_RESET_PASSWORD=true pero ADMIN_PASSWORD esta vacia: no se cambio nada.");
+            return;
+        }
+        usuarioRepository.findByCorreoIgnoreCase(adminEmail).filter(u -> u.getRol() == Rol.SUPERADMIN)
+                .ifPresentOrElse(u -> {
+                    u.setPasswordHash(passwordEncoder.encode(adminPassword));
+                    u.setActivo(true);
+                    u.setDebeCambiarPassword(false);
+                    usuarioRepository.save(u);
+                    System.out.println("Clave del superadmin " + adminEmail + " restablecida a ADMIN_PASSWORD. "
+                            + "Quita ADMIN_RESET_PASSWORD de las variables del servidor.");
+                }, () -> System.out.println("ADMIN_RESET_PASSWORD: no existe un superadmin con el correo " + adminEmail));
     }
 
     /** Completa marca, modelo y color en los taxistas del seed si la BD ya existia antes de la Fase 2. */

@@ -3,7 +3,8 @@
 Sistema web independiente que gestiona el registro, aprobación y calificación de los taxistas que prestan el servicio de traslado hotel-aeropuerto de **HotelGo**. Expone una **API REST** para que la app móvil principal ([HotelGo](https://github.com/Bearserker10029/HotelGo)) consulte taxistas disponibles, su estado y su valoración — la app móvil **nunca** accede a esta base de datos directamente.
 
 > **Guías actualizadas:** para levantar el sistema (local y nube) y ver su estado → [`docs/GUIA_DESPLIEGUE_Y_ESTADO.md`](docs/GUIA_DESPLIEGUE_Y_ESTADO.md) ·
-> para probarlo de punta a punta → [`docs/PLAN_DE_PRUEBAS.md`](docs/PLAN_DE_PRUEBAS.md). Lo que sigue es la introducción original.
+> para probarlo de punta a punta → [`docs/PLAN_DE_PRUEBAS.md`](docs/PLAN_DE_PRUEBAS.md) ·
+> flujo de los taxistas y cómo la app móvil usa la API → [`docs/FLUJO_TAXISTAS_Y_API_MOVIL.md`](docs/FLUJO_TAXISTAS_Y_API_MOVIL.md). Lo que sigue es la introducción original.
 
 ## Stack
 

@@ -40,6 +40,9 @@
                 <div th:if="${param.error}" class="form-error" style="margin-bottom: 18px;">
                     Acceso denegado: correo o contraseña incorrectos.
                 </div>
+                <div th:if="${param.disabled}" class="form-error" style="margin-bottom: 18px;">
+                    Tu cuenta está deshabilitada. Comunícate con la administración de HotelGo.
+                </div>
                 <div th:if="${param.logout}" class="form-success" style="margin-bottom: 18px;">
                     Cerraste sesión correctamente.
                 </div>

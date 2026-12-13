@@ -4,6 +4,7 @@ import com.hotelgo.taxiservice.auth.Rol;
 import com.hotelgo.taxiservice.auth.Usuario;
 import com.hotelgo.taxiservice.auth.UsuarioRepository;
 import com.hotelgo.taxiservice.common.ConflictException;
+import com.hotelgo.taxiservice.common.ValidadorTaxista;
 import com.hotelgo.taxiservice.common.ForbiddenException;
 import com.hotelgo.taxiservice.common.ResourceNotFoundException;
 import com.hotelgo.taxiservice.email.EmailService;
@@ -54,12 +55,25 @@ public class TaxistaService {
         this.fotoUrlPolicy = fotoUrlPolicy;
     }
 
+    /** Opcional (pruebas unitarias sin Spring): al deshabilitar cierra la sesion de Firebase del taxista. */
+    private com.hotelgo.taxiservice.auth.FirebaseAdminService firebaseAdmin;
+
+    @Autowired(required = false)
+    public void setFirebaseAdmin(com.hotelgo.taxiservice.auth.FirebaseAdminService firebaseAdmin) {
+        this.firebaseAdmin = firebaseAdmin;
+    }
+
     private String foto(String valor, String campo) {
         return fotoUrlPolicy == null ? valor : fotoUrlPolicy.validar(valor, campo);
     }
 
     @Transactional
     public TaxistaResponse registrar(TaxistaRegistroRequest request) {
+        ValidadorTaxista.validarDatos(request.getTipoDocumento(), request.getNumeroDocumento(),
+                request.getFechaNacimiento(), request.getTelefono());
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            ValidadorTaxista.validarPassword(request.getPassword());
+        }
         String firebaseUid = request.getFirebaseUid() != null && !request.getFirebaseUid().isBlank()
                 ? request.getFirebaseUid().trim()
                 : null;
@@ -120,12 +134,16 @@ public class TaxistaService {
         usuario.setActivo(true);
         usuarioRepository.save(usuario);
 
+        emailService.enviarSolicitudRecibida(taxista);
+
         return toResponse(taxista);
     }
 
     @Transactional
     public TaxistaResponse actualizar(Long id, TaxistaActualizarRequest request) {
         Taxista taxista = buscarOFallar(id);
+        ValidadorTaxista.validarDatos(request.getTipoDocumento(), request.getNumeroDocumento(),
+                request.getFechaNacimiento(), request.getTelefono());
 
         // Validar unicidad si cambian correo, documento o placa
         taxistaRepository.findByCorreoElectronico(request.getCorreoElectronico().trim()).ifPresent(t -> {
@@ -157,7 +175,10 @@ public class TaxistaService {
         taxista.setCorreoElectronico(request.getCorreoElectronico().trim());
         taxista.setTelefono(request.getTelefono().trim());
         taxista.setDomicilio(request.getDomicilio().trim());
-        taxista.setFotoUrl(limpiarOpcional(foto(request.getFotoUrl(), "fotoUrl")));
+        // Las fotos solo cambian si se envían: la web ya no las edita por URL y no debe borrarlas al guardar
+        if (request.getFotoUrl() != null && !request.getFotoUrl().isBlank()) {
+            taxista.setFotoUrl(foto(request.getFotoUrl(), "fotoUrl"));
+        }
         taxista.setPlacaAuto(request.getPlacaAuto().trim().toUpperCase());
         if (request.getMarcaAuto() != null) {
             taxista.setMarcaAuto(limpiarOpcional(request.getMarcaAuto()));
@@ -168,7 +189,9 @@ public class TaxistaService {
         if (request.getColorAuto() != null) {
             taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
         }
-        taxista.setFotoAutoUrl(limpiarOpcional(foto(request.getFotoAutoUrl(), "fotoAutoUrl")));
+        if (request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank()) {
+            taxista.setFotoAutoUrl(foto(request.getFotoAutoUrl(), "fotoAutoUrl"));
+        }
 
         taxista = taxistaRepository.save(taxista);
 
@@ -249,9 +272,26 @@ public class TaxistaService {
         taxista.setEstado(nuevoEstado);
         Taxista guardado = taxistaRepository.save(taxista);
 
-        // Notificar por correo con diseño institucional si fue aprobado / habilitado
+        // Deshabilitar de verdad: la cuenta de acceso (tabla usuarios) queda inactiva y ya no puede iniciar sesión
+        // en el portal ni con correo y contraseña; al habilitarlo de nuevo se reactiva.
+        boolean cuentaActiva = nuevoEstado != EstadoTaxista.DESHABILITADO;
+        usuarioRepository.findByTaxistaId(id).ifPresent(u -> {
+            if (!Boolean.valueOf(cuentaActiva).equals(u.getActivo())) {
+                u.setActivo(cuentaActiva);
+                usuarioRepository.save(u);
+            }
+        });
+
+        // La sesion de Firebase de la app sigue viva (se renueva sola) hasta que se revoquen sus refresh tokens
+        if (nuevoEstado == EstadoTaxista.DESHABILITADO && firebaseAdmin != null) {
+            firebaseAdmin.revocarSesiones(guardado.getFirebaseUid());
+        }
+
+        // Notificar por correo con diseño institucional si fue aprobado / habilitado o deshabilitado
         if (nuevoEstado == EstadoTaxista.HABILITADO && estadoAnterior != EstadoTaxista.HABILITADO) {
             emailService.enviarNotificacionAprobacion(guardado);
+        } else if (nuevoEstado == EstadoTaxista.DESHABILITADO && estadoAnterior != EstadoTaxista.DESHABILITADO) {
+            emailService.enviarNotificacionDeshabilitacion(guardado, estadoAnterior == EstadoTaxista.PENDIENTE);
         }
 
         return toResponse(guardado);

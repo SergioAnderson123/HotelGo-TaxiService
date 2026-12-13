@@ -25,6 +25,9 @@
                             <span>Aprobaciones</span>
                             <span id="sidebar-pendientes-count" class="badge-count" style="display: none;"></span>
                         </a>
+                        <a th:href="@{/consulta-conductor}" th:class="'nav-subitem ' + (${active_menu == 'consulta'} ? 'active' : '')">
+                            <span>Consulta y actualización</span>
+                        </a>
                     </div>
                 </div>
 

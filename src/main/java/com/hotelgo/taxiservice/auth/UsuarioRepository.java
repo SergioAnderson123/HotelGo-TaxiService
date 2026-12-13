@@ -12,4 +12,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByTaxistaId(Long taxistaId);
 
     boolean existsByRol(Rol rol);
+
+    java.util.List<Usuario> findByRolOrderByFechaCreacionDesc(Rol rol);
+
+    java.util.List<Usuario> findByRolInOrderByFechaCreacionDesc(java.util.Collection<Rol> roles);
+
+    long countByRolAndActivo(Rol rol, Boolean activo);
 }

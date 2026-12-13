@@ -93,6 +93,18 @@ public class WebController {
         return "conductores";
     }
 
+    /** Consulta y actualización de la información y el estado de un conductor (Superadmin). */
+    @GetMapping("/consulta-conductor")
+    public String consultaConductor() {
+        return "consulta-conductor";
+    }
+
+    /** Pantalla obligatoria en el primer ingreso con una contraseña temporal. */
+    @GetMapping("/cambiar-password")
+    public String cambiarPassword() {
+        return "cambiar-password";
+    }
+
     @GetMapping("/viajes")
     public String viajes() {
         return "viajes";
@@ -129,5 +141,29 @@ public class WebController {
         mock.setPlacaAuto("ABC-123");
         mock.setEstado(EstadoTaxista.HABILITADO);
         return emailService.generarHtmlAprobacion(mock);
+    }
+
+    /** Vistas previas de los demás correos (datos de ejemplo), para revisar el diseño sin enviarlos. */
+    @GetMapping(value = "/email-preview/{tipo}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public String previewEmail(@org.springframework.web.bind.annotation.PathVariable String tipo) {
+        Taxista mock = new Taxista();
+        mock.setNombres("Carlos");
+        mock.setApellidos("Mendoza Rivera");
+        mock.setTipoDocumento(TipoDocumento.DNI);
+        mock.setNumeroDocumento("72849102");
+        mock.setPlacaAuto("ABC-123");
+        com.hotelgo.taxiservice.auth.Usuario admin = new com.hotelgo.taxiservice.auth.Usuario();
+        admin.setNombres("María Elena");
+        admin.setApellidos("Rojas Vega");
+        admin.setCorreo("maria@hotel.com");
+        return switch (tipo) {
+            case "bienvenida-admin" -> emailService.generarHtmlBienvenidaAdmin(admin, "Ejemplo123x", "Kuntur Wasi Boutique", false);
+            case "clave-restablecida" -> emailService.generarHtmlBienvenidaAdmin(admin, "Ejemplo123x", "Kuntur Wasi Boutique", true);
+            case "solicitud-recibida" -> emailService.generarHtmlSolicitudRecibida(mock);
+            case "solicitud-rechazada" -> emailService.generarHtmlDeshabilitacion(mock, true);
+            case "cuenta-deshabilitada" -> emailService.generarHtmlDeshabilitacion(mock, false);
+            default -> throw new com.hotelgo.taxiservice.common.ResourceNotFoundException("Vista previa no disponible: " + tipo);
+        };
     }
 }

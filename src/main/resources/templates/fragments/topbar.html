@@ -10,7 +10,7 @@
                     <a th:href="@{/perfil}" class="user-profile" th:if="${session.usuario != null or adminActual != null}">
                         <div class="user-info">
                             <span class="user-name" th:text="${session.usuario != null ? session.usuario.nombres + ' ' + session.usuario.apellidos : (adminActual.nombres + ' ' + adminActual.apellidos)}">Nombre</span>
-                            <span class="user-role">Superadministrador</span>
+                            <span class="user-role" th:text="${session.usuario != null ? session.usuario.correo : adminActual.correo}">correo</span>
                         </div>
                         <span class="avatar-initials" th:text="${session.usuario != null ? (#strings.substring(session.usuario.nombres, 0, 1) + #strings.substring(session.usuario.apellidos, 0, 1)) : (#strings.substring(adminActual.nombres, 0, 1) + #strings.substring(adminActual.apellidos, 0, 1))}">SA</span>
                     </a>
