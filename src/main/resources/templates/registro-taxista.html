@@ -504,16 +504,39 @@
 
             let firebaseUser = null;
             let firebaseUid = null;
+            // true si el correo ya tenía cuenta en Firebase (p. ej. creada desde la app móvil): esa cuenta no se borra si algo falla
+            let cuentaFirebaseExistente = false;
 
             try {
-                // 1. Si Firebase está configurado, crear la cuenta en Firebase Authentication y obtener el UID
+                // 1. Si Firebase está configurado, crear la cuenta en Firebase Authentication y obtener el UID.
+                //    Si el correo ya existe, se inicia sesión con la contraseña escrita (así se comprueba que es de esa persona)
+                //    y se usa su mismo UID para vincular el expediente del conductor.
                 if (inicializarFirebaseSiConfigurado()) {
                     try {
                         const userCredential = await firebase.auth().createUserWithEmailAndPassword(correo, password);
                         firebaseUser = userCredential.user;
                         firebaseUid = firebaseUser.uid;
                     } catch (fbErr) {
-                        throw new Error(traducirErrorFirebase(fbErr));
+                        if (fbErr && fbErr.code === 'auth/email-already-in-use') {
+                            try {
+                                submitBtn.textContent = 'Vinculando cuenta existente...';
+                                const userCredential = await firebase.auth().signInWithEmailAndPassword(correo, password);
+                                firebaseUser = userCredential.user;
+                                firebaseUid = firebaseUser.uid;
+                                cuentaFirebaseExistente = true;
+                            } catch (signErr) {
+                                const codigo = signErr && signErr.code ? signErr.code : '';
+                                if (codigo === 'auth/wrong-password' || codigo === 'auth/invalid-credential') {
+                                    throw new Error('Ese correo ya tiene una cuenta en HotelGo. Escribe la contraseña de esa cuenta para vincularla como conductor.');
+                                }
+                                if (codigo === 'auth/too-many-requests') {
+                                    throw new Error('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.');
+                                }
+                                throw new Error(traducirErrorFirebase(signErr));
+                            }
+                        } else {
+                            throw new Error(traducirErrorFirebase(fbErr));
+                        }
                     }
                 }
 
@@ -564,9 +587,14 @@
                 });
 
                 if (!response.ok) {
-                    // Revertir cuenta recién creada en Firebase Auth si la validación del backend falla (ej. DNI o placa duplicada)
+                    // Revertir cuenta recién creada en Firebase Auth si la validación del backend falla (ej. DNI o placa duplicada).
+                    // Una cuenta que ya existía antes del registro nunca se borra: solo se cierra la sesión temporal.
                     if (firebaseUser) {
-                        try { await firebaseUser.delete(); } catch (delErr) { console.warn(delErr); }
+                        if (cuentaFirebaseExistente) {
+                            try { await firebase.auth().signOut(); } catch (outErr) { console.warn(outErr); }
+                        } else {
+                            try { await firebaseUser.delete(); } catch (delErr) { console.warn(delErr); }
+                        }
                     }
                     let msg = 'Ocurrió un error al registrar la cuenta.';
                     try {
