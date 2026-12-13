@@ -138,6 +138,21 @@
                         <input type="text" id="reg-color" required placeholder="Ej: Blanco">
                     </div>
                 </div>
+                <div class="form-group">
+                    <label for="reg-capacidad">Pasajeros que puede llevar</label>
+                    <input type="number" id="reg-capacidad" min="1" max="20" value="4">
+                </div>
+                <div class="form-group">
+                    <label for="reg-ninos" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="reg-ninos" checked style="width: auto;"> Acepta niños
+                    </label>
+                    <label for="reg-mascotas" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="reg-mascotas" style="width: auto;"> Acepta mascotas
+                    </label>
+                    <label for="reg-accesible" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="reg-accesible" style="width: auto;"> Adaptado para personas con discapacidad
+                    </label>
+                </div>
                 </div>
 
                 <div class="reg-section" data-step="3">
@@ -534,6 +549,10 @@
                     marcaAuto: document.getElementById('reg-marca').value.trim(),
                     modeloAuto: document.getElementById('reg-modelo').value.trim(),
                     colorAuto: document.getElementById('reg-color').value.trim(),
+                    capacidadPasajeros: Number(document.getElementById('reg-capacidad').value) || 4,
+                    aceptaNinos: document.getElementById('reg-ninos').checked,
+                    aceptaMascotas: document.getElementById('reg-mascotas').checked,
+                    vehiculoAccesible: document.getElementById('reg-accesible').checked,
                     fotoAutoUrl: fotoAutoUrlFinal
                 };
 

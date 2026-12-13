@@ -46,6 +46,10 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
 
     boolean existsByCodigoQr(String codigoQr);
 
+    List<Viaje> findByCodigoReservaAndEstadoIn(String codigoReserva, Collection<EstadoViaje> estados);
+
+    List<Viaje> findByCodigoReservaAndClienteUidAndEstado(String codigoReserva, String clienteUid, EstadoViaje estado);
+
     long countByHotelNombre(String hotelNombre);
 
     @Query("""

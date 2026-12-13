@@ -66,13 +66,21 @@ public class Viaje {
     @Column(length = 500)
     private String notas;
 
-    /** Datos del pedido que el taxista necesita ver: hora programada (ISO local), acompañantes y foto del huésped. */
-    @Column(length = 40)
-    private String fechaHoraProgramada;
+    // Columnas nuevas, todas opcionales: ddl-auto=update las agrega sin tocar las filas existentes.
+    /** Null en los servicios anteriores: se tratan como HOTEL_AEROPUERTO. */
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(20)")
+    private SentidoViaje sentido;
+
     private Integer cantidadPasajeros;
     private Integer cantidadNinos;
     private Integer cantidadMascotas;
-    @Column(length = 500)
+    private Boolean requiereAccesible;
+
+    @Column(length = 40)
+    private String fechaHoraProgramada;
+
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String pasajeroFotoUrl;
 
     /** Null mientras el servicio está SOLICITADO. */
@@ -103,4 +111,8 @@ public class Viaje {
 
     private LocalDateTime fechaAsignacion;
     private LocalDateTime fechaFinalizacion;
+
+    public SentidoViaje sentidoEfectivo() {
+        return sentido != null ? sentido : SentidoViaje.HOTEL_AEROPUERTO;
+    }
 }

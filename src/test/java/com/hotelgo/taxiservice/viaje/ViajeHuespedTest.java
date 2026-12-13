@@ -111,8 +111,8 @@ class ViajeHuespedTest {
     void calificar_AceptaServicioPropioFinalizado() {
         Taxista t = taxista(7);
         when(taxistaRepository.findById(7L)).thenReturn(Optional.of(t));
-        when(viajeRepository.findFirstByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
-                .thenReturn(Optional.of(viaje("uid-A", t)));
+        when(viajeRepository.findByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
+                .thenReturn(List.of(viaje("uid-A", t)));
         when(calificacionRepository.existsByReferenciaServicio("TX-1")).thenReturn(false);
 
         assertDoesNotThrow(() -> taxistaService.calificar(7L, calificacion("TX-1"), "uid-A"));
@@ -122,8 +122,8 @@ class ViajeHuespedTest {
     @Test
     void calificar_RechazaServicioAjenoOSinFinalizar() {
         when(taxistaRepository.findById(7L)).thenReturn(Optional.of(taxista(7)));
-        when(viajeRepository.findFirstByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-B", EstadoViaje.FINALIZADO))
-                .thenReturn(Optional.empty());
+        when(viajeRepository.findByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-B", EstadoViaje.FINALIZADO))
+                .thenReturn(List.of());
 
         assertThrows(ForbiddenException.class, () -> taxistaService.calificar(7L, calificacion("TX-1"), "uid-B"));
         verify(calificacionRepository, never()).save(any());
@@ -132,8 +132,8 @@ class ViajeHuespedTest {
     @Test
     void calificar_RechazaCalificarAOtroTaxista() {
         when(taxistaRepository.findById(8L)).thenReturn(Optional.of(taxista(8)));
-        when(viajeRepository.findFirstByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
-                .thenReturn(Optional.of(viaje("uid-A", taxista(7))));
+        when(viajeRepository.findByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
+                .thenReturn(List.of(viaje("uid-A", taxista(7))));
 
         assertThrows(ForbiddenException.class, () -> taxistaService.calificar(8L, calificacion("TX-1"), "uid-A"));
     }
@@ -142,8 +142,8 @@ class ViajeHuespedTest {
     void calificar_RechazaDuplicadosYReferenciasVacias() {
         Taxista t = taxista(7);
         when(taxistaRepository.findById(7L)).thenReturn(Optional.of(t));
-        when(viajeRepository.findFirstByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
-                .thenReturn(Optional.of(viaje("uid-A", t)));
+        when(viajeRepository.findByCodigoReservaAndClienteUidAndEstado("TX-1", "uid-A", EstadoViaje.FINALIZADO))
+                .thenReturn(List.of(viaje("uid-A", t)));
         when(calificacionRepository.existsByReferenciaServicio("TX-1")).thenReturn(true);
 
         assertThrows(ConflictException.class, () -> taxistaService.calificar(7L, calificacion("TX-1"), "uid-A"));
@@ -154,6 +154,6 @@ class ViajeHuespedTest {
     void calificar_ElPanelWebSigueSinRestriccion() {
         when(taxistaRepository.findById(7L)).thenReturn(Optional.of(taxista(7)));
         assertDoesNotThrow(() -> taxistaService.calificar(7L, calificacion(null)));
-        verify(viajeRepository, never()).findFirstByCodigoReservaAndClienteUidAndEstado(any(), any(), any());
+        verify(viajeRepository, never()).findByCodigoReservaAndClienteUidAndEstado(any(), any(), any());
     }
 }

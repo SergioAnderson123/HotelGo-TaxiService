@@ -43,13 +43,15 @@ class LoginFirebaseContentTypeTest {
     private JwtService jwtService;
     @Mock
     private FirebaseTokenService firebaseTokenService;
+    @Mock
+    private FirebaseAdminService firebaseAdminService;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         AuthController controller = new AuthController(usuarioRepository, taxistaRepository, taxistaService,
-                passwordEncoder, jwtService, firebaseTokenService);
+                passwordEncoder, jwtService, firebaseTokenService, firebaseAdminService);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

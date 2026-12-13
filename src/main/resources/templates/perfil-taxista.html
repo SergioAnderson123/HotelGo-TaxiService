@@ -198,6 +198,21 @@
                         <input type="text" id="edit-color" placeholder="Ej: Blanco">
                     </div>
                 </div>
+                <div class="form-group">
+                    <label for="edit-capacidad">Pasajeros que puede llevar</label>
+                    <input type="number" id="edit-capacidad" min="1" max="20" value="4">
+                </div>
+                <div class="form-group">
+                    <label for="edit-ninos" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="edit-ninos" checked style="width: auto;"> Acepta niños
+                    </label>
+                    <label for="edit-mascotas" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="edit-mascotas" style="width: auto;"> Acepta mascotas
+                    </label>
+                    <label for="edit-accesible" style="display: flex; gap: 8px; align-items: center; font-weight: 500;">
+                        <input type="checkbox" id="edit-accesible" style="width: auto;"> Adaptado para personas con discapacidad
+                    </label>
+                </div>
 
                 <!-- Avisos de Éxito / Error -->
                 <div id="edit-error" class="form-error" style="display: none; margin-top: 20px;"></div>
@@ -324,6 +339,10 @@
             document.getElementById('edit-marca').value = t.marcaAuto || '';
             document.getElementById('edit-modelo').value = t.modeloAuto || '';
             document.getElementById('edit-color').value = t.colorAuto || '';
+            document.getElementById('edit-capacidad').value = t.capacidadPasajeros || 4;
+            document.getElementById('edit-ninos').checked = t.aceptaNinos !== false;
+            document.getElementById('edit-mascotas').checked = !!t.aceptaMascotas;
+            document.getElementById('edit-accesible').checked = !!t.vehiculoAccesible;
             
             const ratingTexto = t.valoracionPromedio ? `${t.valoracionPromedio.toFixed(1)} ★` : 'Sin calificaciones aún';
             document.getElementById('edit-rating').value = ratingTexto;
@@ -397,7 +416,11 @@
                 placaAuto: document.getElementById('edit-placa').value.trim().toUpperCase(),
                 marcaAuto: document.getElementById('edit-marca').value.trim() || null,
                 modeloAuto: document.getElementById('edit-modelo').value.trim() || null,
-                colorAuto: document.getElementById('edit-color').value.trim() || null
+                colorAuto: document.getElementById('edit-color').value.trim() || null,
+                capacidadPasajeros: Number(document.getElementById('edit-capacidad').value) || 4,
+                aceptaNinos: document.getElementById('edit-ninos').checked,
+                aceptaMascotas: document.getElementById('edit-mascotas').checked,
+                vehiculoAccesible: document.getElementById('edit-accesible').checked
                 // Las fotos no se editan aquí: el servidor conserva las que ya están registradas
             };
 

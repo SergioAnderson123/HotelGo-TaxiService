@@ -77,4 +77,10 @@ public class TaxistaRegistroRequest {
     private String colorAuto;
 
     private String fotoAutoUrl;
+
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(20)
+    private Integer capacidadPasajeros;
+    private Boolean aceptaNinos;
+    private Boolean aceptaMascotas;
+    private Boolean vehiculoAccesible;
 }

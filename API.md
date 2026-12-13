@@ -540,3 +540,13 @@ externas. Todo lo demás responde **`400`**.
 ## Pendiente
 
 - Subida real de fotos (hoy `fotoUrl`/`fotoAutoUrl` son campos de texto/URL o base64 — falta decidir dónde alojar archivos binarios en producción, ej. un bucket S3/Cloud Storage).
+
+---
+
+# Ida, vuelta y requisitos del viaje
+
+`POST /viajes` acepta además: `sentido` (`HOTEL_AEROPUERTO` por defecto, o `AEROPUERTO_HOTEL`), `cantidadPasajeros`, `cantidadNinos`, `cantidadMascotas`, `requiereAccesible`, `fechaHoraProgramada` y `pasajeroFotoUrl`. En ambos sentidos `origenLatitud/Longitud` son las del hotel y `destinoLatitud/Longitud` las del aeropuerto. `ViajeResponse` devuelve esos campos.
+
+Los taxistas declaran `capacidadPasajeros`, `aceptaNinos`, `aceptaMascotas` y `vehiculoAccesible`. Cada taxista solo lista los pedidos que su vehículo puede cubrir y `aceptar` responde `409` si no puede.
+
+La calificación de un viaje de ida usa `referenciaServicio` = `codigoReserva` + `-IDA`.

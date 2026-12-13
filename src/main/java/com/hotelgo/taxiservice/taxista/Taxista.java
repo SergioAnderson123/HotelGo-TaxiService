@@ -76,9 +76,19 @@ public class Taxista {
     @Column(columnDefinition = "MEDIUMTEXT")
     private String fotoAutoUrl;
 
+    // Lo que admite el vehículo. Null en los registros anteriores: 4 pasajeros, niños sí, mascotas y accesible no.
+    private Integer capacidadPasajeros;
+    private Boolean aceptaNinos;
+    private Boolean aceptaMascotas;
+    private Boolean vehiculoAccesible;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     private EstadoTaxista estado = EstadoTaxista.PENDIENTE;
 
     private LocalDateTime fechaRegistro = LocalDateTime.now();
+
+    public int capacidadEfectiva() {
+        return capacidadPasajeros != null ? capacidadPasajeros : 4;
+    }
 }

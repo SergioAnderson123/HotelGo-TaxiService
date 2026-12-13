@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hotelgo.taxiservice.common.FechaLimaSerializer;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
+import com.hotelgo.taxiservice.viaje.SentidoViaje;
 import lombok.Data;
 import tools.jackson.databind.annotation.JsonSerialize;
 
@@ -28,10 +29,12 @@ public class ViajeResponse {
     private Double destinoLatitud;
     private Double destinoLongitud;
     private String notas;
-    private String fechaHoraProgramada;
+    private SentidoViaje sentido;
     private Integer cantidadPasajeros;
     private Integer cantidadNinos;
     private Integer cantidadMascotas;
+    private Boolean requiereAccesible;
+    private String fechaHoraProgramada;
     private String pasajeroFotoUrl;
     private EstadoViaje estado;
 

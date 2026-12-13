@@ -74,7 +74,10 @@ public class ViajeService {
     /** clienteUid es el UID de Firebase del huesped (null cuando lo pide el panel web). */
     @Transactional
     public ViajeResponse solicitar(SolicitarViajeRequest request, String clienteUid) {
-        if (viajeRepository.existsByCodigoReservaAndEstadoIn(request.getCodigoReserva(), EstadoViaje.ABIERTOS)) {
+        SentidoViaje sentido = request.getSentido() != null ? request.getSentido() : SentidoViaje.HOTEL_AEROPUERTO;
+        // Una reserva puede tener a la vez su ida y su vuelta, pero no dos del mismo sentido
+        if (viajeRepository.findByCodigoReservaAndEstadoIn(request.getCodigoReserva(), EstadoViaje.ABIERTOS)
+                .stream().anyMatch(v -> v.sentidoEfectivo() == sentido)) {
             throw new ConflictException("La reserva " + request.getCodigoReserva() + " ya tiene un servicio de taxi en curso");
         }
         Viaje viaje = new Viaje();
@@ -89,10 +92,12 @@ public class ViajeService {
         viaje.setDestinoLatitud(request.getDestinoLatitud());
         viaje.setDestinoLongitud(request.getDestinoLongitud());
         viaje.setNotas(request.getNotas());
-        viaje.setFechaHoraProgramada(request.getFechaHoraProgramada());
+        viaje.setSentido(sentido);
         viaje.setCantidadPasajeros(request.getCantidadPasajeros());
         viaje.setCantidadNinos(request.getCantidadNinos());
         viaje.setCantidadMascotas(request.getCantidadMascotas());
+        viaje.setRequiereAccesible(request.getRequiereAccesible());
+        viaje.setFechaHoraProgramada(request.getFechaHoraProgramada());
         // La foto la carga la app del taxista: solo se acepta una URL https (nada de esquemas raros)
         String foto = request.getPasajeroFotoUrl();
         viaje.setPasajeroFotoUrl(foto != null && foto.startsWith("https://") ? foto : null);
@@ -146,8 +151,12 @@ public class ViajeService {
             throw new ForbiddenException("Un taxista solo puede consultar sus propios servicios");
         }
         if (filtroTaxistaId == null && estado == EstadoViaje.SOLICITADO) {
-            verificarTaxistaHabilitado(miTaxistaId);
-            return listar(EstadoViaje.SOLICITADO, null);
+            Taxista taxista = verificarTaxistaHabilitado(miTaxistaId);
+            // Solo los pedidos que su vehículo puede cubrir
+            return viajeRepository.findByEstadoOrderByFechaSolicitudAsc(EstadoViaje.SOLICITADO).stream()
+                    .filter(v -> Compatibilidad.motivoDeRechazo(taxista, v) == null)
+                    .map(v -> toResponse(v, false))
+                    .toList();
         }
         return listar(estado, miTaxistaId);
     }
@@ -240,8 +249,12 @@ public class ViajeService {
     /** El taxista acepta un pedido: queda ASIGNADO y deja de estar disponible para los demás. */
     @Transactional
     public ViajeResponse aceptar(Long id, AccionTaxistaRequest.Aceptar request) {
-        buscarOFallar(id);
+        Viaje pedido = buscarOFallar(id);
         Taxista taxista = verificarTaxistaHabilitado(request.getTaxistaId());
+        String motivo = Compatibilidad.motivoDeRechazo(taxista, pedido);
+        if (motivo != null) {
+            throw new ConflictException(motivo);
+        }
         if (viajeRepository.existsByConductorIdAndEstadoIn(taxista.getId(), EstadoViaje.ACTIVOS)) {
             throw new ConflictException("El taxista ya tiene un servicio en curso");
         }
@@ -387,10 +400,12 @@ public class ViajeService {
         dto.setDestinoLatitud(viaje.getDestinoLatitud());
         dto.setDestinoLongitud(viaje.getDestinoLongitud());
         dto.setNotas(viaje.getNotas());
-        dto.setFechaHoraProgramada(viaje.getFechaHoraProgramada());
+        dto.setSentido(viaje.sentidoEfectivo());
         dto.setCantidadPasajeros(viaje.getCantidadPasajeros());
         dto.setCantidadNinos(viaje.getCantidadNinos());
         dto.setCantidadMascotas(viaje.getCantidadMascotas());
+        dto.setRequiereAccesible(viaje.getRequiereAccesible());
+        dto.setFechaHoraProgramada(viaje.getFechaHoraProgramada());
         dto.setPasajeroFotoUrl(viaje.getPasajeroFotoUrl());
         dto.setEstado(viaje.getEstado());
         dto.setFechaSolicitud(viaje.getFechaSolicitud());

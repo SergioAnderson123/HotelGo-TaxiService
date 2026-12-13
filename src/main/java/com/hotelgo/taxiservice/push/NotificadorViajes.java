@@ -1,6 +1,7 @@
 package com.hotelgo.taxiservice.push;
 
 import com.hotelgo.taxiservice.taxista.Taxista;
+import com.hotelgo.taxiservice.viaje.SentidoViaje;
 import com.hotelgo.taxiservice.viaje.Viaje;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
 import org.springframework.scheduling.annotation.Async;
@@ -53,20 +54,20 @@ public class NotificadorViajes {
     void notificar(Viaje v, Tipo tipo) {
         switch (tipo) {
             case SOLICITADO -> enviar(dispositivoRepository.tokensDeTaxistasHabilitados(),
-                    "Nuevo servicio al aeropuerto",
-                    v.getPasajero() + " • " + v.getHotelNombre() + " → " + v.getAeropuerto(),
+                    "Nuevo servicio de traslado",
+                    v.getPasajero() + " • " + origen(v) + " → " + destino(v),
                     "NUEVO_VIAJE", v);
             case ASIGNADO -> enviar(tokensDelHuesped(v),
                     "Taxista asignado",
-                    nombreConductor(v) + " (placa " + placa(v) + ") irá a " + v.getHotelNombre(),
+                    nombreConductor(v) + " (placa " + placa(v) + ") irá a " + origen(v),
                     "TAXI_ASIGNADO", v);
             case EN_CAMINO -> enviar(tokensDelHuesped(v),
                     "Tu taxista va en camino",
-                    nombreConductor(v) + " se dirige a " + v.getHotelNombre(),
+                    nombreConductor(v) + " se dirige a " + origen(v),
                     "TAXI_EN_CAMINO", v);
             case EN_TRASLADO -> enviar(tokensDelHuesped(v),
-                    "En ruta al aeropuerto",
-                    "Tu traslado a " + v.getAeropuerto() + " ya comenzó",
+                    "En ruta a tu destino",
+                    "Tu traslado a " + destino(v) + " ya comenzó",
                     "TAXI_EN_TRASLADO", v);
             case FINALIZADO -> enviar(tokensDelHuesped(v),
                     "Llegaste a tu destino",
@@ -78,7 +79,7 @@ public class NotificadorViajes {
                     "TAXI_CANCELADO", v);
             case EXPIRADO -> enviar(tokensDelHuesped(v),
                     "No encontramos un taxista",
-                    "Ningún taxista aceptó tu servicio a " + v.getAeropuerto() + ". Puedes volver a solicitarlo.",
+                    "Ningún taxista aceptó tu servicio a " + destino(v) + ". Puedes volver a solicitarlo.",
                     "TAXI_EXPIRADO", v);
         }
     }
@@ -105,6 +106,18 @@ public class NotificadorViajes {
     private static String nombreConductor(Viaje v) {
         Taxista t = v.getConductor();
         return t == null ? "Tu taxista" : (t.getNombres() + " " + t.getApellidos()).trim();
+    }
+
+    private static boolean esIda(Viaje v) {
+        return v.sentidoEfectivo() == SentidoViaje.AEROPUERTO_HOTEL;
+    }
+
+    private static String origen(Viaje v) {
+        return esIda(v) ? v.getAeropuerto() : v.getHotelNombre();
+    }
+
+    private static String destino(Viaje v) {
+        return esIda(v) ? v.getHotelNombre() : v.getAeropuerto();
     }
 
     private static String placa(Viaje v) {

@@ -13,6 +13,7 @@ import com.hotelgo.taxiservice.taxista.dto.TaxistaActualizarRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaRegistroRequest;
 import com.hotelgo.taxiservice.taxista.dto.TaxistaResponse;
 import com.hotelgo.taxiservice.viaje.EstadoViaje;
+import com.hotelgo.taxiservice.viaje.SentidoViaje;
 import com.hotelgo.taxiservice.viaje.Viaje;
 import com.hotelgo.taxiservice.viaje.ViajeRepository;
 import com.hotelgo.taxiservice.fotos.FotoUrlPolicy;
@@ -115,6 +116,10 @@ public class TaxistaService {
         taxista.setModeloAuto(limpiarOpcional(request.getModeloAuto()));
         taxista.setColorAuto(limpiarOpcional(request.getColorAuto()));
         taxista.setFotoAutoUrl(foto(request.getFotoAutoUrl(), "fotoAutoUrl"));
+        if (request.getCapacidadPasajeros() != null) taxista.setCapacidadPasajeros(request.getCapacidadPasajeros());
+        if (request.getAceptaNinos() != null) taxista.setAceptaNinos(request.getAceptaNinos());
+        if (request.getAceptaMascotas() != null) taxista.setAceptaMascotas(request.getAceptaMascotas());
+        if (request.getVehiculoAccesible() != null) taxista.setVehiculoAccesible(request.getVehiculoAccesible());
         taxista.setEstado(EstadoTaxista.PENDIENTE);
 
         taxista = taxistaRepository.save(taxista);
@@ -192,6 +197,10 @@ public class TaxistaService {
         if (request.getFotoAutoUrl() != null && !request.getFotoAutoUrl().isBlank()) {
             taxista.setFotoAutoUrl(foto(request.getFotoAutoUrl(), "fotoAutoUrl"));
         }
+        if (request.getCapacidadPasajeros() != null) taxista.setCapacidadPasajeros(request.getCapacidadPasajeros());
+        if (request.getAceptaNinos() != null) taxista.setAceptaNinos(request.getAceptaNinos());
+        if (request.getAceptaMascotas() != null) taxista.setAceptaMascotas(request.getAceptaMascotas());
+        if (request.getVehiculoAccesible() != null) taxista.setVehiculoAccesible(request.getVehiculoAccesible());
 
         taxista = taxistaRepository.save(taxista);
 
@@ -313,10 +322,16 @@ public class TaxistaService {
             if (ref == null || ref.isBlank()) {
                 throw new IllegalArgumentException("Indica la referencia del servicio que quieres calificar");
             }
-            Viaje viaje = viajeRepository
-                    .findFirstByCodigoReservaAndClienteUidAndEstado(ref, clienteUid, EstadoViaje.FINALIZADO)
-                    .orElseThrow(() -> new ForbiddenException("Solo puedes calificar un servicio tuyo ya finalizado"));
-            if (viaje.getConductor() == null || !viaje.getConductor().getId().equals(taxistaId)) {
+            boolean ida = ref.endsWith("-IDA");
+            String codigo = ida ? ref.substring(0, ref.length() - 4) : ref;
+            SentidoViaje sentido = ida ? SentidoViaje.AEROPUERTO_HOTEL : SentidoViaje.HOTEL_AEROPUERTO;
+            List<Viaje> hechos = viajeRepository
+                    .findByCodigoReservaAndClienteUidAndEstado(codigo, clienteUid, EstadoViaje.FINALIZADO)
+                    .stream().filter(v -> v.sentidoEfectivo() == sentido).toList();
+            if (hechos.isEmpty()) {
+                throw new ForbiddenException("Solo puedes calificar un servicio tuyo ya finalizado");
+            }
+            if (hechos.stream().noneMatch(v -> v.getConductor() != null && v.getConductor().getId().equals(taxistaId))) {
                 throw new ForbiddenException("Ese taxista no realizo el servicio indicado");
             }
             if (calificacionRepository.existsByReferenciaServicio(ref)) {

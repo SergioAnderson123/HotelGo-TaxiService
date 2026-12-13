@@ -38,6 +38,10 @@ public class TaxistaResponse {
     @JsonSerialize(using = FechaLimaSerializer.class)
     private final LocalDateTime fechaRegistro;
     private final Double valoracionPromedio;
+    private final int capacidadPasajeros;
+    private final boolean aceptaNinos;
+    private final boolean aceptaMascotas;
+    private final boolean vehiculoAccesible;
 
     public TaxistaResponse(Taxista taxista, Double valoracionPromedio) {
         this.id = taxista.getId();
@@ -60,5 +64,9 @@ public class TaxistaResponse {
         this.habilitado = taxista.getEstado() == EstadoTaxista.HABILITADO;
         this.fechaRegistro = taxista.getFechaRegistro();
         this.valoracionPromedio = valoracionPromedio;
+        this.capacidadPasajeros = taxista.capacidadEfectiva();
+        this.aceptaNinos = !Boolean.FALSE.equals(taxista.getAceptaNinos());
+        this.aceptaMascotas = Boolean.TRUE.equals(taxista.getAceptaMascotas());
+        this.vehiculoAccesible = Boolean.TRUE.equals(taxista.getVehiculoAccesible());
     }
 }

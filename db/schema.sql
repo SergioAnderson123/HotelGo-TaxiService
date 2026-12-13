@@ -243,3 +243,81 @@ SET @sql := (SELECT IF(
     'ALTER TABLE usuarios ADD COLUMN hotel_id BIGINT NULL AFTER taxista_id'
 ));
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- Traslados de ida y vuelta, requisitos del pasajero y capacidades del vehículo
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'capacidad_pasajeros'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN capacidad_pasajeros INT NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'acepta_ninos'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN acepta_ninos BIT(1) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'acepta_mascotas'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN acepta_mascotas BIT(1) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'taxistas' AND COLUMN_NAME = 'vehiculo_accesible'),
+    'SELECT 1',
+    'ALTER TABLE taxistas ADD COLUMN vehiculo_accesible BIT(1) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'sentido'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN sentido VARCHAR(20) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'cantidad_pasajeros'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN cantidad_pasajeros INT NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'cantidad_ninos'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN cantidad_ninos INT NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'cantidad_mascotas'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN cantidad_mascotas INT NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'requiere_accesible'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN requiere_accesible BIT(1) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'fecha_hora_programada'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN fecha_hora_programada VARCHAR(40) NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(
+    EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'servicios_taxi' AND COLUMN_NAME = 'pasajero_foto_url'),
+    'SELECT 1',
+    'ALTER TABLE servicios_taxi ADD COLUMN pasajero_foto_url MEDIUMTEXT NULL'
+));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

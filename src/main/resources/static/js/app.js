@@ -585,6 +585,10 @@ const app = {
                     <div style="font-weight: 600;">${this.escapeHtml([d.marcaAuto, d.modeloAuto, d.colorAuto].filter(Boolean).join(' · ') || '—')}</div>
                 </div>
                 <div>
+                    <span style="color: var(--text-secondary); font-size: 12px;">El vehículo admite:</span>
+                    <div style="font-weight: 600;">${[`${d.capacidadPasajeros || 4} pasajeros`, d.aceptaNinos !== false ? 'niños' : '', d.aceptaMascotas ? 'mascotas' : '', d.vehiculoAccesible ? 'accesible' : ''].filter(Boolean).join(' · ')}</div>
+                </div>
+                <div>
                     <span style="color: var(--text-secondary); font-size: 12px;">Calificación Promedio:</span>
                     <div style="font-weight: 700; color: #D4A35B;">${d.valoracionPromedio ? d.valoracionPromedio.toFixed(1) + ' ★' : 'Sin viajes aún'}</div>
                 </div>
@@ -825,7 +829,9 @@ const app = {
                         <td><b style="font-family: monospace; font-size: 12.5px;">${e(v.codigoReserva)}</b></td>
                         <td><span style="color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums;">${this.formatearFecha(v.fechaSolicitud)}</span></td>
                         <td><div style="font-weight: 700;">${e(v.pasajero)}</div></td>
-                        <td><span style="font-size: 13px;">${e(v.hotelNombre)} &rarr; ${e(v.aeropuerto)}</span></td>
+                        <td><span style="font-size: 13px;">${v.sentido === 'AEROPUERTO_HOTEL'
+                            ? `${e(v.aeropuerto)} &rarr; ${e(v.hotelNombre)}`
+                            : `${e(v.hotelNombre)} &rarr; ${e(v.aeropuerto)}`}</span></td>
                         <td>${conductor}</td>
                         <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
                         <td>${ubicacion}</td>

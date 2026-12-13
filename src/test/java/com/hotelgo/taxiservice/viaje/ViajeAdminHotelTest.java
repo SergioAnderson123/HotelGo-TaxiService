@@ -109,7 +109,7 @@ class ViajeAdminHotelTest {
 
     @Test
     void solicitar_AsociaHotelIdPorNombreCuandoNoVieneEnElRequest() {
-        when(viajeRepository.existsByCodigoReservaAndEstadoIn(any(), any())).thenReturn(false);
+        when(viajeRepository.findByCodigoReservaAndEstadoIn(any(), any())).thenReturn(java.util.List.of());
         when(viajeRepository.existsByCodigoQr(any())).thenReturn(false);
         when(hotelRepository.findByNombreIgnoreCase("Kuntur Wasi Boutique"))
                 .thenReturn(Optional.of(hotel(1L, "Kuntur Wasi Boutique")));
