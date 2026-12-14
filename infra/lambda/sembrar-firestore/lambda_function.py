@@ -85,6 +85,16 @@ def _token():
 
     # Uso local: FIREBASE_SA_FILE apunta al JSON de una cuenta de servicio (Firebase > Configuracion > Cuentas de servicio).
     # Guardalo FUERA del repo. En AWS se usa la federacion AWS -> Google de abajo, sin claves.
+    if os.environ.get("FIREBASE_USE_ADC"):
+        # Credenciales de tu cuenta de Google (gcloud auth application-default login): sirven si la organizacion no deja crear claves
+        import google.auth
+        if _cache["credenciales"] is None:
+            _cache["credenciales"], _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform", SCOPE])
+        c = _cache["credenciales"]
+        if not c.valid:
+            c.refresh(google.auth.transport.requests.Request())
+        return c.token
+
     ruta = os.environ.get("FIREBASE_SA_FILE")
     if ruta:
         from google.oauth2 import service_account
@@ -106,11 +116,15 @@ def _token():
     return c.token
 
 
+def _cabecera_proyecto():
+    return {"X-Goog-User-Project": PROYECTO} if os.environ.get("FIREBASE_USE_ADC") else {}
+
+
 def _llamar(metodo, url, cuerpo=None, token=None):
     req = urllib.request.Request(
         url, method=metodo,
         data=json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None,
-        headers={"Authorization": "Bearer " + (token or _token()), "Content-Type": "application/json"})
+        headers={"Authorization": "Bearer " + (token or _token()), "Content-Type": "application/json", **_cabecera_proyecto()})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read().decode("utf-8") or "{}")

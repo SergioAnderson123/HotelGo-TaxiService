@@ -16,8 +16,8 @@ BASE_NUEVA = os.environ.get("CATALOGO_BASE")     # p. ej. https://<bucket>.s3.us
 
 
 def main():
-    if not os.environ.get("FIREBASE_SA_FILE"):
-        sys.exit("Define FIREBASE_SA_FILE con la ruta del JSON de la cuenta de servicio.")
+    if not (os.environ.get("FIREBASE_SA_FILE") or os.environ.get("FIREBASE_USE_ADC")):
+        sys.exit("Define FIREBASE_SA_FILE (JSON de cuenta de servicio) o FIREBASE_USE_ADC=1 (gcloud auth application-default login).")
     modo = sys.argv[1]
     if modo == "volcar":
         vivo = {c: lf.listar(c) for c in COLS}
