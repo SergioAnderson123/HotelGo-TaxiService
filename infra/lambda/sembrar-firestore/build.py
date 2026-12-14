@@ -35,6 +35,11 @@ def main():
     shutil.copy(os.path.join(AQUI, "seed.json"), BUILD)
     for f in fotos:
         shutil.copy(f, os.path.join(BUILD, "imagenes"))
+    # fotos del catalogo de demostracion (hoteles nuevos y tipos de cuarto) que no estan en la app: ver imagenes_extra/CREDITOS.md
+    extra = glob.glob(os.path.join(AQUI, "imagenes_extra", "*.jpg"))
+    for f in extra:
+        shutil.copy(f, os.path.join(BUILD, "imagenes"))
+    fotos = fotos + extra
     # copia local para las pruebas
     shutil.rmtree(os.path.join(AQUI, "imagenes"), ignore_errors=True)
     shutil.copytree(os.path.join(BUILD, "imagenes"), os.path.join(AQUI, "imagenes"))
