@@ -44,7 +44,7 @@ Cómo levantar la **web de gestión de taxistas** (backend + panel web + API) en
 | Pieza | Qué hace | Dónde vive |
 |---|---|---|
 | **Web de gestión de taxistas** (este repo, Spring Boot 4 + Thymeleaf) | Panel del **superadmin** (aprobar taxistas, ver viajes, hoteles, configuración), portal del **taxista** (perfil), registro de taxistas y la **API REST** | EC2 `hotelgo-iot` |
-| **API REST** (`/api/**`, contrato en [`API.md`](../API.md)) | Lo que usa la app: pedir/seguir/cancelar taxi, aceptar viajes, estados, ubicación, calificaciones, dispositivos push, fotos | La misma aplicación |
+| **API REST** (`/api/**`, contrato en [`API.md`](API.md)) | Lo que usa la app: pedir/seguir/cancelar taxi, aceptar viajes, estados, ubicación, calificaciones, dispositivos push, fotos | La misma aplicación |
 | **App Android HotelGo** (repo [`Bearserker10029/HotelGo`](https://github.com/Bearserker10029/HotelGo)) | Cuatro roles: huésped, taxista, admin de hotel y superadmin. Nunca toca la base de la web: solo habla con la API | Celulares / emulador |
 | **MySQL (RDS)** | Taxistas, usuarios, viajes, hoteles, calificaciones, dispositivos, sesiones web | RDS `database-iot` |
 | **API Gateway** | Da **HTTPS** y una URL estable delante de la EC2 | `hotelgo-taxi-api` |
@@ -84,7 +84,7 @@ Cómo levantar la **web de gestión de taxistas** (backend + panel web + API) en
 |---|---|---|---|
 | Git (incluye **Git Bash**) | cualquiera | clonar y correr los `.sh` | [git-scm.com](https://git-scm.com/downloads) |
 | **JDK 17** | 17 | compilar y correr la web | [adoptium.net](https://adoptium.net/temurin/releases/?version=17) |
-| **Docker Desktop** *(o un MySQL 8 local)* | — | base de datos local | [docker.com](https://www.docker.com/products/docker-desktop/) |
+| **MySQL 8** | 8.0 | base de datos local | [dev.mysql.com](https://dev.mysql.com/downloads/installer/) |
 | **Android Studio** | reciente (trae su JDK) | compilar la app y el emulador | [developer.android.com/studio](https://developer.android.com/studio) |
 | **Python 3.12+** + `pip` | 3.12 | empaquetar y probar las Lambdas | [python.org](https://www.python.org/downloads/) |
 | Node.js 20+ | opcional | solo si modificas `frontend/` (componentes React Bits) | [nodejs.org](https://nodejs.org/) |
@@ -106,17 +106,19 @@ Sirve para desarrollar y probar sin gastar créditos del laboratorio.
 
 ### 2.1 Base de datos
 
+Con MySQL 8 corriendo en `localhost:3306`, crea la base (usuario `root` / clave `root`, o ajusta `DB_USER`/`DB_PASSWORD`):
+
 ```powershell
 cd HotelGo-TaxiService
-docker compose up -d          # MySQL 8 en localhost:3306 (usuario root / clave root / base hotelgo_taxi)
+mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS hotelgo_taxi"
 ```
 
-*(Sin Docker: instala MySQL 8, crea la base `hotelgo_taxi` y deja `root`/`root`, o ajusta `DB_USER`/`DB_PASSWORD`.)*
+Si PowerShell no encuentra `mysql`, está en `C:\Program Files\MySQL\MySQL Server 8.0\bin`.
 Las tablas las crea Spring solas al arrancar (`ddl-auto=update`). Datos de prueba opcionales (taxistas, usuarios, hoteles):
 
 ```powershell
-docker exec -i (docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/schema.sql
-docker exec -i (docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/seed.sql
+mysql -uroot -proot --default-character-set=utf8mb4 -e "source db/schema.sql"
+mysql -uroot -proot --default-character-set=utf8mb4 -e "source db/seed.sql"
 ```
 
 ### 2.2 Arrancar la web
@@ -149,11 +151,11 @@ Páginas: <http://localhost:8080/> (landing) · `/login-admin` · `/registro-tax
 ### 2.3 Pruebas automáticas del backend
 
 ```powershell
-./mvnw test        # 118 pruebas
+./mvnw test        # 204 pruebas
 ```
 
 > La prueba `HotelGoTaxiServiceApplicationTests.contextLoads` **necesita MySQL encendido en `localhost:3306`** (paso 2.1).
-> Sin base de datos esa única prueba falla; las otras 117 no dependen de ella.
+> Sin base de datos esa única prueba falla; las demás no dependen de ella.
 
 ### 2.4 App Android contra tu PC (emulador)
 
@@ -241,7 +243,7 @@ Desde Git Bash, en la carpeta `HotelGo-TaxiService`:
 ```bash
 export JAVA_HOME="/c/ruta/a/jdk-17"
 ./mvnw -DskipTests package                                   # genera target/taxi-service-0.0.1-SNAPSHOT.jar
-KEY=~/.ssh/iotpasswd.pem EC2_HOST=<IP_ELASTICA> RDS_HOST=<endpoint RDS> ./deploy/deploy-ec2.sh
+KEY=~/.ssh/iotpasswd.pem EC2_HOST=<IP_ELASTICA> RDS_HOST=<endpoint RDS> ./infra/deploy/deploy-ec2.sh
 ```
 
 El script: sube el `.jar`, instala Java 17 si falta, crea el servicio **`hotelgo-taxi`** (systemd, arranca solo al encender la máquina), crea `/etc/hotelgo.env` **solo si no existe** (te pide la clave del RDS) y reinicia. Si ya existía el archivo lo conserva.
@@ -343,9 +345,9 @@ sudo systemctl restart hotelgo-taxi                              # reiniciar (30
 sudo nano /etc/hotelgo.env && sudo systemctl restart hotelgo-taxi # cambiar variables
 ```
 
-**Desplegar una nueva versión:** `./mvnw -DskipTests package` → `KEY=… ./deploy/deploy-ec2.sh` (conserva `/etc/hotelgo.env`).
-**Despliegue liviano (con internet lento):** tras el mismo `package`, `KEY=… ./deploy/deploy-rapido.sh` sube solo tus clases (~1,5 MB en vez de 63 MB) y reutiliza las librerías del `.jar` ya instalado. Requiere haber hecho antes un despliegue completo; si cambias el `pom.xml` el script lo detecta y pide el completo. La versión anterior queda en `/opt/hotelgo/app.anterior`.
-**Rotar contraseñas (RDS/Gmail):** cámbiala en AWS/Google y enseguida `KEY=… ./deploy/rotar-credenciales.sh`.
+**Desplegar una nueva versión:** `./mvnw -DskipTests package` → `KEY=… ./infra/deploy/deploy-ec2.sh` (conserva `/etc/hotelgo.env`).
+**Despliegue liviano (con internet lento):** tras el mismo `package`, `KEY=… ./infra/deploy/deploy-rapido.sh` sube solo tus clases (~1,5 MB en vez de 63 MB) y reutiliza las librerías del `.jar` ya instalado. Requiere haber hecho antes un despliegue completo; si cambias el `pom.xml` el script lo detecta y pide el completo. La versión anterior queda en `/opt/hotelgo/app.anterior`.
+**Rotar contraseñas (RDS/Gmail):** cámbiala en AWS/Google y enseguida `KEY=… ./infra/deploy/rotar-credenciales.sh`.
 
 ---
 
@@ -363,7 +365,7 @@ sudo nano /etc/hotelgo.env && sudo systemctl restart hotelgo-taxi # cambiar vari
 | Subes una foto y no se ve (403) | Falta abrir la lectura pública de `pub/*` en el bucket | §3.9 punto 4 |
 | El registro web guarda la foto en base64 | `FOTOS_RELAY_URL` vacío o la Lambda no responde (se usa el respaldo) | Revisar §3.9 |
 | No llegan correos de aprobación | `MAIL_USERNAME/PASSWORD` no definidos en la nube | §3.5 |
-| `contextLoads` falla al correr `mvnw test` | No hay MySQL local | `docker compose up -d` |
+| `contextLoads` falla al correr `mvnw test` | No hay MySQL local | Arrancar el servicio de MySQL (`MySQL80`) |
 | Falla Google Sign-In en un emulador/PC nuevo | Falta su huella SHA-1 en Firebase | §3.4 punto 3 |
 | Varias pruebas fallan tras `git pull` en la app | Los tests de `ClientStatsRepositoryTest` quedaron desfasados con el refactor de repositorios | Ver §8 |
 
@@ -440,7 +442,7 @@ Leyenda: ✅ comprobado el 17-nov-2026 · 🟡 comprobado antes (16-nov) o parci
 |---|---|---|
 | Alta | **Abrir la lectura pública de `pub/` y el CORS del bucket** | Sin esto las fotos subidas no se ven. Pasos en `infra/lambda/procesar-foto/README.md` |
 | Alta | **Cerrar RDS y puerto 22** | Hoy `3306` y `22` aceptan `0.0.0.0/0`. RDS → solo desde el grupo de la EC2; SSH → solo "Mi IP". Avisar antes al dueño del proyecto IoT (comparte el RDS) |
-| Alta | **Rotar contraseñas de RDS y Gmail** | Se compartieron por chat; la de Gmail sigue en el historial de git (commit `0b9b1df`). Usar `deploy/rotar-credenciales.sh` |
+| Alta | **Rotar contraseñas de RDS y Gmail** | Se compartieron por chat; la de Gmail sigue en el historial de git (commit `0b9b1df`). Usar `infra/deploy/rotar-credenciales.sh` |
 | Media | Activar `X-Origin-Verify` | Orden: primero el gateway (asignación de parámetros `overwrite:header.X-Origin-Verify`), después `ORIGIN_VERIFY_SECRET` |
 | Media | Configurar el correo en la nube | `MAIL_USERNAME`, `MAIL_PASSWORD` (contraseña de aplicación nueva) |
 | Media | Probar el push real con un taxista | Ver P-79 a P-82 y la sección J del plan de pruebas |
@@ -478,6 +480,6 @@ Leyenda: ✅ comprobado el 17-nov-2026 · 🟡 comprobado antes (16-nov) o parci
 | Contraseñas de aplicación de Google | <https://myaccount.google.com/apppasswords> |
 | Repo web | <https://github.com/SergioAnderson123/HotelGo-TaxiService> |
 | Repo app | <https://github.com/Bearserker10029/HotelGo> |
-| Contrato de la API | [`API.md`](../API.md) |
+| Contrato de la API | [`API.md`](API.md) |
 | Arquitectura y traspaso por fases | [`docs/ARQUITECTURA_INTEGRACION.md`](ARQUITECTURA_INTEGRACION.md) |
 | Plan de pruebas | [`docs/PLAN_DE_PRUEBAS.md`](PLAN_DE_PRUEBAS.md) |

@@ -28,7 +28,7 @@ import java.util.Optional;
 
 /**
  * API REST del servicio de taxi consumida por la app móvil (hotel/cliente y taxista)
- * y por el panel web. Ver API.md para el contrato completo.
+ * y por el panel web. Ver docs/API.md para el contrato completo.
  */
 @RestController
 @RequestMapping("/api/viajes")

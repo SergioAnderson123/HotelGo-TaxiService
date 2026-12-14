@@ -2,7 +2,7 @@
 # Actualiza en la EC2 las contrasenas rotadas (RDS y/o Gmail) y reinicia el servicio.
 #
 # Uso (desde la raiz del proyecto):
-#   KEY=~/.ssh/iotpasswd.pem ./deploy/rotar-credenciales.sh
+#   KEY=~/.ssh/iotpasswd.pem ./infra/deploy/rotar-credenciales.sh
 #
 # Las contrasenas se piden por teclado (no se muestran, no quedan en el historial ni en la lista de procesos)
 # y viajan por stdin al servidor: solo quedan en /etc/hotelgo.env (permisos 600). Deja vacio lo que no cambies.

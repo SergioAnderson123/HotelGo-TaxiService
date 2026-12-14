@@ -5,7 +5,7 @@ Cada fila dice **qué haces** y **qué debe pasar**. Marca el resultado y anota 
 
 > Cómo usarlo: ve en orden (las secciones B–H dependen de que la A pase). En la columna **R** pon ✅ (pasó), ❌ (falló) o ⚠️ (pasó
 > con detalle). Si algo falla, anota el ID (ej. `P-23`), qué viste y una captura; con eso se corrige rápido.
-> Para levantar el sistema ver [`GUIA_DESPLIEGUE_Y_ESTADO.md`](GUIA_DESPLIEGUE_Y_ESTADO.md). Contrato de la API: [`API.md`](../API.md).
+> Para levantar el sistema ver [`GUIA_DESPLIEGUE_Y_ESTADO.md`](GUIA_DESPLIEGUE_Y_ESTADO.md). Contrato de la API: [`API.md`](API.md).
 
 ## Índice
 

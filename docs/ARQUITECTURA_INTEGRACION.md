@@ -24,7 +24,7 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 | HTTPS | API Gateway `hotelgo-taxi-api` (HTTP API, etapa `$default`, ruta `ANY /{proxy+}`) → `http://35.173.39.26:8080/{proxy}`. URL: `https://amqhepkll7.execute-api.us-east-1.amazonaws.com`. El servidor usa `PUBLIC_URL`, cookies `Secure` y redirecciones relativas (`server.tomcat.use-relative-redirects`) para no filtrar la IP interna. |
 | App Web en Firebase | "HotelGo Taxi Web" en `hotelgo-89e15`; la configuración `FIREBASE_*` está en `/etc/hotelgo.env` de la EC2. |
 | ID token de Firebase | `FirebaseTokenService` (firma, emisor, audience, vigencia) + `FirebaseAuthService` (rol: `TAXISTA`, `SUPERADMIN` o `CLIENTE`; los roles por correo exigen correo verificado). `/api/auth/firebase` exige `Authorization: Bearer <idToken>`. |
-| Capa de red (app) | Paquete `com.example.hotelgo.network`: `TaxiApi` (contrato de `API.md`), `ApiClient`, `AuthInterceptor` (agrega el ID token y reintenta una vez tras 401), DTOs. `BuildConfig.TAXI_API_BASE_URL`. |
+| Capa de red (app) | Paquete `com.example.hotelgo.network`: `TaxiApi` (contrato de `docs/API.md`), `ApiClient`, `AuthInterceptor` (agrega el ID token y reintenta una vez tras 401), DTOs. `BuildConfig.TAXI_API_BASE_URL`. |
 
 **Fase 1 (detalle)**
 
@@ -60,7 +60,7 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 - **Seguimiento por polling** (5 s). Es suficiente por ahora; ver la sección 5 para alternativas.
 - **Credenciales: nada de secretos en el repo.** `/etc/hotelgo.env` de la EC2 tiene `JWT_SECRET`, la base y la configuración de Firebase. La llave SSH y las contraseñas se piden al equipo.
 - **EC2 y RDS comparten cuenta con el proyecto IoT** (nombres `hotelgo-iot` y `database-iot`). El RDS y el puerto 22 siguen abiertos a `0.0.0.0/0`; cerrarlos es parte de la Fase 5 y lo hace una persona en la consola.
-- **Despliegue:** `KEY=<ruta a la llave> ./deploy/deploy-ec2.sh` (sube el `.jar`, reinicia el servicio y conserva `/etc/hotelgo.env`). El backend con los cambios de la Fase 1 **ya está desplegado** en la EC2 (16-nov-2026, 22:24 UTC; la columna `cliente_uid` se creó sola en el RDS).
+- **Despliegue:** `KEY=<ruta a la llave> ./infra/deploy/deploy-ec2.sh` (sube el `.jar`, reinicia el servicio y conserva `/etc/hotelgo.env`). El backend con los cambios de la Fase 1 **ya está desplegado** en la EC2 (16-nov-2026, 22:24 UTC; la columna `cliente_uid` se creó sola en el RDS).
 
 ### 0.4 Guía por fase
 
@@ -72,7 +72,7 @@ Actualizado el 16-nov-2026 tras terminar las Fases 0 y 1. **Quien continúe debe
 
 **Fase 3: notificaciones push** (implementada; falta desplegar la Lambda y probar con celular)
 - **Se eligió un relay por Lambda y no SNS:** Spring, tras confirmar el cambio del viaje (`@TransactionalEventListener` + `@Async`, paquete `push/`), hace un POST HTTPS a la Function URL de la Lambda `notificar-fcm` con la cabecera secreta `X-Push-Secret`. Así la EC2 (que no tiene rol IAM) no necesita credenciales de AWS ni de Firebase. La Lambda (`infra/lambda/notificar-fcm`) es la única que guarda la cuenta de servicio de Firebase (variable de entorno o SSM SecureString), llama a FCM HTTP v1 y devuelve los tokens inválidos para que Spring los borre. Usa el rol `LabRole`.
-- Tabla `dispositivos(firebase_uid, fcm_token, plataforma, actualizado)` y `POST`/`DELETE /api/dispositivos` (ver `API.md`).
+- Tabla `dispositivos(firebase_uid, fcm_token, plataforma, actualizado)` y `POST`/`DELETE /api/dispositivos` (ver `docs/API.md`).
 - Mensajes **de datos** (no `notification`): la app decide cómo mostrarlos. `HotelGoMessagingService` → `PushRouter` → `ClientNotifications`/`DriverNotifications`. Con la app a la vista el huésped no recibe el push (su pantalla de seguimiento ya avisa); el taxista sí (id fijo: reemplaza al aviso de `NewTripWorker`, no se duplica).
 - La app registra el token al abrir `ClientActivity`/`DriverActivity` y lo quita al cerrar sesión (`Sesion.cerrar`). Admin y superadmin no se registran.
 - Config en la EC2: `PUSH_RELAY_URL` y `PUSH_RELAY_SECRET` en `/etc/hotelgo.env`. Sin `PUSH_RELAY_URL` solo se registra en el log lo que se enviaría.
@@ -98,7 +98,7 @@ Todo el **código** de las Fases 3, 4 y 5 está hecho, probado y desplegado en l
 | 2 | Probar fotos de punta a punta | Registrar un taxista desde `/registro-taxista` con fotos; comprobar que `fotoUrl` es una URL de S3. Después, como superadmin, `POST /api/fotos/migrar` y poner `FOTOS_PERMITIR_BASE64=false` en `/etc/hotelgo.env` | Pendiente (depende de 1) |
 | 3 | **`X-Origin-Verify`** | Ver el orden en la sección 0.5 ("Activar `X-Origin-Verify`"): primero el gateway, después `ORIGIN_VERIFY_SECRET` | Pendiente |
 | 4 | **Cerrar RDS y puerto 22** | Ver "Estado de los grupos de seguridad" en 0.5. Avisar antes al dueño del proyecto IoT (comparte el RDS) | Pendiente |
-| 5 | **Rotar contraseñas** (RDS y Gmail) | Cambiarlas en AWS / Google y correr `KEY=<llave> ./deploy/rotar-credenciales.sh` | Pendiente |
+| 5 | **Rotar contraseñas** (RDS y Gmail) | Cambiarlas en AWS / Google y correr `KEY=<llave> ./infra/deploy/rotar-credenciales.sh` | Pendiente |
 | 6 | Probar el push con un taxista real | Taxista `HABILITADO` en línea en la app + otra cuenta pidiendo un taxi; debe llegar "Nuevo servicio" (la Lambda `notificar-fcm` ya está probada con un celular real) | Pendiente |
 | 7 | Rol `ADMIN_HOTEL` | Backend listo (`Rol.ADMIN_HOTEL`, `hotel_id` en `servicios_taxi` y `usuarios`, filtro por hotel en `GET /api/viajes` y `GET/POST /api/viajes/{id}`). Falta conectar el admin de la app Android (`AdminTaxisFragment`, `TaxiRepository.getHotelServices()`) | Backend hecho / App pendiente |
 
@@ -110,7 +110,7 @@ Recursos creados en AWS (cuenta del Learner Lab): Lambdas `notificar-fcm` y `pro
 - Estado de los grupos de seguridad (16-nov-2026): `launch-wizard-1` (EC2) deja entrar `22` y `8080` desde `0.0.0.0/0`; `rds-iot` deja entrar `3306` desde `0.0.0.0/0`. El `8080` debe seguir abierto hasta implementar `X-Origin-Verify` (API Gateway no está dentro de la VPC). Los otros dos se restringen: `3306` solo desde el grupo `launch-wizard-1` y `22` solo desde la IP de quien administra.
 - **IP del cliente detrás del gateway:** el API Gateway (HTTP API) **no envía `X-Forwarded-For`**: manda `Forwarded: by=<nodo>;for=<lo que escribió el cliente>,for=<IP real>;...` y descarta las cabeceras falsificadas. El límite de uso toma el **último** `for=` (verificado en producción el 16-nov-2026); la IP de la conexión (`by=`) cambia en cada llamada y no sirve.
 - **Activar `X-Origin-Verify` (orden importa):** 1) en API Gateway → `hotelgo-taxi-api` → Integraciones → la integración de `ANY /{proxy+}` → Editar → *Asignación de parámetros* → agregar `overwrite:header.X-Origin-Verify` con un secreto largo (`openssl rand -hex 32`); 2) recién después poner el mismo valor en `ORIGIN_VERIFY_SECRET` de `/etc/hotelgo.env` y reiniciar. Si se hace al revés, el servidor bloquea al propio gateway. Para desactivarlo, vaciar la variable y reiniciar.
-- Rotación de contraseñas: se cambia en AWS (RDS) o en Google (contraseña de aplicación de Gmail) y enseguida se corre `KEY=<llave> ./deploy/rotar-credenciales.sh`, que las pide por teclado y actualiza `/etc/hotelgo.env`. La contraseña de Gmail antigua sigue en el commit `0b9b1df` del historial: basta con revocarla en Google.
+- Rotación de contraseñas: se cambia en AWS (RDS) o en Google (contraseña de aplicación de Gmail) y enseguida se corre `KEY=<llave> ./infra/deploy/rotar-credenciales.sh`, que las pide por teclado y actualiza `/etc/hotelgo.env`. La contraseña de Gmail antigua sigue en el commit `0b9b1df` del historial: basta con revocarla en Google.
 
 ## 1. Punto de partida (antes de la Fase 0)
 
@@ -198,7 +198,7 @@ Nota de Learner Lab: las funciones deben usar el rol `LabRole` existente (no se 
 ## 7. Riesgos y decisiones abiertas
 - **Cuotas y sesiones del Learner Lab:** revisar el Readme del laboratorio (servicios permitidos, créditos, qué pasa con las instancias al cerrar la sesión). No se verificó qué recursos se pueden *crear*, solo que las consolas abren.
 - **Lab 6 del curso** usa la colección `viajes` de Firestore; conviene acordar con el profesor si se conserva como espejo mientras se migra.
-- **Contratos con Luis:** `API.md` pasa a ser el contrato; los cambios (`cliente_uid`, `hotel_id`, ID token) deben acordarse antes de tocar la app.
+- **Contratos con Luis:** `docs/API.md` pasa a ser el contrato; los cambios (`cliente_uid`, `hotel_id`, ID token) deben acordarse antes de tocar la app.
 - **Credencial de FCM:** requiere una cuenta de servicio del proyecto Firebase; se guarda solo en SSM, nunca en el repo.
 
 ## Fuentes

@@ -1,77 +1,143 @@
-# HotelGo — Sistema de Gestión de Taxistas
+# HotelGo Taxi Service
 
-Sistema web independiente que gestiona el registro, aprobación y calificación de los taxistas que prestan el servicio de traslado hotel-aeropuerto de **HotelGo**. Expone una **API REST** para que la app móvil principal ([HotelGo](https://github.com/Bearserker10029/HotelGo)) consulte taxistas disponibles, su estado y su valoración — la app móvil **nunca** accede a esta base de datos directamente.
+Panel web y API REST para gestionar a los taxistas del servicio de traslado **hotel → aeropuerto** de HotelGo: autorregistro, aprobación, seguimiento de servicios, calificaciones y notificaciones. La app móvil ([HotelGo](https://github.com/Bearserker10029/HotelGo)) consume esta API; **nunca** accede a la base de datos directamente.
 
-> **Guías actualizadas:** para levantar el sistema (local y nube) y ver su estado → [`docs/GUIA_DESPLIEGUE_Y_ESTADO.md`](docs/GUIA_DESPLIEGUE_Y_ESTADO.md) ·
-> para probarlo de punta a punta → [`docs/PLAN_DE_PRUEBAS.md`](docs/PLAN_DE_PRUEBAS.md) ·
-> flujo de los taxistas y cómo la app móvil usa la API → [`docs/FLUJO_TAXISTAS_Y_API_MOVIL.md`](docs/FLUJO_TAXISTAS_Y_API_MOVIL.md). Lo que sigue es la introducción original.
+![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F) ![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1) ![License MIT](https://img.shields.io/badge/license-MIT-blue)
 
-## Stack
+## Qué incluye
 
-- Java 17 + Spring Boot 4
-- Spring Data JPA + MySQL
-- Maven
+| Parte | Descripción |
+|---|---|
+| Panel web (Thymeleaf) | Landing, autorregistro de conductor, login, panel del superadmin (aprobaciones, conductores, servicios de taxi, configuración) y perfil del taxista |
+| API REST `/api/**` | Pedir, seguir y cancelar taxi, aceptar viajes, estados, ubicación, calificaciones, push y fotos. Contrato en [`docs/API.md`](docs/API.md) |
+| Seguridad | JWT + sesión web, Firebase Auth para la app, límite de peticiones por IP |
+| `infra/lambda/` | Funciones AWS Lambda (fotos a S3, push FCM, sembrado de Firestore) |
+| `infra/deploy/` | Scripts de despliegue a EC2 |
 
-## Cómo correrlo en local
+## Requisitos
 
-1. Levanta MySQL con Docker (o usa tu propia instancia local en el puerto 3306):
+- **JDK 17**
+- **MySQL 8** (local o con Docker)
+- Git. Maven no hace falta: el proyecto trae `mvnw`.
+- Node 20+ solo si vas a modificar los componentes React de `frontend/`.
+
+## Levantarlo en local (5 pasos)
+
+1. **Clona el repositorio**
    ```bash
-   docker compose up -d
+   git clone https://github.com/SergioAnderson123/HotelGo-TaxiService.git
+   cd HotelGo-TaxiService
    ```
-2. Corre la aplicación:
+
+2. **Enciende MySQL.** Con Docker:
    ```bash
-   ./mvnw spring-boot:run
+   docker run -d --name hotelgo-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=hotelgo_taxi mysql:8.0
    ```
-   Por defecto conecta a `localhost:3306/hotelgo_taxi` con usuario `root` / contraseña `root` (ver `application.properties` — todo configurable por variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`).
-3. La API queda disponible en `http://localhost:8080/api/...`
+   Sin Docker, crea la base en tu MySQL: `CREATE DATABASE IF NOT EXISTS hotelgo_taxi;`
 
-## Base de datos
+3. **Configura las variables (opcional).** Copia `.env.example` a `.env` y completa lo que necesites. Todo tiene un valor por defecto para desarrollo (`root`/`root` en `localhost:3306`), así que puedes saltarte este paso.
 
-No es un archivo que "abres" — es una instancia de **MySQL** que corre en un contenedor Docker definido en [`docker-compose.yml`](docker-compose.yml) (usuario `root`, contraseña `root`, base `hotelgo_taxi`, puerto `3306`). Al correr la app por primera vez, Spring Boot crea las tablas automáticamente leyendo las entidades Java (`spring.jpa.hibernate.ddl-auto=update` en `application.properties`).
+4. **(Opcional) Carga datos de prueba** (taxistas, hoteles, un superadmin):
+   ```bash
+   mysql -uroot -proot --default-character-set=utf8mb4 hotelgo_taxi < db/seed.sql
+   ```
 
-Para revisar el esquema sin correr nada:
+5. **Arranca la aplicación**
+   ```bash
+   ./mvnw spring-boot:run        # Windows PowerShell: .\mvnw.cmd spring-boot:run
+   ```
+   Abre <http://localhost:8080>. Las tablas las crea Spring al iniciar.
 
-- [`db/schema.sql`](db/schema.sql) — DDL de referencia (`CREATE TABLE` de `taxistas` y `calificaciones`, con sus claves foráneas e índices)
-- [`db/seed.sql`](db/seed.sql) — DML con datos de prueba (3 taxistas + calificaciones de ejemplo)
+### Primer ingreso
 
-Para levantar la base con estos datos de prueba manualmente (sin correr la app):
+- Entra a `/login-admin`. Sin `ADMIN_PASSWORD` definida, la app crea `superadmin@hotelgo.com` con una **clave aleatoria que se imprime en la consola** la primera vez.
+- Si cargaste `db/seed.sql`, los usuarios de desarrollo están en [`docs/GUIA_DESPLIEGUE_Y_ESTADO.md`](docs/GUIA_DESPLIEGUE_Y_ESTADO.md#22-arrancar-la-web).
+
+| Ruta | Quién |
+|---|---|
+| `/landing`, `/registro-taxista`, `/login-admin` | Público |
+| `/dashboard`, `/aprobaciones`, `/conductores`, `/consulta-conductor`, `/viajes`, `/configuracion`, `/perfil` | Superadmin |
+| `/perfil-taxista`, `/cambiar-password` | Taxista |
+
+## Variables de entorno principales
+
+La lista completa y comentada está en [`.env.example`](.env.example).
+
+| Variable | Para qué | Si falta |
+|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Conexión MySQL | `localhost:3306/hotelgo_taxi`, `root`/`root` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Superadmin inicial | Clave aleatoria en el log |
+| `JWT_SECRET` (≥ 32 caracteres) | Firma de tokens | Se genera por arranque |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Correo de aprobación (Gmail SMTP) | No se envían correos |
+| `FIREBASE_*` | Login de taxistas con la app móvil | Funciona en modo local sin token de Firebase |
+| `PUSH_RELAY_URL`, `FOTOS_RELAY_URL` | Push (FCM) y fotos en S3 | Push solo en el log; fotos en base64 |
+
+> Nunca subas `.env` ni llaves (`*.pem`, JSON de Firebase). Están en `.gitignore`.
+
+## Pruebas
 
 ```bash
-docker compose up -d
-docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/schema.sql
-docker exec -i $(docker compose ps -q mysql) mysql -uroot -proot --default-character-set=utf8mb4 < db/seed.sql
+./mvnw test
 ```
 
-## Estructura del proyecto
+La prueba `HotelGoTaxiServiceApplicationTests.contextLoads` necesita MySQL encendido en `localhost:3306`. Plan de pruebas manual de punta a punta: [`docs/PLAN_DE_PRUEBAS.md`](docs/PLAN_DE_PRUEBAS.md).
 
-```
-src/main/java/com/hotelgo/taxiservice/
-├── taxista/
-│   ├── Taxista.java              # Entidad JPA
-│   ├── Calificacion.java         # Entidad JPA (valoraciones)
-│   ├── TipoDocumento.java        # Enum
-│   ├── EstadoTaxista.java        # Enum (PENDIENTE / HABILITADO / DESHABILITADO)
-│   ├── TaxistaRepository.java
-│   ├── CalificacionRepository.java
-│   ├── TaxistaService.java       # Reglas de negocio
-│   ├── TaxistaController.java    # Endpoints REST
-│   └── dto/                      # Lo que realmente viaja por la API
-└── common/
-    ├── ResourceNotFoundException.java
-    └── ApiExceptionHandler.java  # Respuestas de error consistentes
+## Con Docker
+
+```bash
+./mvnw -DskipTests package   # opcional, el Dockerfile ya compila
+docker build -t hotelgo-taxi .
+docker run --rm -p 8080:8080 -e DB_HOST=host.docker.internal hotelgo-taxi
 ```
 
-## API
+## Estructura del repositorio
 
-Ver [API.md](API.md) para el contrato completo de endpoints (lo que necesita saber el equipo de la app móvil para integrarse).
-
-## Por qué es un repo separado del de la app móvil
-
-Ver la decisión documentada en `HotelGo/docs/arquitectura_rol_cliente.md` del otro repo — en resumen: son dos sistemas con stacks, ciclos de despliegue y bases de datos completamente independientes, que solo se comunican por este contrato REST.
-
-Pasos en IntelliJ
-En esa misma ventana de Run/Debug Configurations, haz clic en el botón "Modify options"
-En el menú desplegable, marca la casilla "Environment variables"
 ```
-DB_HOST=localhost;DB_PORT=3306;DB_NAME=hotelgo_taxi;DB_USER=root;DB_PASSWORD=root
+.
+├── src/main/java/com/hotelgo/taxiservice/
+│   ├── auth/          # Login, JWT, seguridad web, límites de peticiones
+│   ├── taxista/       # Registro, aprobación, estados, calificaciones
+│   ├── viaje/         # Servicios de taxi (solicitar, asignar, seguir, finalizar)
+│   ├── configuracion/ # Parámetros del portal
+│   ├── email/         # Correos (aprobación, contraseña temporal)
+│   ├── hotel/         # Datos de hoteles asociados
+│   ├── fotos/ push/   # Integraciones con S3 y FCM
+│   ├── tareas/        # Tareas programadas (expiración de servicios)
+│   ├── web/           # Controladores de páginas
+│   └── common/        # Manejo de errores y utilidades
+├── src/main/resources/
+│   ├── templates/     # Páginas Thymeleaf
+│   └── static/        # CSS, JS y bundle React (rb/)
+├── frontend/          # Fuentes React (Vite) del bundle static/rb
+├── db/                # schema.sql y seed.sql de referencia
+├── docs/              # API, arquitectura, guía de despliegue, plan de pruebas
+├── infra/
+│   ├── lambda/        # notificar-fcm, procesar-foto, sembrar-firestore
+│   └── deploy/        # Scripts de despliegue a EC2
+├── Dockerfile
+├── .env.example
+└── LICENSE
 ```
+
+Para regenerar el bundle React: `cd frontend && npm install && npm run build`.
+
+## Despliegue en AWS
+
+La arquitectura real (API Gateway → EC2 con Caddy → RDS MySQL, Lambdas, S3, SQS) y los pasos de despliegue están en [`docs/GUIA_DESPLIEGUE_Y_ESTADO.md`](docs/GUIA_DESPLIEGUE_Y_ESTADO.md). Resumen:
+
+```bash
+./mvnw -DskipTests package
+KEY=<llave.pem> ./infra/deploy/deploy-ec2.sh
+```
+
+## Documentación
+
+- [`docs/API.md`](docs/API.md): contrato de la API para la app móvil
+- [`docs/GUIA_DESPLIEGUE_Y_ESTADO.md`](docs/GUIA_DESPLIEGUE_Y_ESTADO.md): levantar, desplegar y estado actual
+- [`docs/FLUJO_TAXISTAS_Y_API_MOVIL.md`](docs/FLUJO_TAXISTAS_Y_API_MOVIL.md): flujo de taxistas y uso de la API desde la app
+- [`docs/ARQUITECTURA_INTEGRACION.md`](docs/ARQUITECTURA_INTEGRACION.md): integración entre la app y este sistema
+- [`docs/PLAN_DE_PRUEBAS.md`](docs/PLAN_DE_PRUEBAS.md): plan de pruebas
+
+## Licencia
+
+[MIT](LICENSE) © 2026 equipo HotelGo. Los componentes de `frontend/src/rb` conservan su licencia original ([`REACT-BITS-LICENSE.md`](frontend/src/rb/REACT-BITS-LICENSE.md)).

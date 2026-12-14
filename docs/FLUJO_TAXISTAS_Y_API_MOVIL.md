@@ -6,7 +6,7 @@ Responde a dos preguntas de la web de gestión de taxistas:
 2. **¿Cómo, mediante la API REST, la app móvil principal consulta taxistas disponibles, obtiene los datos del taxista
    asignado, conoce el estado del servicio y consulta su ubicación?**
 
-Contrato completo de endpoints: [`API.md`](../API.md).
+Contrato completo de endpoints: [`API.md`](API.md).
 
 ---
 

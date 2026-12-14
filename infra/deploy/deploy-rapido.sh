@@ -4,7 +4,7 @@
 # servidor (/opt/hotelgo/hotelgo-taxi.jar, subido por deploy-ec2.sh).
 #
 # Uso (desde la raiz del proyecto, tras ./mvnw -DskipTests package):
-#   KEY=/c/Users/sergi/iotpasswd.pem ./deploy/deploy-rapido.sh
+#   KEY=/c/Users/sergi/iotpasswd.pem ./infra/deploy/deploy-rapido.sh
 #
 # Requisito: haber hecho antes UN despliegue completo (deploy-ec2.sh). Si cambias el pom.xml (dependencias nuevas),
 # este script lo detecta y te pide hacer el despliegue completo.
@@ -55,7 +55,7 @@ REMOTE
 )"
 if [ "$LIBS_LOCAL" != "$LIBS_REMOTO" ]; then
   echo "Las dependencias cambiaron (pom.xml) o el servidor no tiene el .jar base."
-  echo "Haz el despliegue completo una vez: KEY=$KEY ./deploy/deploy-ec2.sh"
+  echo "Haz el despliegue completo una vez: KEY=$KEY ./infra/deploy/deploy-ec2.sh"
   exit 1
 fi
 

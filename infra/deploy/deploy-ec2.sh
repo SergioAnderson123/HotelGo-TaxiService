@@ -2,7 +2,7 @@
 # Despliega HotelGo Taxi Service en la EC2 y lo conecta al RDS MySQL.
 #
 # Uso (desde la raiz del proyecto, con el .jar ya compilado: ./mvnw -DskipTests package):
-#   KEY=~/.ssh/iotpasswd.pem ./deploy/deploy-ec2.sh
+#   KEY=~/.ssh/iotpasswd.pem ./infra/deploy/deploy-ec2.sh
 #
 # La contrasena del RDS NO se guarda en el repo ni en este script: se pide por
 # teclado y queda solo en /etc/hotelgo.env del servidor (permisos 600).
