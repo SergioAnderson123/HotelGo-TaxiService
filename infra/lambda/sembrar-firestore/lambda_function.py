@@ -164,7 +164,7 @@ def construir_escritura(op):
 
 
 def _batch(escrituras):
-    r = _llamar("POST", "https://firestore.googleapis.com/v1/%s:batchWrite" % RAIZ.rsplit("/documents", 1)[0], {"writes": escrituras})
+    r = _llamar("POST", "https://firestore.googleapis.com/v1/%s:batchWrite" % RAIZ, {"writes": escrituras})
     fallos = [s for s in r.get("status", []) if s.get("code")]
     return len(escrituras) - len(fallos), fallos[:3]
 

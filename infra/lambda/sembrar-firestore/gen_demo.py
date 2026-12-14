@@ -29,9 +29,10 @@ TIPOS = {
 DISTRIBUCION = ["Estándar"] * 3 + ["Económica"] * 2 + ["Doble Superior"] * 3 + ["Deluxe Vista"] * 2 + ["Suite", "Lux"]
 EXTRAS = ["Económica", "Económica", "Deluxe Vista", "Deluxe Vista", "Lux"]   # para los hoteles que ya existian
 # hotel existente -> (prefijo, precio de la habitacion Estandar)
-EXISTENTES = {2: ("CA", 190), 5: ("MB", 240), 7: ("LT", 210), 8: ("PB", 260), 11: ("PI", 420), 12: ("MA", 230)}
+EXISTENTES = {2: ("CA", 190), 5: ("MB", 240), 7: ("LT", 210), 8: ("PB", 260)}          # ya tienen 6 cuartos: se les suman los tipos que faltan
+SIN_CUARTOS = {3: ("CL", 260), 4: ("TV", 200), 6: ("SU", 280), 9: ("IS", 600)}        # hoteles sin cuartos en Firestore: reciben los 12
 # hoteles con historial extra (los nuevos + estos)
-CON_HISTORIAL = [h["id"] for h in H] + [2, 5, 7, 8, 11, 12]
+CON_HISTORIAL = [h["id"] for h in H] + [2, 3, 4, 5, 6, 7, 8, 9]
 
 NOMBRES = ["Lucía Fernández", "Gabriel Gutiérrez", "Camila Gutiérrez", "Isabel Ramos", "Carolina Ramos", "Diego Salazar", "Mariana Quispe",
  "Sebastián Huamán", "Fernanda Mendoza", "Isabel Vega", "Andrés Paredes", "Valeria Rojas", "Renato Chávez", "Daniela Torres", "Matías Villanueva",
@@ -65,6 +66,11 @@ LUGARES = {
  "Chachapoyas": [("Fortaleza de Kuélap", "Ciudadela de la cultura Chachapoyas", "75 km"), ("Catarata de Gocta", "Una de las caídas más altas del mundo", "52 km"), ("Plaza de Armas", "Centro de Chachapoyas", "0.2 km")],
 }
 TEMPORADAS_BASE = [("Fiestas Patrias", "07-26", "07-30", 30), ("Año Nuevo", "12-26", "01-02", 50), ("Semana Santa", "04-01", "04-08", 25)]
+
+
+def texto_huespedes(a, n):
+    t = "%d Adulto%s" % (a, "" if a == 1 else "s")
+    return t + (", %d Niño%s" % (n, "" if n == 1 else "s") if n else "")
 
 
 def redondear10(x): return float(int(round(x / 10.0)) * 10)
@@ -134,6 +140,11 @@ def lote_estatico():
         for i, (n, d, dist) in enumerate(LUGARES.get(h["ciudad"], []), 1):
             ops.append(op("lugares_cercanos", "%d_%d" % (h["id"], i), {"id": i, "hotelId": h["id"], "nombre": n, "descripcion": d, "distancia": dist,
                                                                          "actualizadoEn": AHORA_MS, "semilla": SEMILLA}))
+    for hid, (pref, simple) in SIN_CUARTOS.items():
+        cont = {}
+        for i, t in enumerate(DISTRIBUCION):
+            piso = 1 + i // 4; cont[piso] = cont.get(piso, 0) + 1
+            hb = hab_doc(hid, pref, t, piso, cont[piso], simple); ops.append(op("habitaciones", hb["numero"], hb))
     # Hoteles que ya existian: se les agregan los tipos de cuarto que faltaban
     for hid, (pref, simple) in EXISTENTES.items():
         for i, t in enumerate(EXTRAS, 1):
@@ -155,6 +166,17 @@ def generar_reservas(vivo):
     rnd = random.Random(2026)
     ocup = {(o["hotelId"], o["habitacionId"], o["fecha"]) for o in vivo.get("ocupacion", [])}
     usados = {r["id"] for r in vivo.get("reservas", [])}
+    # Las reservas que ya existen (incluso las pasadas, que no tienen documento en "ocupacion") tambien bloquean esas noches
+    for r in vivo.get("reservas", []):
+        if str(r.get("estado", "")).lower() == "cancelled": continue
+        try:
+            ini, fin = dt.date.fromisoformat(r["checkIn"]), dt.date.fromisoformat(r["checkOut"])
+        except (KeyError, ValueError):
+            continue
+        for hab in (r.get("habitacionIds") or [r.get("habitacionId")]):
+            d = ini
+            while d < fin:
+                ocup.add((r.get("hotelId"), hab, d.isoformat())); d += dt.timedelta(days=1)
     habs_vivas = [x for x in vivo.get("habitaciones", []) if x.get("hotelId")]
     # habitaciones a considerar = las vivas + las nuevas del catalogo
     por_hotel = {}
@@ -164,6 +186,11 @@ def generar_reservas(vivo):
     for hid, (pref, simple) in EXISTENTES.items():
         for i, t in enumerate(EXTRAS, 1):
             hb = hab_doc(hid, pref, t, 4, i, simple); por_hotel.setdefault(hid, {})[hb["numero"]] = hb
+    for hid, (pref, simple) in SIN_CUARTOS.items():
+        cont = {}
+        for i, t in enumerate(DISTRIBUCION):
+            piso = 1 + i // 4; cont[piso] = cont.get(piso, 0) + 1
+            hb = hab_doc(hid, pref, t, piso, cont[piso], simple); por_hotel.setdefault(hid, {})[hb["numero"]] = hb
     nombre_hotel = {h["id"]: h["nombre"] for h in H}
     for x in vivo.get("hoteles", []): nombre_hotel.setdefault(int(x["id"]) if str(x["id"]).isdigit() else x["id"], x.get("nombre", ""))
     ops, stats = [], {}
@@ -194,8 +221,8 @@ def generar_reservas(vivo):
                 cli = rnd.choice(clientes)
                 adultos = rnd.randint(1, max(1, hb["adultos"])); ninos = rnd.randint(0, hb["ninos"]) if rnd.random() < 0.3 else 0
                 total = round(hb["precioNoche"] * noches * 1.18, 2)
-                estado = "cancelled" if rnd.random() < 0.08 else "completed"
-                if estado == "cancelled":
+                estado = "Cancelled" if rnd.random() < 0.08 else "Completed"
+                if estado == "Cancelled":
                     for f in fechas: ocup.discard((hid, hid_hab, f))
                 cod = cod_unico(rnd, usados)
                 reservas_h.append(dict(cod=cod, hb=hb, ini=ini, fin=fin, noches=noches, cli=cli, adultos=adultos, ninos=ninos, total=total, estado=estado, fechas=fechas, hid_hab=hid_hab))
@@ -209,31 +236,31 @@ def generar_reservas(vivo):
             for f in fechas: ocup.add((hid, hid_hab, f))
             cli = rnd.choice(clientes)
             reservas_h.append(dict(cod=cod_unico(rnd, usados), hb=hb, ini=ini, fin=fin, noches=noches, cli=cli, adultos=min(2, hb["adultos"]), ninos=0,
-                                   total=round(hb["precioNoche"] * noches * 1.18, 2), estado=rnd.choice(["confirmed", "confirmed", "pending"]), fechas=fechas, hid_hab=hid_hab))
+                                   total=round(hb["precioNoche"] * noches * 1.18, 2), estado=rnd.choice(["Confirmed", "Confirmed"] if hid in (1, 5) else ["Confirmed", "Confirmed", "Pending"]), fechas=fechas, hid_hab=hid_hab))
         calif, mes_ing, mes_res, noches_dic = [], 0.0, 0, 0
         for r in reservas_h:
-            ahora = int(dt.datetime.combine(r["fin"], dt.time(11, 0)).timestamp() * 1000) if r["estado"] == "completed" else AHORA_MS
+            ahora = int(dt.datetime.combine(r["fin"], dt.time(11, 0)).timestamp() * 1000) if r["estado"] == "Completed" else AHORA_MS
             campos = {"codigo": r["cod"], "hotelId": hid, "hotel": nombre_hotel.get(hid, ""), "habitacionId": r["hid_hab"], "habitacionIds": [r["hid_hab"]],
-                      "huespedes": r["adultos"], "ninos": r["ninos"], "mascotas": 0, "necesitaAccesible": False, "estado": r["estado"],
+                      "huespedes": texto_huespedes(r["adultos"], r["ninos"]), "ninos": r["ninos"], "mascotas": 0, "necesitaAccesible": False, "estado": r["estado"],
                       "checkIn": r["ini"].isoformat(), "checkOut": r["fin"].isoformat(), "noches": r["noches"], "actualizadoEn": ahora,
                       "clienteUid": r["cli"][0], "habitacion": r["hb"]["tipo"], "huesped": r["cli"][1], "telefono": r["cli"][2], "total": r["total"],
                       "servicios": [], "semilla": SEMILLA}
-            if r["estado"] == "completed": campos["checkinEn"] = int(dt.datetime.combine(r["ini"], dt.time(14, 0)).timestamp() * 1000)
+            if r["estado"] == "Completed": campos["checkinEn"] = int(dt.datetime.combine(r["ini"], dt.time(14, 0)).timestamp() * 1000)
             ops.append(op("reservas", r["cod"], campos))
-            if r["estado"] != "cancelled" and r["fin"] > HOY:      # solo las estadias futuras bloquean disponibilidad
+            if r["estado"] != "Cancelled" and r["fin"] > HOY:      # solo las estadias futuras bloquean disponibilidad
                 for f in r["fechas"]:
                     ops.append(op("ocupacion", "h%d_r%d_%s" % (hid, r["hid_hab"], f), {"hotelId": hid, "habitacionId": r["hid_hab"], "fecha": f,
                                                                                          "reservaCodigo": r["cod"], "clienteUid": r["cli"][0], "semilla": SEMILLA}))
-            if r["estado"] == "completed" and rnd.random() < 0.3:
+            if r["estado"] == "Completed" and rnd.random() < 0.3:
                 nota = rnd.choices([5, 4, 3], [0.55, 0.35, 0.10])[0]
                 calif.append(nota)
                 ops.append(op("resenas", "R-" + r["cod"], {"codigo": "R-" + r["cod"], "hotelId": hid, "autor": r["cli"][1], "calificacion": nota,
                                                            "comentario": rnd.choice(COMENTARIOS[nota]), "estancia": "%s · %d noche%s" % (r["hb"]["tipo"], r["noches"], "s" if r["noches"] > 1 else ""),
                                                            "fecha": r["fin"].isoformat(), "clienteUid": r["cli"][0], "creadoEn": int(dt.datetime.combine(r["fin"], dt.time(18, 0)).timestamp() * 1000),
                                                            "semilla": SEMILLA}))
-            if r["estado"] in ("completed", "confirmed") and r["ini"].month == 12 and r["ini"].year == 2026:
+            if r["estado"] in ("Completed", "Confirmed") and r["ini"].month == 12 and r["ini"].year == 2026:
                 mes_ing += r["total"]; mes_res += 1
-            if r["estado"] in ("completed", "confirmed"):
+            if r["estado"] in ("Completed", "Confirmed"):
                 for f in r["fechas"]:
                     if f.startswith("2026-12"): noches_dic += 1
         if hid in {h["id"] for h in H}:      # estadisticas de la ficha de los hoteles nuevos (los viejos conservan las suyas)
