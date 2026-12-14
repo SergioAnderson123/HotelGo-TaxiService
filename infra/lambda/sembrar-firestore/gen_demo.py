@@ -282,3 +282,40 @@ if __name__ == "__main__":
         ops, stats = generar_reservas(vivo)
         json.dump(ops, open("lote_reservas.json", "w", encoding="utf-8"), ensure_ascii=False)
         print("operaciones:", len(ops), stats)
+
+
+# Hoteles originales (ids 3, 4, 6, 7, 8, 9) que estaban sin direccion, ubicacion ni servicios: solo se completan esos campos
+COMPLETAR = {
+    3: dict(dir="Fundo Puye s/n, Yanque, Valle del Colca, Arequipa", lat=-15.6256, lon=-71.6590, simple=260, tel="+51 54 202 000", masc=True, nin=True, disc=False, ciudad="Colca"),
+    4: dict(dir="Av. Loreto 649, Piura", lat=-5.1945, lon=-80.6328, simple=200, tel="+51 73 305 000", masc=False, nin=True, disc=False, ciudad="Piura"),
+    6: dict(dir="Av. José Larco 1200, Miraflores, Lima", lat=-12.1235, lon=-77.0305, simple=280, tel="+51 1 610 5000", masc=True, nin=True, disc=True, ciudad="Lima"),
+    7: dict(dir="Isla Esteves s/n, Puno", lat=-15.8219, lon=-69.9965, simple=210, tel="+51 51 367 000", masc=False, nin=True, disc=True, ciudad="Puno"),
+    8: dict(dir="Av. Paracas 173, Paracas, Ica", lat=-13.8333, lon=-76.2500, simple=260, tel="+51 56 581 000", masc=True, nin=True, disc=True, ciudad="Paracas"),
+    9: dict(dir="Carretera a Lago Sandoval Km 15, Puerto Maldonado", lat=-12.5900, lon=-69.1800, simple=600, tel="+51 82 572 100", masc=False, nin=False, disc=False, ciudad="Puerto Maldonado"),
+}
+LUGARES.update({
+    "Colca": [("Cruz del Cóndor", "Mirador para ver el vuelo de los cóndores", "38 km"), ("Aguas termales de La Calera", "Pozas termales en Chivay", "20 km"), ("Pueblo de Yanque", "Iglesia colonial y danza del Wititi", "1 km")],
+    "Piura": [("Plaza de Armas de Piura", "Catedral y portales", "1.5 km"), ("Catacaos", "Pueblo artesano de orfebrería y picanterías", "12 km"), ("Playa de Colán", "Iglesia colonial y playa", "55 km")],
+    "Puno": [("Islas flotantes de los Uros", "Islas de totora en el lago Titicaca", "7 km"), ("Taquile", "Isla de tejidos Patrimonio Inmaterial", "35 km"), ("Sillustani", "Torres funerarias chullpas", "35 km")],
+    "Paracas": [("Islas Ballestas", "Paseo en bote para ver lobos marinos y aves", "3 km"), ("Reserva Nacional de Paracas", "Desierto frente al mar", "5 km"), ("Playa La Mina", "Playa de la reserva", "10 km")],
+})
+
+
+def completar_existentes():
+    ops = []
+    for hid, c in COMPLETAR.items():
+        ops.append(op("hoteles", hid, {
+            "direccion": c["dir"], "latitud": c["lat"], "longitud": c["lon"], "telefono": c["tel"], "admiteMascotas": c["masc"], "admiteNinos": c["nin"],
+            "aptoDiscapacidad": c["disc"], "taxiAdmiteMascotas": c["masc"], "taxiAdmiteNinos": c["nin"], "taxiAptoDiscapacidad": c["disc"],
+            "taxiMontoMinimo": float(max(150, int(round(c["simple"] * 2.4 / 50.0)) * 50)), "trasladoIda": True, "trasladoVuelta": True,
+            "temporadas": [{"nombre": n, "desde": d, "hasta": a, "recargoPct": r} for n, d, a, r in TEMPORADAS_BASE], "semilla": SEMILLA}))
+        servicios = [("Taxi al aeropuerto", "Traslado del hotel al aeropuerto. Gratis si la reserva supera el monto mínimo.", 40.0, "plane"),
+                     ("Desayuno buffet", "Desayuno con productos regionales, de 6:30 a 10:00.", 35.0, "restaurant"),
+                     ("Spa y masajes", "Masaje de 50 minutos con aceites naturales.", round(c["simple"] * 0.45 / 5) * 5.0, "spa"),
+                     ("Excursión guiada", "Visita guiada a los atractivos cercanos con transporte.", round(c["simple"] * 0.4 / 5) * 5.0, "tour")]
+        for i, (n, d, p, ic) in enumerate(servicios, 1):
+            ops.append(op("servicios", "%d_%d" % (hid, i), {"hotelId": hid, "id": i, "nombre": n, "descripcion": d, "precio": p, "pagado": False, "icono": ic,
+                                                            "imagenes": [], "actualizadoEn": AHORA_MS, "disponible": True, "semilla": SEMILLA}))
+        for i, (n, d, dist) in enumerate(LUGARES.get(c["ciudad"], []), 1):
+            ops.append(op("lugares_cercanos", "%d_%d" % (hid, i), {"id": i, "hotelId": hid, "nombre": n, "descripcion": d, "distancia": dist, "actualizadoEn": AHORA_MS, "semilla": SEMILLA}))
+    return ops

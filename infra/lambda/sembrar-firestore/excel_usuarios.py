@@ -71,6 +71,14 @@ for hid in sorted(hoteles):
                   h.get("valoracion"), h.get("resenas"), ", ".join(a for a in adm if a) or "—"])
 hoja(wb, "Hoteles", ["Id", "Hotel", "Ciudad", "Origen", "Cuartos (documentos)", "Reservas", "Valoración", "Reseñas", "Administradores asignados"], filas, [6, 38, 24, 16, 14, 12, 12, 10, 50])
 
+asig = []
+for u in sorted(v["usuarios"], key=lambda u: int(u["id"])):
+    if "Admin" not in str(u.get("rol")): continue
+    hid = u.get("hotelAsignadoId")
+    h = hoteles.get(hid, {})
+    asig.append([u.get("nombre"), u.get("correo"), hid, h.get("nombre"), h.get("ciudad"), "Sí" if u.get("activo") else "No",
+                 "Cuenta de prueba / equipo" if str(u.get("correo", "")).endswith(("@email.com", "@pucp.edu.pe", "@gmail.com", "@yopmail.com")) else ""])
+hoja(wb, "Asignaciones admin-hotel", ["Administrador", "Correo", "Id hotel", "Hotel asignado", "Ciudad", "Activo", "Nota"], asig, [32, 38, 10, 34, 20, 10, 30])
 filas = [["demo_cli_%02d" % (i + 1), n, "+51 900 100 %03d" % (i + 1), "Solo aparece como huésped en reservas y reseñas del historial; no tiene cuenta para entrar"] for i, n in enumerate(gen_demo.NOMBRES)]
 hoja(wb, "Clientes del historial", ["Id interno", "Nombre", "Teléfono de ejemplo", "Nota"], filas, [14, 28, 20, 80])
 filas = [["Correo", "Escribe el correo completo y la contraseña de la cuenta"],
