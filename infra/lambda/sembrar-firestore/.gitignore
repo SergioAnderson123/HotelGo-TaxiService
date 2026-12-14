@@ -3,3 +3,4 @@ dist/
 __pycache__/
 # Se copian desde HotelGo/app/src/main/res/drawable-nodpi al empaquetar (build.py); no se versionan aqui
 imagenes/
+lote_*.json

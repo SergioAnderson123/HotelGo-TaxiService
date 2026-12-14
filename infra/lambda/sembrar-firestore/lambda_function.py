@@ -9,6 +9,10 @@ Acciones (campo "accion" del evento):
   {"accion": "parchear", "coleccion": "habitaciones", "id": "Hab. 101", "campos": {"hotelId": 1}}
   {"accion": "sembrar"}                                                  -> aplica seed.json (hoteles y habitaciones)
   {"accion": "imagenes"}                                                 -> sube imagenes/*.jpg a s3://<bucket>/pub/catalogo/
+  {"accion": "lote", "operaciones": [{"c": "reservas", "id": "HG-X", "campos": {...}}, ...]}
+                                                                         -> escribe/actualiza documentos en lotes de 400 (batchWrite)
+  {"accion": "limpiar", "colecciones": ["reservas", ...], "semilla": "demo-v2"}
+                                                                         -> borra solo los documentos marcados con esa semilla
 
 Variables de entorno: FCM_SERVICE_ACCOUNT (JSON de la federacion, el mismo de notificar-fcm), FOTOS_BUCKET, FOTOS_REGION.
 """
@@ -121,6 +125,44 @@ def parchear(coleccion, doc_id, campos):
     _llamar("PATCH", url, {"fields": {k: a_valor(v) for k, v in campos.items()}})
 
 
+RAIZ = "projects/%s/databases/(default)/documents" % PROYECTO
+TAM_LOTE = 400
+
+
+def construir_escritura(op):
+    """Operacion {"c","id","campos"} -> escritura de batchWrite que cambia SOLO esos campos."""
+    nombre = "%s/%s/%s" % (RAIZ, op["c"], urllib.parse.quote(str(op["id"]), safe=""))
+    return {"update": {"name": nombre, "fields": {k: a_valor(v) for k, v in op["campos"].items()}},
+            "updateMask": {"fieldPaths": list(op["campos"].keys())}}
+
+
+def _batch(escrituras):
+    r = _llamar("POST", "https://firestore.googleapis.com/v1/%s:batchWrite" % RAIZ.rsplit("/documents", 1)[0], {"writes": escrituras})
+    fallos = [s for s in r.get("status", []) if s.get("code")]
+    return len(escrituras) - len(fallos), fallos[:3]
+
+
+def lote(operaciones, enviar=_batch):
+    """Aplica las operaciones en lotes. Devuelve cuantas se escribieron y los primeros errores (si hubo)."""
+    ok, errores = 0, []
+    for i in range(0, len(operaciones), TAM_LOTE):
+        escritas, fallos = enviar([construir_escritura(o) for o in operaciones[i:i + TAM_LOTE]])
+        ok += escritas
+        errores += fallos
+    return {"escritas": ok, "total": len(operaciones), "errores": errores[:5]}
+
+
+def limpiar(colecciones, semilla, lista=listar, enviar=_batch):
+    """Borra los documentos creados por la siembra (campo semilla == valor), sin tocar el resto."""
+    borrados = {}
+    for col in colecciones:
+        ids = [d["id"] for d in lista(col) if d.get("semilla") == semilla]
+        for i in range(0, len(ids), TAM_LOTE):
+            enviar([{"delete": "%s/%s/%s" % (RAIZ, col, urllib.parse.quote(str(x), safe=""))} for x in ids[i:i + TAM_LOTE]])
+        borrados[col] = len(ids)
+    return borrados
+
+
 # ───────────────────────── Siembra ─────────────────────────
 
 def cargar_seed():
@@ -202,4 +244,8 @@ def lambda_handler(event, context=None):
         return sembrar()
     if accion == "imagenes":
         return {"subidas": subir_imagenes()}
+    if accion == "lote":
+        return lote(event["operaciones"])
+    if accion == "limpiar":
+        return {"borrados": limpiar(event["colecciones"], event.get("semilla", "demo-v2"))}
     raise ValueError("accion desconocida: %r" % accion)

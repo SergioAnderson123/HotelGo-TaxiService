@@ -57,3 +57,25 @@ class PruebasSembrar(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebasLote(unittest.TestCase):
+    def test_construir_escritura_solo_campos_indicados(self):
+        w = lf.construir_escritura({"c": "reservas", "id": "HG-AB12", "campos": {"total": 10.5, "estado": "completed"}})
+        self.assertTrue(w["update"]["name"].endswith("/reservas/HG-AB12"))
+        self.assertEqual(sorted(w["updateMask"]["fieldPaths"]), ["estado", "total"])
+        self.assertEqual(w["update"]["fields"]["total"], {"doubleValue": 10.5})
+
+    def test_lote_se_parte_en_bloques_de_400(self):
+        enviados = []
+        ops = [{"c": "ocupacion", "id": str(i), "campos": {"n": i}} for i in range(850)]
+        r = lf.lote(ops, enviar=lambda ws: (enviados.append(len(ws)) or (len(ws), [])))
+        self.assertEqual(enviados, [400, 400, 50])
+        self.assertEqual(r["escritas"], 850)
+
+    def test_limpiar_borra_solo_la_semilla(self):
+        borrados = []
+        docs = [{"id": "a", "semilla": "demo-v2"}, {"id": "b"}, {"id": "c", "semilla": "otra"}]
+        r = lf.limpiar(["reservas"], "demo-v2", lista=lambda c: docs, enviar=lambda ws: borrados.extend(ws))
+        self.assertEqual(r, {"reservas": 1})
+        self.assertEqual(len(borrados), 1)
