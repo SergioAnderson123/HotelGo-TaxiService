@@ -1,7 +1,7 @@
 """Genera seed.json (hoteles completos, hoteles nuevos y habitaciones) para la Lambda sembrar-firestore."""
 import json
 
-BASE = "https://hotelgo-fotos-058264519009.s3.us-east-1.amazonaws.com/pub/catalogo/"
+BASE = "https://hotelgo-fotos-671984136888.s3.us-east-1.amazonaws.com/pub/catalogo/"
 
 
 def hotel(id_, imagen=None, **campos):

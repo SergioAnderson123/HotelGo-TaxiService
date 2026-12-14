@@ -13,7 +13,7 @@ import json, random, sys, datetime as dt
 from catalogo_hoteles import H
 
 SEMILLA = "demo-v2"
-BASE = "https://hotelgo-fotos-058264519009.s3.us-east-1.amazonaws.com/pub/catalogo/"
+BASE = "https://hotelgo-fotos-671984136888.s3.us-east-1.amazonaws.com/pub/catalogo/"
 HOY = dt.date(2026, 12, 14)
 AHORA_MS = 1797250000000
 

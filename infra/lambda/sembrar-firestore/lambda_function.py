@@ -82,6 +82,19 @@ def de_documento(doc):
 
 def _token():
     import google.auth.transport.requests
+
+    # Uso local: FIREBASE_SA_FILE apunta al JSON de una cuenta de servicio (Firebase > Configuracion > Cuentas de servicio).
+    # Guardalo FUERA del repo. En AWS se usa la federacion AWS -> Google de abajo, sin claves.
+    ruta = os.environ.get("FIREBASE_SA_FILE")
+    if ruta:
+        from google.oauth2 import service_account
+        if _cache["credenciales"] is None:
+            _cache["credenciales"] = service_account.Credentials.from_service_account_file(ruta, scopes=[SCOPE])
+        c = _cache["credenciales"]
+        if not c.valid:
+            c.refresh(google.auth.transport.requests.Request())
+        return c.token
+
     import google.auth.aws
 
     if _cache["credenciales"] is None:
